@@ -1723,10 +1723,14 @@ local function Iman(pos, tam, grupos)
     return pos
 end
 
-local function CambiarEscala(e, nueva, fijarEsquina)
+-- inicio: al arrastrar la esquina, el cuadro como estaba al empezar. Se coloca
+-- siempre desde ahí y se guarda al soltar: así no se va corriendo mientras crece
+-- (antes se medía y se guardaba, redondeado, en cada paso).
+local function CambiarEscala(e, nueva, fijarEsquina, inicio)
     if e.grupos then return end -- su tamaño es el de la ventana (esquina y panel)
     local l, b, w, h = RectRegion(e)
     if not l then return end
+    if inicio then l, b, w, h = inicio.l, inicio.b, inicio.w, inicio.h end
     nueva = Redondear(math.max(ESCALA_MIN, math.min(ESCALA_MAX, nueva)), 2)
     PonerEscala(e, nueva)
     local _, _, nw, nh = RectRegion(e)
@@ -1734,6 +1738,11 @@ local function CambiarEscala(e, nueva, fijarEsquina)
         Colocar(e, l, b + h - nh)                          -- queda fija la esquina superior izquierda
     else
         Colocar(e, l + (w - nw) / 2, b + (h - nh) / 2)     -- queda fijo el centro
+    end
+    if inicio then
+        AplicarHijos(e)
+        ActualizarTextos()
+        return
     end
     Guardar(e)
     ActualizarTextos()
@@ -1773,7 +1782,7 @@ local function AlActualizar()
     elseif redimension then
         local cx = Cursor()
         local ancho = math.max(10, redimension.w + cx - redimension.cx)
-        CambiarEscala(redimension.e, redimension.escala * ancho / redimension.w, true)
+        CambiarEscala(redimension.e, redimension.escala * ancho / redimension.w, true, redimension)
     end
     Sincronizar()
 end
@@ -1794,7 +1803,7 @@ local function TerminarArrastre()
         MostrarGuias()
         ActualizarTextos()
     end
-    if redimension and redimension.e.grupos then Guardar(redimension.e) end
+    if redimension then Guardar(redimension.e) end
     redimension = nil
 end
 
