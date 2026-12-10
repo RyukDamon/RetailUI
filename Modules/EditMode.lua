@@ -705,6 +705,25 @@ local function PartesEstado(e)
     return { ReputationWatchBar, ReputationWatchStatusBar }, ReputationWatchStatusBarText
 end
 
+-- Barras del juego: el arte de Blizzard (marcas y bordes) son 4 texturas de ancho fijo;
+-- se reparten el largo elegido para que no quede un resto más largo que la barra
+Editor.ARTE_ESTADO = {
+    xp = { 'MainMenuXPBarTexture' },
+    rep = { 'ReputationWatchBarTexture', 'ReputationXPBarTexture' },
+}
+function Editor.ArteEstado(e, ancho)
+    if not (RetailUI_Apagada and RetailUI_Apagada('Barras')) then return end
+    for _, base in ipairs(Editor.ARTE_ESTADO[e.estado] or {}) do
+        for i = 0, 3 do
+            local t = _G[base .. i]
+            if t then
+                t.dfBase = t.dfBase or t:GetWidth()
+                t:SetWidth(ancho and ancho / 4 or t.dfBase)
+            end
+        end
+    end
+end
+
 local function AplicarEstado(e)
     local c = db and db.estado[e.clave]
     if not c then return end
@@ -726,6 +745,7 @@ local function AplicarEstado(e)
         end
     end
     if e.estado == 'xp' and ExhaustionLevelFillBar and c.alto then ExhaustionLevelFillBar:SetHeight(c.alto) end
+    Editor.ArteEstado(e, c.ancho)
     aplicando = false
     if texto then
         local fuente, tam, banderas = texto:GetFont()
@@ -751,6 +771,7 @@ local function RestaurarEstado(e)
             end
         end
     end
+    Editor.ArteEstado(e, nil)
     aplicando = false
     if texto then
         local fuente, _, banderas = texto:GetFont()
