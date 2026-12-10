@@ -1320,12 +1320,19 @@ end
 -- Si el elemento quedó encima de otro, lo corre al lugar libre más cercano
 -- (no cuenta los que van pegados entre sí, como el objetivo y su objetivo).
 -- Con Mayús apretada al soltar, se deja encima a propósito.
+-- "Sin encimar" vale solo para las barras (de acción, posturas y mascota): entre ellas
+-- no se tapan. Todo lo demás se puede poner encima de lo que sea.
+function Editor.EsBarra(e)
+    return e.botones or e.clave == 'pet' or e.clave == 'stance'
+end
+
 local function Separar(e)
+    if not Editor.EsBarra(e) then return end
     local l, b, w, h = RectRegion(e)
     if not l then return end
     local otros = {}
     for _, o in ipairs(ELEMENTOS) do
-        if o ~= e and o.padre ~= e.clave and e.padre ~= o.clave and Disponible(o)
+        if o ~= e and Editor.EsBarra(o) and o.padre ~= e.clave and e.padre ~= o.clave and Disponible(o)
             and not EsDescendiente(o, e) and not EsDescendiente(e, o) then
             local ol, ob, ow, oh = RectRegion(o)
             if ol then otros[#otros + 1] = { ol, ob, ow, oh } end
@@ -2902,7 +2909,7 @@ local function CrearPantalla()
     barra.cajaGrilla = cajaGrilla
     local mas = Boton(barra, '+', 24, function() CambiarGrilla(1) end)
     mas:SetPoint('LEFT', cajaGrilla, 'RIGHT', 4, 0)
-    casillaEncimar = Casilla('DFEditModeEncimar', barra, 'Sin encimar', function(v) db.sinEncimar = v end)
+    casillaEncimar = Casilla('DFEditModeEncimar', barra, 'Barras sin encimar', function(v) db.sinEncimar = v end)
     casillaEncimar:SetPoint('LEFT', mas, 'RIGHT', 12, 0)
 
     local ayuda = barra:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
