@@ -712,9 +712,6 @@ local function RefrescarDetalle()
     end
     h.cabeza:SetText((c.victoria and '|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t ' or '') .. c.nombre .. (c.jefe and '  |cffffd100(jefe)|r' or ''))
     h.resumen:SetText(Resumen(c))
-    for i, b in ipairs(h.pestanas) do
-        if i == h.pestana then b:LockHighlight() else b:UnlockHighlight() end
-    end
     local p = PESTANAS[h.pestana]
     if h.jugador then h.atras:Show() else h.atras:Hide() end
     local lista, suma = ListaDetalle(c, p.clave, h.jugador)
@@ -882,21 +879,26 @@ local function CrearHistorial()
     h.resumen:SetPoint('TOPLEFT', h.cabeza, 'BOTTOMLEFT', 0, -6)
     h.resumen:SetPoint('RIGHT', -16, 0)
     h.resumen:SetJustifyH('LEFT')
-    h.pestanas = {}
-    local anterior
-    for i, p in ipairs(PESTANAS) do
-        local b = CreateFrame('Button', 'DFMedidorHistorialPestana' .. i, h, 'UIPanelButtonTemplate')
-        b:SetHeight(20)
-        b:SetWidth(i == 4 and 96 or (i == 5 and 86 or 62))
-        b:SetText(p.nombre)
-        if anterior then b:SetPoint('LEFT', anterior, 'RIGHT', 2, 0) else b:SetPoint('TOPLEFT', h.lista, 'TOPRIGHT', 12, -40) end
-        b:SetScript('OnClick', function()
-            h.pestana, h.jugador, h.desdeDetalle = i, false, 0
-            RefrescarDetalle()
-        end)
-        anterior = b
-        h.pestanas[i] = b
+    -- Qué se mira de la batalla: un desplegable en vez de una fila de botones
+    local function ElegirPestana(i)
+        h.pestana, h.jugador, h.desdeDetalle = i, false, 0
+        UIDropDownMenu_SetText(h.vista, PESTANAS[i].nombre)
+        RefrescarDetalle()
     end
+    h.ElegirPestana = ElegirPestana
+    h.vista = CreateFrame('Frame', 'DFMedidorHistorialVista', h, 'UIDropDownMenuTemplate')
+    h.vista:SetPoint('TOPLEFT', h.lista, 'TOPRIGHT', -4, -34)
+    UIDropDownMenu_SetWidth(h.vista, 150)
+    UIDropDownMenu_Initialize(h.vista, function()
+        for i, p in ipairs(PESTANAS) do
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = p.nombre
+            info.checked = h.pestana == i
+            info.func = function() ElegirPestana(i) end
+            UIDropDownMenu_AddButton(info)
+        end
+    end)
+    UIDropDownMenu_SetText(h.vista, PESTANAS[1].nombre)
     h.detalle = CreateFrame('Frame', nil, h)
     h.detalle:SetPoint('TOPLEFT', h.lista, 'TOPRIGHT', 12, -64)
     h.detalle:SetPoint('BOTTOMRIGHT', -12, 40)
@@ -944,7 +946,7 @@ local function CrearHistorial()
     h.atras:SetWidth(90)
     h.atras:SetHeight(22)
     h.atras:SetText('< Volver')
-    h.atras:SetPoint('BOTTOMLEFT', h.detalle, 'TOPRIGHT', -90, 26)
+    h.atras:SetPoint('BOTTOMRIGHT', h.detalle, 'TOPRIGHT', 0, 4)
     h.atras:SetScript('OnClick', function() h.jugador = false; RefrescarDetalle() end)
     local function BotonAbajo(texto, ancho, alClic)
         local b = CreateFrame('Button', nil, h, 'UIPanelButtonTemplate')
