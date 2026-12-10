@@ -490,6 +490,14 @@ local options = {
                         if v then DF.Medidor.Mostrar(true) end
                     end,
                 },
+                recount = {
+                    type = 'execute',
+                    name = 'Abrir Recount',
+                    desc = 'Recount va integrado en Retail UI, con nuestra piel. Sus opciones propias (colores, barras, qué medir) están en su ventana, en el botón de engranaje. También con /recount.',
+                    order = 2.315,
+                    disabled = function() return not DF.RecountPiel end,
+                    func = function() DF.RecountPiel.Alternar() end,
+                },
                 historial = {
                     type = 'execute',
                     name = 'Historial de batallas',

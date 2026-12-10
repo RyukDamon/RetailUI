@@ -6,7 +6,8 @@
 ## Notes: Interfaz al estilo Retail para WoW 3.3.5.
 ## Version: 1.0
 ## DefaultState: enabled
-## SavedVariables: RetailUIDB, CompactRaidFrameDB
+## SavedVariables: RetailUIDB, CompactRaidFrameDB, RecountDB
+## SavedVariablesPerCharacter: RecountPerCharDB
 ## OptionalDeps: Ace3
 
 # Reloj de Blizzard primero (para que se guarden los ajustes)
@@ -91,3 +92,42 @@ Bandas\CompactRaidFrames\CompactRaidFrameManager.xml
 
 # Marcos de grupo y banda en el modo edición
 Modules\Grupos.lua
+
+# Recount integrado (créditos en README.md) y su piel de Retail UI
+Modules\RecountGuardia.lua
+Recount\embeds.xml
+Recount\locales\Recount-enUS.lua
+Recount\locales\Recount-ruRU.lua
+Recount\locales\Recount-frFR.lua
+Recount\locales\Recount-deDE.lua
+Recount\locales\Recount-koKR.lua
+Recount\locales\Recount-esES.lua
+Recount\locales\Recount-zhTW.lua
+Recount\locales\Recount-zhCN.lua
+Recount\Recount.lua
+Recount\Fonts.lua
+Recount\colors.lua
+Recount\Widgets.lua
+Recount\WindowOrder.lua
+Recount\Fights.lua
+Recount\Recount_Modes.lua
+Recount\TrackerModules\TrackerModule_Dispels.lua
+Recount\TrackerModules\TrackerModule_Interrupts.lua
+Recount\TrackerModules\TrackerModule_Resurrection.lua
+Recount\TrackerModules\TrackerModule_CCBreakers.lua
+Recount\TrackerModules\TrackerModule_PowerGains.lua
+Recount\Tracker.lua
+Recount\roster.lua
+Recount\LazySync.lua
+Recount\deletion.lua
+Recount\zonefilters.lua
+Recount\debug.lua
+Recount\GUI_Main.lua
+Recount\GUI_Detail.lua
+Recount\GUI_DeathGraph.lua
+Recount\GUI_Graph.lua
+Recount\GUI_Reset.lua
+Recount\GUI_Report.lua
+Recount\GUI_Config.lua
+Recount\GUI_Realtime.lua
+Modules\RecountPiel.lua

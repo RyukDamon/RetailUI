@@ -1315,7 +1315,8 @@ eventos:SetScript('OnEvent', function(_, evento, ...)
     elseif evento == 'PLAYER_LOGIN' then
         if not Iniciar() then return end
         Mascotas()
-        if db.activado and db.visible then Medidor.Mostrar(true) end
+        -- Con Recount integrado, la ventana pequeña no se abre sola (sigue midiendo para el historial)
+        if db.activado and db.visible and not DF.RecountPiel then Medidor.Mostrar(true) end
     elseif evento == 'PLAYER_REGEN_DISABLED' then
         if db and db.activado then Empezar() end
     else

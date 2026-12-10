@@ -62,7 +62,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 3. Abre un aviso en GitHub: pestaña **Issues → New issue** del repositorio, y cuenta:
    - Qué estabas haciendo cuando pasó.
    - El texto del error o la captura.
-   - Si usas otros addons que cambien lo mismo (por ejemplo ElvUI, Bagnon, Recount, Skada).
+   - Si usas otros addons que cambien lo mismo (por ejemplo ElvUI, Bagnon, Skada). Recount ya viene incluido: no hace falta instalarlo aparte.
    - Si tu cliente tiene parches extra en la carpeta `Data` (por ejemplo `patch-F.mpq`).
 4. Si es algo visual (algo que se ve mal o encimado), con la captura basta.
 
@@ -81,6 +81,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **CompactRaidFrame**, de **RomanSpector**: marcos de grupo y banda estilo Retail (carpeta `Bandas`).
 - **Ace3** (equipo de WowAce): AceAddon, AceDB, AceConfig, AceGUI, AceEvent, AceTimer y demás librerías en `Libs` y `Bandas\Libs`, junto con **LibStub** y **CallbackHandler**.
 - **LibHealComm-4.0, LibResComm-1.0, LibGroupTalents-1.0, LibTalentQuery-1.0, AbsorbsMonitor-1.0, LibCUFAuras-1.0, LibBetterBlizzOptions-1.0**: librerías incluidas por CompactRaidFrame, de sus respectivos autores.
+- **Recount** v4.0.1 (Cryect, Elsia y colaboradores): va integrado en la carpeta `Recount` con sus librerías (LibGraph-2.0, LibBossIDs-1.0, LibSharedMedia-3.0). Retail UI solo le cambia el aspecto (`Modules\RecountPiel.lua`) y le agrega el botón del historial de batallas. Si tienes el Recount suelto instalado, Retail UI lo desactiva para que no choquen.
 - **AtlasLoot Enhanced** y **Deadly Boss Mods (DBM)**: de sus datos se generó la base de jefes y objetos del historial de botín (`Modules\BaseBotin.lua`).
 - **Wowhead**: el formato de los códigos de talentos es el de su calculadora de WotLK.
 - **Blizzard Entertainment**: texturas e iconos del juego.

@@ -101,7 +101,9 @@ end
 
 local ACCESOS = {
     { 'Historial de botín', '/loot', function() if DF.Botin and DF.Botin.Abrir then DF.Botin.Abrir(true) end end },
-    { 'Medidor de combate', '/medidor', function() if SlashCmdList.DFMEDIDOR then SlashCmdList.DFMEDIDOR('') end end },
+    { 'Medidor de combate (Recount)', '/recount', function()
+        if DF.RecountPiel then DF.RecountPiel.Alternar() elseif SlashCmdList.DFMEDIDOR then SlashCmdList.DFMEDIDOR('') end
+    end },
     { 'Modo edición', '/editar', function() if SlashCmdList.DFUIEDITAR then SlashCmdList.DFUIEDITAR('') end end },
     { 'Tamaño de la interfaz', '/escala', function() if SlashCmdList.DFESCALA then SlashCmdList.DFESCALA('') end end },
     { 'Opciones de Retail UI', '/df', function() if DF.SlashCommand then DF:SlashCommand('') end end },
