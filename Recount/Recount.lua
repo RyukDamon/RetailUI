@@ -430,7 +430,7 @@ local Default_Profile={
 			[false]=false
 		},
 		RealtimeWindows={},
-		ClampToScreen = false,
+		ClampToScreen = true, -- Retail UI: como el resto de las ventanas, dentro de la pantalla
 	},
 } 
 
