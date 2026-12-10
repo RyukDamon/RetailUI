@@ -1346,8 +1346,25 @@ local function EstiloGargolas()
     return db and db.gargolas or (addon and addon.config and addon.config.style.gryphons) or 'new'
 end
 
+-- Barra principal del juego (barras de Retail apagadas): 'none' oculta todo su fondo
+-- (piedra, gárgolas y bordes) para poder mover las barras cada una por su lado.
+-- Se usa la transparencia: el juego vuelve a mostrar algunas piezas, pero no les toca el alfa.
+function Editor.FondoJuego(oculto)
+    local piezas = { 'MainMenuBarLeftEndCap', 'MainMenuBarRightEndCap', 'BonusActionBarTexture0', 'BonusActionBarTexture1' }
+    for i = 0, 3 do
+        piezas[#piezas + 1] = 'MainMenuBarTexture' .. i
+        piezas[#piezas + 1] = 'MainMenuXPBarTexture' .. i
+        piezas[#piezas + 1] = 'MainMenuMaxLevelBar' .. i
+    end
+    for _, nombre in ipairs(piezas) do
+        local t = _G[nombre]
+        if t and t.SetAlpha then t:SetAlpha(oculto and 0 or 1) end
+    end
+end
+
 local function PonerGargolas()
     local izq, der = MainMenuBarLeftEndCap, MainMenuBarRightEndCap
+    if RetailUI_Apagada and RetailUI_Apagada('Barras') then Editor.FondoJuego(EstiloGargolas() == 'none') return end
     if not izq or not izq.set_atlas then return end
     local estilo = EstiloGargolas()
     local function Poner(xI, xD, y, atlasI, atlasD)
@@ -2821,11 +2838,16 @@ local function CrearPanelBarras()
     end)
     p.vacias:SetPoint('LEFT', p.activa, 'RIGHT', 120, 0)
     p.gargolas = Boton(p, '', 150, function()
-        local actual = 1
-        for i, g in ipairs(GARGOLAS) do
-            if g == EstiloGargolas() then actual = i end
+        if RetailUI_Apagada and RetailUI_Apagada('Barras') then
+            -- Con la barra del juego solo hay dos opciones: fondo visible u oculto
+            db.gargolas = EstiloGargolas() == 'none' and 'new' or 'none'
+        else
+            local actual = 1
+            for i, g in ipairs(GARGOLAS) do
+                if g == EstiloGargolas() then actual = i end
+            end
+            db.gargolas = GARGOLAS[actual % #GARGOLAS + 1]
         end
-        db.gargolas = GARGOLAS[actual % #GARGOLAS + 1]
         PonerGargolas()
         p:Cargar(p.elemento)
     end)
@@ -2864,7 +2886,11 @@ local function CrearPanelBarras()
             self.activa:Hide()
         end
         if e.clave == 'mainbar' then
-            self.gargolas:SetText('Gárgolas: ' .. NOMBRE_GARGOLAS[EstiloGargolas()])
+            if RetailUI_Apagada and RetailUI_Apagada('Barras') then
+                self.gargolas:SetText('Fondo de la barra: ' .. (EstiloGargolas() == 'none' and 'oculto' or 'visible'))
+            else
+                self.gargolas:SetText('Gárgolas: ' .. NOMBRE_GARGOLAS[EstiloGargolas()])
+            end
             self.gargolas:Show()
         else
             self.gargolas:Hide()
