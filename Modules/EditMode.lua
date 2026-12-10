@@ -332,6 +332,7 @@ local function RectRegion(e)
     end
     if not l and Marco(e) then
         local fl, fb, fw, fh = Rect(Marco(e))
+        if not fl then fl, fb, fw, fh = RectPieza(Marco(e)) end
         if fl then Sumar(fl, fb, fw, fh) end
         entero = true
     end
@@ -379,7 +380,9 @@ local function Colocar(e, l, b)
         aplicando = false
     end
     local rl, rb, rw, rh = RectRegion(e)
+    -- Oculto (por ejemplo, sin objetivo) no tiene posición: se calcula por su anclaje
     local fl, fb = Rect(f)
+    if not fl then fl, fb = RectPieza(f) end
     if not rl or not fl then return end
     -- Nada se sale de la pantalla: el cuadro queda entero dentro
     local W, H = UIParent:GetWidth(), UIParent:GetHeight()
@@ -1727,6 +1730,14 @@ end
 
 local function TerminarArrastre()
     if arrastre then
+        local cx, cy = Cursor()
+        if math.abs(cx - arrastre.cx) < 1 and math.abs(cy - arrastre.cy) < 1 then
+            -- Solo un clic para seleccionarlo: queda donde estaba
+            arrastre = nil
+            MostrarGuias()
+            redimension = nil
+            return
+        end
         if db.sinEncimar and not IsShiftKeyDown() then Separar(arrastre.e) end
         Guardar(arrastre.e, true)
         arrastre = nil
