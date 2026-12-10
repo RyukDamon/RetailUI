@@ -6,6 +6,8 @@ local next = next;
 
 local addon = select(2,...);
 addon._map = CreateFrame('Frame');
+-- (Ryuk) Ajustes del minimapa: después configAB.lua cambia addon.config por los de las barras
+local configMapa = addon.config;
 addon._noop = function() return; end
 
 -- white list icons on minimap
@@ -110,7 +112,7 @@ addon.SetSkin = function(button)
 	button.circle:SetPoint('CENTER', button)
 	button.circle:SetTexture(addon._dir..'border_buttons.tga')
 	
-	if addon.config.map.fade_button then
+	if configMapa and configMapa.map and configMapa.map.fade_button then
 		button:SetAlpha(0.2)
 		button:HookScript('OnEnter',fadein)
 		button:HookScript('OnLeave',fadeout)

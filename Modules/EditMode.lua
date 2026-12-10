@@ -101,14 +101,22 @@ local ELEMENTOS = {
     { clave = 'chat', nombre = 'Chat', marco = 'ChatFrame1', libre = true, chat = 1,
         region = { 'ChatFrame1', 'ChatFrame1Tab', 'ChatFrame1ButtonFrame', 'ChatFrameMenuButton', 'FriendsMicroButton' } },
 }
--- Con las barras de Retail apagadas quedan las del juego, que las coloca él mismo:
--- el editor deja fuera todo lo que vive en esas barras (lo guardado se conserva).
+-- Con las barras de Retail apagadas quedan las del juego: los cuadros apuntan a sus
+-- marcos. Cuando el juego los recoloca, el gancho de SetPoint los devuelve a su sitio.
 do
-    local DE_BARRAS = { mainbar = true, bar2 = true, bar3 = true, bar4 = true, bar5 = true, pet = true, stance = true,
-        micro = true, bags = true, abandonarvehiculo = true, salirvehiculo = true, xp = true, rep = true }
+    local DEL_JUEGO = {
+        mainbar = { marco = 'MainMenuBar' },
+        pet = { marco = 'PetActionBarFrame', escala = { 'PetActionBarFrame' } },
+        stance = { marco = 'ShapeshiftBarFrame', escala = { 'ShapeshiftBarFrame' } },
+        micro = { marco = 'CharacterMicroButton', escala = MICRO },
+    }
     if RetailUI_Apagada and RetailUI_Apagada('Barras') then
-        for i = #ELEMENTOS, 1, -1 do
-            if DE_BARRAS[ELEMENTOS[i].clave] then table.remove(ELEMENTOS, i) end
+        for _, e in ipairs(ELEMENTOS) do
+            local otro = DEL_JUEGO[e.clave]
+            if otro then
+                e.marco = otro.marco
+                if otro.escala then e.escala = otro.escala end
+            end
         end
     end
 end
