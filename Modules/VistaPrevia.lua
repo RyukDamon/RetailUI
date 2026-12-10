@@ -306,13 +306,16 @@ local function Crear(e)
     return c
 end
 
+local SOLO = { salirvehiculo = true, abandonarvehiculo = true }
+
 -- Al abrir el editor: una copia para cada elemento que hoy no se ve
 function Previa.Mostrar()
     Previa.Ocultar()
     local lista = DF.EditMode and DF.EditMode.ELEMENTOS
     if not lista then return end
     for _, e in ipairs(lista) do
-        if COPIA[e.clave] or CONTENIDO[e.clave] then
+        -- Solo el botón de abandonar vehículo: el resto se ve mejor sin copia
+        if SOLO[e.clave] then
             local ok, c = pcall(Crear, e)
             if ok and c then activas[e.clave] = c end
         end
