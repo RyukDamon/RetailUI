@@ -1436,12 +1436,65 @@ function Module.HookDrag()
     end
 end
 
--- Vuelve a pintar la barra de vida de jugador, objetivo y foco (al cambiar el color de clase en el menú)
+-- Color de clase en las barras pequeñas (objetivo del objetivo y objetivo del foco).
+-- Usan la opción del objetivo y del foco; se recuerda lo último pintado para no repetirlo en cada cuadro.
+do
+    local TOT = 'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Health'
+    local PEQUENAS = {
+        { barra = 'TargetFrameToTHealthBar', unidad = 'targettarget', opcion = 'target' },
+        { barra = 'FocusFrameToTHealthBar', unidad = 'focustarget', opcion = 'focus' },
+    }
+    local pintado = {}
+
+    local function Pintar(p, forzar)
+        local barra = _G[p.barra]
+        if not barra or not Module.db then return end
+        local opcion = Module.db.profile[p.opcion]
+        local clase
+        if opcion and opcion.classcolor and UnitExists(p.unidad) and UnitIsPlayer(p.unidad) then
+            clase = select(2, UnitClass(p.unidad))
+        end
+        local clave = clase or ''
+        -- El juego vuelve a teñir de verde al cambiar el valor: entonces siempre se repinta
+        if not forzar and pintado[p.barra] == clave then return end
+        pintado[p.barra] = clave
+        if clase then
+            barra:GetStatusBarTexture():SetTexture(TOT .. '-Status')
+            barra:SetStatusBarColor(DF:GetClassColor(clase, 1))
+        else
+            barra:GetStatusBarTexture():SetTexture(TOT)
+            barra:SetStatusBarColor(1, 1, 1, 1)
+        end
+    end
+
+    function Module.ColorearPequenas(forzar)
+        for _, p in ipairs(PEQUENAS) do Pintar(p, forzar) end
+    end
+
+    function Module.HookColorPequenas()
+        for _, p in ipairs(PEQUENAS) do
+            local barra = _G[p.barra]
+            if barra and not barra.retailColor then
+                barra.retailColor = true
+                barra:HookScript('OnValueChanged', function() Pintar(p, true) end)
+                barra:HookScript('OnMinMaxChanged', function() Pintar(p, true) end)
+            end
+        end
+        -- Al cambiar de unidad con la misma vida no cambia el valor: se revisa en cada actualización
+        if TargetofTarget_Update and not Module.retailColorToT then
+            Module.retailColorToT = true
+            hooksecurefunc('TargetofTarget_Update', function() Module.ColorearPequenas() end)
+        end
+    end
+end
+
+-- Vuelve a pintar la barra de vida de todos los marcos (al cambiar el color de clase en el menú)
 function Module.ColorearVida()
     for _, barra in ipairs({ PlayerFrameHealthBar, TargetFrameHealthBar, FocusFrameHealthBar }) do
         local alCambiar = barra and barra:GetScript('OnValueChanged')
         if alCambiar then pcall(alCambiar, barra, barra:GetValue()) end
     end
+    Module.ColorearPequenas(true)
 end
 
 function Module.HookVertexColor()
@@ -2016,6 +2069,7 @@ function Module.ReApplyToT()
         )
 
         TargetFrameToTHealthBar:SetStatusBarColor(1, 1, 1, 1)
+        Module.ColorearPequenas(true)
 
         if UnitIsUnit('player', 'playertarget') then
         --frame.ToTManaBar:Hide()
@@ -2621,6 +2675,8 @@ function frame:OnEvent(event, arg1)
             Module.ChangeFocusFrame()
             Module.ChangeFocusToT()
         --end
+        Module.HookColorPequenas()
+        Module.ColorearPequenas(true)
         Module.ChangePetFrame()
 
         Module.ApplySettings()

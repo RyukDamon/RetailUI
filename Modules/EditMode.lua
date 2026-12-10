@@ -1934,15 +1934,19 @@ local function CrearMover(e)
     cruz:SetHeight(26)
     cruz:SetPoint('CENTER')
     cruz:SetFrameLevel((m:GetFrameLevel() or 1) + 12)
-    cruz:SetNormalTexture('Interface\\Cursor\\UI-Cursor-Move')
-    cruz:SetHighlightTexture('Interface\\Cursor\\UI-Cursor-Move', 'ADD')
+    -- El cliente 3.3.5 no trae esta textura: va incluida en el addon
+    cruz:SetNormalTexture('Interface\\AddOns\\RetailUI\\Textures\\UI-Cursor-Move')
+    cruz:SetHighlightTexture('Interface\\AddOns\\RetailUI\\Textures\\UI-Cursor-Move', 'ADD')
     cruz:Hide()
+    -- Encima de la cruz el puntero cambia a la cruz de mover
     cruz:SetScript('OnEnter', function(self)
-        GameTooltip:SetOwner(self, 'ANCHOR_TOP')
-        GameTooltip:SetText('Arrastra para mover')
-        GameTooltip:Show()
+        self.puntero = pcall(SetCursor, 'Interface\\AddOns\\RetailUI\\Textures\\UI-Cursor-Move')
     end)
-    cruz:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    local function Devolver(self)
+        if self.puntero then self.puntero = nil; pcall(ResetCursor) end
+    end
+    cruz:SetScript('OnLeave', Devolver)
+    cruz:SetScript('OnHide', Devolver)
     cruz:SetScript('OnMouseDown', function(_, boton)
         if boton ~= 'LeftButton' then return end
         local l, b, w, h = RectRegion(e)

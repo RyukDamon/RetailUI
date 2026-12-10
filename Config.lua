@@ -641,23 +641,32 @@ local function Aplicar(nombre)
     local m = Modulo(nombre)
     if m and m.ApplySettings then pcall(m.ApplySettings) end
 end
-local function ColorDeClase(unidad, texto, orden)
-    return {
-        type = 'toggle', name = texto, order = orden,
-        desc = 'La barra de vida toma el color de la clase.',
-        disabled = function() return not Perfil('Unitframe') end,
-        get = function() local p = Perfil('Unitframe'); return p and p[unidad] and p[unidad].classcolor end,
-        set = function(_, v)
-            local p = Perfil('Unitframe')
-            if p and p[unidad] then
-                p[unidad].classcolor = v and true or false
-                -- Solo se repinta la barra (ApplySettings movería los marcos del modo edición)
-                local m = Modulo('Unitframe')
-                if m and m.ColorearVida then m.ColorearVida() end
-            end
-        end,
-    }
-end
+-- Una sola casilla: color de clase en jugador, objetivo, foco y sus objetivos
+local UNIDADES_COLOR = { 'player', 'target', 'focus' }
+local colorDeClase = {
+    type = 'toggle', width = 'full', order = 1.1,
+    name = 'Color de clase en la barra de vida',
+    desc = 'La barra de vida de jugador, objetivo, foco, objetivo del objetivo y objetivo del foco toma el color de la clase (solo jugadores).',
+    disabled = function() return not Perfil('Unitframe') end,
+    get = function()
+        local p = Perfil('Unitframe')
+        if not p then return false end
+        for _, u in ipairs(UNIDADES_COLOR) do
+            if p[u] and p[u].classcolor then return true end
+        end
+        return false
+    end,
+    set = function(_, v)
+        local p = Perfil('Unitframe')
+        if not p then return end
+        for _, u in ipairs(UNIDADES_COLOR) do
+            if p[u] then p[u].classcolor = v and true or false end
+        end
+        -- Solo se repintan las barras (ApplySettings movería los marcos del modo edición)
+        local m = Modulo('Unitframe')
+        if m and m.ColorearVida then m.ColorearVida() end
+    end,
+}
 
 options.args.unidades = {
     type = 'group', inline = true, name = 'Marcos de unidad', order = 2.5,
@@ -673,10 +682,7 @@ options.args.unidades = {
             desc = 'Lugar, tamaño y qué texto muestra cada marco (valor, porcentaje o ambos): selecciona el marco en el modo edición. También con /editar.',
             func = function() DF.EditMode:Abrir() end,
         },
-        tituloColor = { type = 'header', name = 'Color de clase en la barra de vida', order = 1 },
-        colorJugador = ColorDeClase('player', 'Jugador', 1.1),
-        colorObjetivo = ColorDeClase('target', 'Objetivo', 1.2),
-        colorFoco = ColorDeClase('focus', 'Foco', 1.3),
+        colorDeClase = colorDeClase,
         tituloLanzamiento = { type = 'header', name = 'Barra de lanzamiento', order = 3 },
         lanzamiento = {
             type = 'toggle', width = 'full', order = 3.1,
