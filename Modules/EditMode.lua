@@ -41,12 +41,16 @@ local ELEMENTOS = {
     -- Jugador y objetivo: el cuadro es el dibujo del marco, no su área invisible
     { clave = 'player', nombre = 'Jugador', marco = 'PlayerFrame', grupo = 'unidades', region = { 'RetailUIPlayerFrameBackground' } },
     -- Objetivo y foco: retrato, barras y franja del nombre (el dibujo tiene mucho borde transparente)
-    { clave = 'target', nombre = 'Objetivo', marco = 'TargetFrame', grupo = 'unidades',
+    -- (margen: el aro del retrato sobresale un poco del retrato)
+    { clave = 'target', nombre = 'Objetivo', marco = 'TargetFrame', grupo = 'unidades', margen = { 2, 3, 3, 3 },
         region = { 'TargetFramePortrait', 'TargetFrameHealthBar', 'TargetFrameManaBar', 'TargetFrameNameBackground' } },
-    { clave = 'focus', nombre = 'Foco', marco = 'FocusFrame', grupo = 'unidades',
+    { clave = 'focus', nombre = 'Foco', marco = 'FocusFrame', grupo = 'unidades', margen = { 2, 3, 3, 3 },
         region = { 'FocusFramePortrait', 'FocusFrameHealthBar', 'FocusFrameManaBar', 'FocusFrameNameBackground' } },
-    { clave = 'tot', nombre = 'Objetivo del objetivo', marco = 'TargetFrameToT', padre = 'target', grupo = 'tot' },
-    { clave = 'tof', nombre = 'Objetivo del foco', marco = 'FocusFrameToT', padre = 'focus', grupo = 'tof' },
+    -- Sus barras se salen del marco: se mide retrato y barras
+    { clave = 'tot', nombre = 'Objetivo del objetivo', marco = 'TargetFrameToT', padre = 'target', grupo = 'tot', margen = { 3, 2, 3, 3 },
+        region = { 'TargetFrameToTPortrait', 'TargetFrameToTHealthBar', 'TargetFrameToTManaBar' } },
+    { clave = 'tof', nombre = 'Objetivo del foco', marco = 'FocusFrameToT', padre = 'focus', grupo = 'tof', margen = { 3, 2, 3, 3 },
+        region = { 'FocusFrameToTPortrait', 'FocusFrameToTHealthBar', 'FocusFrameToTManaBar' } },
     { clave = 'boss', nombre = 'Jefes', marco = 'Boss1TargetFrame',
         region = { 'Boss1TargetFrame', 'Boss2TargetFrame', 'Boss3TargetFrame', 'Boss4TargetFrame' } },
     { clave = 'arena', nombre = 'Arena', marco = 'ArenaEnemyFrames', region = Lista('ArenaEnemyFrame', 5) },
@@ -311,7 +315,8 @@ local function RectRegion(e)
         end
     end
     -- Si todavía no existe ninguna parte, se mide el marco entero
-    if not partes[1] and Marco(e) then partes[1], visibles = Marco(e), true end
+    local entero = false -- se midió el marco entero: el margen (pensado para las piezas) no va
+    if not partes[1] and Marco(e) then partes[1], visibles, entero = Marco(e), true, true end
     local l, b, r, t
     -- Si ninguna parte se pudo medir, el marco entero (para que el cuadro aparezca igual)
     local function Sumar(fl, fb, fw, fh)
@@ -328,8 +333,9 @@ local function RectRegion(e)
     if not l and Marco(e) then
         local fl, fb, fw, fh = Rect(Marco(e))
         if fl then Sumar(fl, fb, fw, fh) end
+        entero = true
     end
-    if l and e.margen then
+    if l and e.margen and not entero then
         -- izquierda, derecha, arriba, abajo, en unidades del marco
         local k = Factor(Marco(e))
         l, r = l - e.margen[1] * k, r + e.margen[2] * k
@@ -3186,20 +3192,23 @@ end)
 -- Versión 1: jugador, objetivo, minimapa y chats (antes, el marco entero).
 -- Versión 2: el foco pisaba el nombre del dibujo del objetivo (posición del objetivo perdida).
 -- Versión 3: objetivo y foco miden retrato, barras y nombre (antes, el dibujo o el marco entero).
-local VERSION_REGIONES = 3
+-- Versión 4: con un margen para el aro del retrato; y sus objetivos miden retrato y barras.
+local VERSION_REGIONES = 4
+local CAMBIAN = { player = true, target = true, focus = true, tot = true, tof = true, minimap = true }
 local function CambioRegion(e)
-    return e.chat or e.clave == 'player' or e.clave == 'target' or e.clave == 'focus' or e.clave == 'minimap'
+    return e.chat or CAMBIAN[e.clave]
 end
 
 -- viejas: elemento -> región con la que se anotó su posición
 local function Remedir(viejas)
     local nuevas = {}
     for e, r in pairs(viejas) do
-        nuevas[e] = e.region
-        e.region = r
+        nuevas[e] = { e.region, e.margen }
+        -- r: la región vieja, o { region = ..., margen = ... }
+        e.region, e.margen = r.region or r, r.margen
     end
     AplicarTodo()
-    for e, r in pairs(nuevas) do e.region = r end
+    for e, r in pairs(nuevas) do e.region, e.margen = r[1], r[2] end
     local medidas = {}
     for _, e in ipairs(ELEMENTOS) do
         local conf = db.marcos[e.clave]
@@ -3243,10 +3252,18 @@ function Editor.MigrarRegiones()
             if pred and PorClave.target then
                 viejas[PorClave.target] = { PorClave.target.marco }
             end
-        else
+        elseif v == 2 then
             viejas[PorClave.target] = { 'RetailUITargetFrameBackground' }
         end
-        viejas[PorClave.focus] = { PorClave.focus.marco }
+        if v <= 2 then
+            viejas[PorClave.focus] = { PorClave.focus.marco }
+        else
+            -- Versión 3: las mismas piezas, sin margen
+            viejas[PorClave.target] = { region = PorClave.target.region }
+            viejas[PorClave.focus] = { region = PorClave.focus.region }
+        end
+        viejas[PorClave.tot] = { PorClave.tot.marco }
+        viejas[PorClave.tof] = { PorClave.tof.marco }
     end
     Remedir(viejas)
     db.versionRegiones = VERSION_REGIONES
@@ -3256,10 +3273,10 @@ end
 function Editor.ConvertirUno(e)
     local conf = db and db.marcos[e.clave]
     if not conf or conf.pegado or not CambioRegion(e) or InCombatLockdown() then return end
-    local nueva = e.region
-    e.region = { e.marco }
+    local nueva, margen = e.region, e.margen
+    e.region, e.margen = { e.marco }, nil
     Aplicar(e)
-    e.region = nueva
+    e.region, e.margen = nueva, margen
     local l, b, w, h = RectRegion(e)
     if not l then return end
     if conf.pegadoA then
