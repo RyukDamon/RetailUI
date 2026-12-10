@@ -559,7 +559,8 @@ local function CrearDetalle(v)
     d.desplazar:SetScript('OnVerticalScroll', function(self, x)
         FauxScrollFrame_OnVerticalScroll(self, x, FILA_J, function() d:Refrescar() end)
     end)
-    d.vacio = d:CreateFontString(nil, 'OVERLAY', 'GameFontDisable')
+    d.vacio = d:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+    d.vacio:SetTextColor(0.8, 0.8, 0.8)
     d.vacio:SetPoint('TOP', 0, -90)
     d.filas = {}
     for i = 1, VIS_J do
@@ -639,9 +640,11 @@ local function CrearVentana()
         end
     end)
 
-    v.vacio = v:CreateFontString(nil, 'OVERLAY', 'GameFontDisable')
-    v.vacio:SetPoint('TOP', 0, -40)
-    v.vacio:SetWidth(240)
+    -- Debajo de la lista desplegable (antes quedaba tapado por ella) y más claro, para leerse
+    v.vacio = v:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+    v.vacio:SetPoint('TOP', 0, -110)
+    v.vacio:SetWidth(220)
+    v.vacio:SetTextColor(0.8, 0.8, 0.8)
     v.vacio:SetText('Aquí se muestran las tiradas de botín de mazmorras y bandas')
 
     v.desplazar = CreateFrame('ScrollFrame', 'DFBotinDesplazar', v, 'FauxScrollFrameTemplate')
