@@ -101,6 +101,17 @@ local ELEMENTOS = {
     { clave = 'chat', nombre = 'Chat', marco = 'ChatFrame1', libre = true, chat = 1,
         region = { 'ChatFrame1', 'ChatFrame1Tab', 'ChatFrame1ButtonFrame', 'ChatFrameMenuButton', 'FriendsMicroButton' } },
 }
+-- Con las barras de Retail apagadas quedan las del juego, que las coloca él mismo:
+-- el editor deja fuera todo lo que vive en esas barras (lo guardado se conserva).
+do
+    local DE_BARRAS = { mainbar = true, bar2 = true, bar3 = true, bar4 = true, bar5 = true, pet = true, stance = true,
+        micro = true, bags = true, abandonarvehiculo = true, salirvehiculo = true, xp = true, rep = true }
+    if RetailUI_Apagada and RetailUI_Apagada('Barras') then
+        for i = #ELEMENTOS, 1, -1 do
+            if DE_BARRAS[ELEMENTOS[i].clave] then table.remove(ELEMENTOS, i) end
+        end
+    end
+end
 -- Las demás ventanas de chat solo se editan si no están acopladas a la principal
 Editor.ELEMENTOS = ELEMENTOS
 for i = 2, NUM_CHAT_WINDOWS or 10 do
@@ -3370,7 +3381,8 @@ function Editor.MigrarRegiones()
     local v = db and (db.versionRegiones or 0)
     if not db or v >= VERSION_REGIONES or InCombatLockdown() then return end
     -- Hace falta que existan las piezas nuevas (se crean al activarse sus módulos)
-    if not _G.RetailUIPlayerFrameBackground or not _G.RetailUITargetFrameBackground or not (Minimap and Minimap.Circle) then return end
+    if not _G.RetailUIPlayerFrameBackground or not _G.RetailUITargetFrameBackground then return end
+    if not (Minimap and (Minimap.Circle or (RetailUI_Apagada and RetailUI_Apagada('Minimapa')))) then return end
     local viejas = {}
     if v == 0 then
         for _, e in ipairs(ELEMENTOS) do

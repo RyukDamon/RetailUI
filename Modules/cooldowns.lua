@@ -1,3 +1,5 @@
+-- Retail UI: con 'Barras' apagado en el menú, este archivo no hace nada (ver CargarReloj.lua)
+if RetailUI_Apagada and RetailUI_Apagada('Barras') then return end
 local addon = select(2,...);
 local config = addon.config;
 local noop = addon._noop;

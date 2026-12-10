@@ -1,0 +1,7 @@
+## Interface: 30300
+## Title: |cff1784d1Retail UI|r - Partes
+## Notes: Guarda qué partes de Retail UI se cargan (minimapa y barras de acción). Déjalo activado junto con Retail UI.
+## Author: Ryuk
+## Version: 1.0
+## SavedVariables: RetailUIPartesDB
+RetailUI_Partes.lua

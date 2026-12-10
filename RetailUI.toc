@@ -8,7 +8,7 @@
 ## DefaultState: enabled
 ## SavedVariables: RetailUIDB, CompactRaidFrameDB, RecountDB
 ## SavedVariablesPerCharacter: RecountPerCharDB
-## OptionalDeps: Ace3
+## OptionalDeps: Ace3, RetailUI_Partes
 
 # Reloj de Blizzard primero (para que se guarden los ajustes)
 CargarReloj.lua

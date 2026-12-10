@@ -58,6 +58,28 @@ StaticPopupDialogs['RETAILUI_RECARGAR'] = {
     whileDead = true,
     hideOnEscape = true,
 }
+-- Minimapa y barras de acción estilo Retail: el dato se guarda en el addon RetailUI_Partes,
+-- que carga antes que Retail UI (ver CargarReloj.lua). Sin ese addon no se pueden apagar.
+local function HayPartes()
+    return IsAddOnLoaded('RetailUI_Partes') and true or false
+end
+local function ParteRetail(parte, nombre, desc, orden)
+    return {
+        type = 'toggle', width = 'full', order = orden,
+        name = nombre .. ' (necesita /reload)',
+        desc = desc,
+        disabled = function() return not HayPartes() end,
+        get = function() return not (RetailUI_Apagada and RetailUI_Apagada(parte)) end,
+        set = function(_, v)
+            if not HayPartes() then return end
+            RetailUIPartesDB = type(RetailUIPartesDB) == 'table' and RetailUIPartesDB or {}
+            -- Solo se anota el apagado: sin dato, va encendido
+            if v then RetailUIPartesDB[parte] = nil else RetailUIPartesDB[parte] = false end
+            StaticPopup_Show('RETAILUI_RECARGAR')
+        end,
+    }
+end
+
 local options = {
     type = 'group',
     args = {
@@ -87,6 +109,15 @@ local options = {
                     func = function() DF.Escala.AbrirVentana() end,
                 },
                 tituloPartes = { type = 'header', name = 'Partes estilo Retail', order = 0.25 },
+                sinPartes = {
+                    type = 'description', order = 0.255,
+                    name = '|cffff6060Para apagar el minimapa o las barras hace falta el addon "Retail UI - Partes" activado (viene con Retail UI). Actívalo en la lista de addons y reinicia el juego.|r',
+                    hidden = function() return HayPartes() end,
+                },
+                minimapa = ParteRetail('Minimapa', 'Minimapa estilo Retail',
+                    'Borde, botones y reloj del minimapa al estilo Retail. Si lo quitas, queda el minimapa del juego (se sigue moviendo en el modo edición). Vale para todos los personajes de la cuenta.', 0.26),
+                barras = ParteRetail('Barras', 'Barras de acción estilo Retail',
+                    'Barra principal, de mascota y de posturas, micromenú y bolsas al estilo Retail. Si lo quitas, quedan las barras del juego en su lugar de siempre (útil para usar otro addon de barras) y el modo edición ya no las muestra. Vale para todos los personajes de la cuenta.', 0.27),
                 seguimiento = {
                     type = 'toggle',
                     name = 'Seguimiento de misiones estilo Retail (necesita /reload)',

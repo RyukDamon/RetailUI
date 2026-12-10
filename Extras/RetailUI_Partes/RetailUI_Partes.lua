@@ -1,0 +1,6 @@
+-- Retail UI - Partes
+-- El juego lee los ajustes guardados de un addon después de cargar sus archivos.
+-- Retail UI necesita saber antes de cargar si el minimapa y las barras de acción
+-- estilo Retail están activados, así que ese dato se guarda aquí: este addon carga
+-- primero y Retail UI ya lo encuentra listo (RetailUIPartesDB).
+-- Se cambia desde Opciones > Retail UI > General > Partes estilo Retail.

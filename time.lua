@@ -1,4 +1,6 @@
-﻿local addon = select(2,...);
+﻿-- Retail UI: con 'Minimapa' apagado en el menú, este archivo no hace nada (ver CargarReloj.lua)
+if RetailUI_Apagada and RetailUI_Apagada('Minimapa') then return end
+local addon = select(2,...);
 local config = addon.config;
 local map = addon._map;
 local atlas = addon.SetAtlas;
