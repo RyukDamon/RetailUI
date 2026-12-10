@@ -2018,7 +2018,49 @@ function Editor.VolverAlFondo()
         end
     end
     AplicarTodo()
+    Editor.PosturaYMascota()
     ActualizarTextos()
+end
+
+-- Barras del juego: posturas encima de la barra inferior izquierda y mascota centrada,
+-- las dos un poco separadas de las barras de abajo
+function Editor.PosturaYMascota()
+    local techo
+    for _, clave in ipairs({ 'mainbar', 'bar2', 'bar3' }) do
+        local e = PorClave[clave]
+        local f = e and Marco(e)
+        if f and f:IsShown() then
+            local l, b, w, h = RectRegion(e)
+            if l and (not techo or b + h > techo) then techo = b + h end
+        end
+    end
+    local principal = PorClave.mainbar
+    if not techo or not principal or not Marco(principal) then return end
+    local ml, _, mw = RectRegion(principal)
+    local izquierda = PorClave.bar2 and Marco(PorClave.bar2) and RectRegion(PorClave.bar2) or ml
+    local y = techo + 8
+    local postura, mascota = PorClave.stance, PorClave.pet
+    local derechaPostura, techoPostura
+    if postura and Marco(postura) and not Bloqueado(postura) then
+        db.marcos.stance = nil
+        Colocar(postura, izquierda, y)
+        Guardar(postura)
+        local pl, pb, pw, ph = RectRegion(postura)
+        if pl and ShapeshiftBarFrame and ShapeshiftBarFrame:IsShown() and (not GetNumShapeshiftForms or GetNumShapeshiftForms() > 0) then
+            derechaPostura, techoPostura = pl + pw, pb + ph
+        end
+    end
+    if mascota and Marco(mascota) and not Bloqueado(mascota) and ml then
+        local _, _, pw = RectRegion(mascota)
+        pw = pw or 0
+        local x = ml + mw / 2 - pw / 2
+        local my = y
+        -- Si las posturas son muchas y llegan al medio, la mascota va encima de ellas
+        if derechaPostura and derechaPostura + 6 > x then my = techoPostura + 6 end
+        db.marcos.pet = nil
+        Colocar(mascota, x, my)
+        Guardar(mascota)
+    end
 end
 
 local function CrearMover(e)
@@ -3295,6 +3337,14 @@ function Editor:RestablecerTodo()
     for _, e in ipairs(ELEMENTOS) do RestaurarOriginal(e) end
     Editor.MigrarRegiones()
     AplicarTodo()
+    -- Con las barras del juego, cada barra vuelve a su lugar sobre el fondo
+    if RetailUI_Apagada and RetailUI_Apagada('Barras') then
+        for _, clave in ipairs(PREDETERMINADO.clavesBarras) do
+            db.marcos[clave] = nil
+            if PorClave[clave] then RestaurarOriginal(PorClave[clave]) end
+        end
+        Editor.VolverAlFondo()
+    end
     ActualizarTextos()
 end
 
