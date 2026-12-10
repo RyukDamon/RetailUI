@@ -1,6 +1,3 @@
--- Retail UI: se ejecuta al leer los ajustes, solo si 'Barras' está activado (ver CargarReloj.lua)
--- Si falta el aviso de carga (archivo viejo), corre en el acto como antes
-(RetailUI_Diferir or function(_, fn, ...) fn(...) end)('Barras', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local action = addon.functions;
@@ -303,4 +300,3 @@ end,
 
 hooksecurefunc('ActionButton_Update', actionbuttons_update);
 hooksecurefunc('ActionButton_ShowGrid', actionbuttons_showgrid);
-end, ...)

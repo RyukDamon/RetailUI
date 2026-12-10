@@ -1,6 +1,3 @@
--- Retail UI: se ejecuta al leer los ajustes, solo si 'Barras' está activado (ver CargarReloj.lua)
--- Si falta el aviso de carga (archivo viejo), corre en el acto como antes
-(RetailUI_Diferir or function(_, fn, ...) fn(...) end)('Barras', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local event = addon.package;
@@ -195,4 +192,3 @@ petbar:RegisterEvent('UNIT_AURA');
 petbar:RegisterEvent('UNIT_FLAGS');
 petbar:RegisterEvent('UNIT_PET');
 petbar:SetScript('OnEvent',OnEvent);
-end, ...)

@@ -1,6 +1,3 @@
--- Retail UI: se ejecuta al leer los ajustes, solo si 'Minimapa' está activado (ver CargarReloj.lua)
--- Si falta el aviso de carga (archivo viejo), corre en el acto como antes
-(RetailUI_Diferir or function(_, fn, ...) fn(...) end)('Minimapa', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local atlas = addon.SetAtlas;
@@ -248,4 +245,3 @@ end
 --Quest Objectives
 -- (Ryuk) El titulo "Objetivos" se quedaba pegado al minimapa y no seguia a la
 -- lista de misiones. Ahora queda en su sitio original, encima de las misiones.
-end, ...)

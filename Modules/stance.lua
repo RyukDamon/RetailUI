@@ -1,6 +1,3 @@
--- Retail UI: se ejecuta al leer los ajustes, solo si 'Barras' está activado (ver CargarReloj.lua)
--- Si falta el aviso de carga (archivo viejo), corre en el acto como antes
-(RetailUI_Diferir or function(_, fn, ...) fn(...) end)('Barras', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local event = addon.package;
@@ -188,4 +185,3 @@ stancebar:RegisterEvent('UPDATE_SHAPESHIFT_COOLDOWN');
 stancebar:RegisterEvent('UPDATE_SHAPESHIFT_FORM');
 stancebar:RegisterEvent('ACTIONBAR_PAGE_CHANGED');
 stancebar:SetScript('OnEvent', OnEvent);
-end, ...)

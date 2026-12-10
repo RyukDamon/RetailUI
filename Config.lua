@@ -48,7 +48,7 @@ local function OpcionMapa(tipo, campo, nombre, desc, orden, minimo, maximo)
     return o
 end
 
--- Partes estilo Retail que se apagan desde el menú (necesitan recargar la interfaz)
+-- Aviso para recargar la interfaz tras un cambio
 StaticPopupDialogs['RETAILUI_RECARGAR'] = {
     text = 'Este cambio se ve al recargar la interfaz. ¿Recargar ahora?',
     button1 = 'Recargar',
@@ -58,18 +58,6 @@ StaticPopupDialogs['RETAILUI_RECARGAR'] = {
     whileDead = true,
     hideOnEscape = true,
 }
-local function ParteRetail(parte, nombre, desc, orden)
-    return {
-        type = 'toggle', width = 'full', order = orden,
-        name = nombre .. ' (necesita /reload)', desc = desc,
-        get = function() return DF.db.profile.modules[parte] ~= false end,
-        set = function(_, v)
-            DF.db.profile.modules[parte] = v and true or false
-            StaticPopup_Show('RETAILUI_RECARGAR')
-        end,
-    }
-end
-
 local options = {
     type = 'group',
     args = {
@@ -99,10 +87,6 @@ local options = {
                     func = function() DF.Escala.AbrirVentana() end,
                 },
                 tituloPartes = { type = 'header', name = 'Partes estilo Retail', order = 0.25 },
-                minimapa = ParteRetail('Minimapa', 'Minimapa estilo Retail',
-                    'Borde, botones y reloj del minimapa al estilo Retail. Si lo quitas, queda el minimapa del juego.', 0.26),
-                barras = ParteRetail('Barras', 'Barras de acción estilo Retail',
-                    'Barra principal, barras de mascota y posturas, micromenú y bolsas al estilo Retail. Si lo quitas, quedan las barras del juego (útil para usar otro addon de barras).', 0.27),
                 seguimiento = {
                     type = 'toggle',
                     name = 'Seguimiento de misiones estilo Retail (necesita /reload)',

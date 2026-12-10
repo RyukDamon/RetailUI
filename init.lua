@@ -8,14 +8,13 @@ local _G = _G;
 
 function map:OnEvent(event, ...)
 	if event == 'PLAYER_LOGIN' then
-		-- Con el minimapa de Retail apagado no se toca el minimapa
-		if config.map.skin_button and not (RetailUI_Apagada and RetailUI_Apagada('Minimapa')) then
+		if config.map.skin_button then
 			for index=1, Minimap:GetNumChildren() do
 				skin(select(index, Minimap:GetChildren()))
 			end
 		end
 	elseif event == 'CALENDAR_UPDATE_PENDING_INVITES' or event == 'PLAYER_ENTERING_WORLD' then
-		if self.SetCalendarDate then self:SetCalendarDate() end
+		self:SetCalendarDate()
 		self:RefreshCollapseExpandButtonState(BUFF_ACTUAL_DISPLAY)
 	elseif event == 'UNIT_AURA' then
 		self:RefreshCollapseExpandButtonState(BUFF_ACTUAL_DISPLAY)
