@@ -1,3 +1,5 @@
+-- Retail UI: se ejecuta al leer los ajustes, solo si 'Barras' está activado (ver Diferir.lua)
+RetailUI_Diferir('Barras', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local noop = addon._noop;
@@ -61,3 +63,4 @@ end
 
 local methods = getmetatable(_G.ActionButton1Cooldown).__index
 hooksecurefunc(methods, 'SetCooldown', cooldownMixin.set_cooldown)
+end, ...)

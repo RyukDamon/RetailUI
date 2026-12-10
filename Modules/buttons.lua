@@ -1,3 +1,5 @@
+-- Retail UI: se ejecuta al leer los ajustes, solo si 'Barras' está activado (ver Diferir.lua)
+RetailUI_Diferir('Barras', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local action = addon.functions;
@@ -300,3 +302,4 @@ end,
 
 hooksecurefunc('ActionButton_Update', actionbuttons_update);
 hooksecurefunc('ActionButton_ShowGrid', actionbuttons_showgrid);
+end, ...)

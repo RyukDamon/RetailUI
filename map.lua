@@ -1,3 +1,5 @@
+-- Retail UI: se ejecuta al leer los ajustes, solo si 'Minimapa' está activado (ver Diferir.lua)
+RetailUI_Diferir('Minimapa', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local atlas = addon.SetAtlas;
@@ -245,3 +247,4 @@ end
 --Quest Objectives
 -- (Ryuk) El titulo "Objetivos" se quedaba pegado al minimapa y no seguia a la
 -- lista de misiones. Ahora queda en su sitio original, encima de las misiones.
+end, ...)

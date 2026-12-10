@@ -228,7 +228,8 @@ end
 
 local function Hundido(padre)
     local f = CreateFrame('Frame', nil, padre)
-    DF.Herramientas.Interior(f)
+    -- Fondo negro en las listas y el detalle de profesiones
+    DF.Herramientas.Interior(f, true)
     return f
 end
 

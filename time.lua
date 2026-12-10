@@ -1,4 +1,6 @@
-﻿local addon = select(2,...);
+﻿-- Retail UI: se ejecuta al leer los ajustes, solo si 'Minimapa' está activado (ver Diferir.lua)
+RetailUI_Diferir('Minimapa', function(...)
+local addon = select(2,...);
 local config = addon.config;
 local map = addon._map;
 local atlas = addon.SetAtlas;
@@ -53,3 +55,4 @@ TimeManagerAlarmFiredTexture:SetTexture(nil)
 -- local TimeDate = CreateFrame('Frame')
 -- TimeDate:RegisterEvent('PLAYER_LOGIN')
 -- TimeDate:SetScript('OnEvent', map.GameTimeFrame_SetCalendarDate)
+end, ...)

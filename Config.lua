@@ -48,6 +48,28 @@ local function OpcionMapa(tipo, campo, nombre, desc, orden, minimo, maximo)
     return o
 end
 
+-- Partes estilo Retail que se apagan desde el menú (necesitan recargar la interfaz)
+StaticPopupDialogs['RETAILUI_RECARGAR'] = {
+    text = 'Este cambio se ve al recargar la interfaz. ¿Recargar ahora?',
+    button1 = 'Recargar',
+    button2 = 'Después',
+    OnAccept = function() ReloadUI() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+local function ParteRetail(parte, nombre, desc, orden)
+    return {
+        type = 'toggle', width = 'full', order = orden,
+        name = nombre .. ' (necesita /reload)', desc = desc,
+        get = function() return DF.db.profile.modules[parte] ~= false end,
+        set = function(_, v)
+            DF.db.profile.modules[parte] = v and true or false
+            StaticPopup_Show('RETAILUI_RECARGAR')
+        end,
+    }
+end
+
 local options = {
     type = 'group',
     args = {
@@ -76,15 +98,24 @@ local options = {
                     disabled = function() return not DF.Escala end,
                     func = function() DF.Escala.AbrirVentana() end,
                 },
+                tituloPartes = { type = 'header', name = 'Partes estilo Retail', order = 0.25 },
+                minimapa = ParteRetail('Minimapa', 'Minimapa estilo Retail',
+                    'Borde, botones y reloj del minimapa al estilo Retail. Si lo quitas, queda el minimapa del juego.', 0.26),
+                barras = ParteRetail('Barras', 'Barras de acción estilo Retail',
+                    'Barra principal, barras de mascota y posturas, micromenú y bolsas al estilo Retail. Si lo quitas, quedan las barras del juego (útil para usar otro addon de barras).', 0.27),
                 seguimiento = {
                     type = 'toggle',
-                    name = 'Seguimiento de misiones estilo Retail',
-                    desc = 'Cabecera "Todos los objetivos" y barras por sección (Logros, Misiones). Para quitarlo o ponerlo hace falta /reload.',
+                    name = 'Seguimiento de misiones estilo Retail (necesita /reload)',
+                    desc = 'Cabecera "Todos los objetivos" y barras por sección (Logros, Misiones). Si lo quitas, queda el seguimiento del juego.',
                     width = 'full',
                     order = 0.3,
                     get = function() local s = DF.Seguimiento and DF.Seguimiento.Ajustes(); return s and s.activado end,
-                    set = function(_, v) DF.Seguimiento.Cambiar('activado', v and true or false) end,
+                    set = function(_, v)
+                        DF.Seguimiento.Cambiar('activado', v and true or false)
+                        StaticPopup_Show('RETAILUI_RECARGAR')
+                    end,
                 },
+                tituloEditar = { type = 'header', name = '', order = 0.9 },
                 editar = {
                     type = 'execute',
                     name = 'Editar interfaz',
@@ -892,6 +923,41 @@ local function RegistrarSecciones()
 end
 DF.RegistrarSecciones = RegistrarSecciones
 
+-- Lo que se elige en Perfiles vale para todo Retail UI: los marcos de grupo y banda
+-- y el medidor (Recount) guardan aparte, así que siguen el mismo perfil.
+-- Los módulos leen su perfil al cargar: después de cambiarlo se pide recargar.
+function DF.EnlazarPerfiles()
+    local base = DF.db
+    if not base or not base.RegisterCallback or DF.perfilesEnlazados then return end
+    DF.perfilesEnlazados = true
+    local function Otras()
+        local lista = {}
+        local cr = _G.CompactRaidFrame
+        if cr and cr.db then lista[#lista + 1] = cr.db end
+        local rc = _G.Recount
+        if rc and rc.db and rc.db ~= base then lista[#lista + 1] = rc.db end
+        return lista
+    end
+    local function Recargar() StaticPopup_Show('RETAILUI_RECARGAR') end
+    local avisos = {}
+    function avisos.OnProfileChanged(_, _, nombre)
+        for _, d in ipairs(Otras()) do pcall(d.SetProfile, d, nombre) end
+        Recargar()
+    end
+    function avisos.OnProfileCopied(_, _, desde)
+        for _, d in ipairs(Otras()) do pcall(d.CopyProfile, d, desde, true) end
+        Recargar()
+    end
+    function avisos.OnProfileReset()
+        for _, d in ipairs(Otras()) do pcall(d.ResetProfile, d) end
+        Recargar()
+    end
+    function avisos.OnProfileDeleted(_, _, nombre)
+        for _, d in ipairs(Otras()) do pcall(d.DeleteProfile, d, nombre, true) end
+    end
+    for evento, fn in pairs(avisos) do base.RegisterCallback(avisos, evento, fn) end
+end
+
 function DF:SetupOptions()
     self.optFrames = {}
     LibStub('AceConfigRegistry-3.0'):RegisterOptionsTable('RetailUI', options)
@@ -903,6 +969,7 @@ function DF:SetupOptions()
     local profiles = LibStub('AceDBOptions-3.0'):GetOptionsTable(self.db)
     profiles.order = 666
     LibStub('AceConfig-3.0'):RegisterOptionsTable('RetailUI_Profiles', profiles)
+    DF.EnlazarPerfiles()
     -- Las secciones se registran al entrar, cuando ya están las de todos los módulos
     local f = CreateFrame('Frame')
     f:RegisterEvent('PLAYER_LOGIN')

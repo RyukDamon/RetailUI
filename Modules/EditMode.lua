@@ -87,6 +87,8 @@ local ELEMENTOS = {
         escala = { 'pUiVehicleLeaveButton', 'vehicleExit' }, seguidores = { 'vehicleExit' } },
     { clave = 'bg', nombre = 'Campo de batalla', marco = 'WorldStateAlwaysUpFrame', libre = true, minimo = { 200, 40 },
         region = { 'WorldStateAlwaysUpFrame', 'AlwaysUpFrame1', 'AlwaysUpFrame2', 'AlwaysUpFrame3' } },
+    -- Tiradas de botín (necesidad, codicia, pasar): las barras salen hacia abajo desde aquí
+    { clave = 'tiradas', nombre = 'Tiradas de botín', marco = 'DFTiradasAncla', libre = true },
 
     { clave = 'buffs', nombre = 'Beneficios', marco = 'DFBeneficios', libre = true, auras = 'buffs', padre = 'minimap' },
     { clave = 'debuffs', nombre = 'Perjuicios', marco = 'DFPerjuicios', padre = 'buffs', libre = true, auras = 'debuffs' },

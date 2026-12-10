@@ -68,11 +68,24 @@ local FLATTENDED_OPTIONS = {
 };
 
 function CompactRaidFrame:OnInitialize()
-    self.db = AceDB:New("CompactRaidFrameDB");
-	self.db.char.CUF_CONFIG = self.db.char.CUF_CONFIG or {};
-	self.db.char.profile = self.db.char.profile or {};
-	PROFILES = self.db.char.profile;
-	CUF_CONFIG = self.db.char.CUF_CONFIG;
+    self.db = AceDB:New("CompactRaidFrameDB", nil, true);
+	-- Retail UI: los ajustes iban por personaje; ahora van en el perfil, que de inicio
+	-- comparten todos los personajes (ver Core.lua). Lo que tenía el personaje se copia
+	-- al perfil la primera vez, si el perfil todavía no tiene nada.
+	RetailUI_CompartirPerfil(self.db);
+	local perfil, viejo = self.db.profile, self.db.char;
+	local function Copia(t)
+		if type(t) ~= "table" then return t; end
+		local n = {};
+		for k, v in pairs(t) do n[k] = Copia(v); end
+		return n;
+	end
+	if ( perfil.CUF_CONFIG == nil and viejo.CUF_CONFIG ) then perfil.CUF_CONFIG = Copia(viejo.CUF_CONFIG); end
+	if ( perfil.profile == nil and viejo.profile ) then perfil.profile = Copia(viejo.profile); end
+	perfil.CUF_CONFIG = perfil.CUF_CONFIG or {};
+	perfil.profile = perfil.profile or {};
+	PROFILES = perfil.profile;
+	CUF_CONFIG = perfil.CUF_CONFIG;
 	-- RetailUI: marcos de grupo estilo banda activados de inicio
 	if ( CUF_CONFIG.useCompactPartyFrames == nil ) then
 		CUF_CONFIG.useCompactPartyFrames = "1";

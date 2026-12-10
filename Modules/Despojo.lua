@@ -316,15 +316,8 @@ local function CrearBarra(i)
         if resta < 0 or resta > (f.total or 0) then resta = 0 end
         self:SetValue(resta)
     end)
-    -- Arrastrando cualquier barra se mueven todas
+    -- Se colocan desde el modo edición ("Tiradas de botín")
     f:EnableMouse(true)
-    f:RegisterForDrag('LeftButton')
-    f:SetScript('OnDragStart', function() ancla:StartMoving() end)
-    f:SetScript('OnDragStop', function()
-        ancla:StopMovingOrSizing()
-        local punto, _, relativo, x, y = ancla:GetPoint(1)
-        db.posicionTiradas = { punto, relativo, x, y }
-    end)
     f.elecciones = {}
     f:Hide()
     barras[i] = f
@@ -425,7 +418,9 @@ eventos:SetScript('OnEvent', function(self, evento, a1, a2)
             ancla:SetHeight(ALTO_T)
             ancla:SetMovable(true)
             ancla:SetClampedToScreen(true)
-            Colocar(ancla, 'posicionTiradas', 'TOP', 0, -170)
+            -- De inicio, en el centro de la pantalla; el lugar ahora lo guarda el modo edición
+            db.posicionTiradas = nil
+            Colocar(ancla, 'posicionTiradas', 'CENTER', 0, 0)
             UIParent:UnregisterEvent('START_LOOT_ROLL')
             UIParent:UnregisterEvent('CANCEL_LOOT_ROLL')
             for i = 1, NUM_GROUP_LOOT_FRAMES or 4 do

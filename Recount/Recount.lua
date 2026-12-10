@@ -1884,7 +1884,9 @@ end
 
 function Recount:OnInitialize()
 	local acedb = LibStub:GetLibrary("AceDB-3.0")
-	Recount.db = acedb:New("RecountDB", Default_Profile)
+	Recount.db = acedb:New("RecountDB", Default_Profile, true)
+	-- Retail UI: perfil compartido entre personajes (ver Core.lua)
+	if RetailUI_CompartirPerfil then RetailUI_CompartirPerfil(Recount.db) end
 --	Recount.db2 = acedb:New("RecountPerCharDB", DefaultConfig)
 	RecountPerCharDB = RecountPerCharDB or {}
 	Recount.db2 = RecountPerCharDB

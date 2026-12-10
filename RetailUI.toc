@@ -10,6 +10,8 @@
 ## SavedVariablesPerCharacter: RecountPerCharDB
 ## OptionalDeps: Ace3
 
+# Partes que se pueden apagar (minimapa y barras): esperan a leer los ajustes
+Diferir.lua
 # Reloj de Blizzard primero (para que se guarden los ajustes)
 CargarReloj.lua
 

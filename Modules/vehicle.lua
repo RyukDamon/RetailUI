@@ -1,3 +1,5 @@
+-- Retail UI: se ejecuta al leer los ajustes, solo si 'Barras' está activado (ver Diferir.lua)
+RetailUI_Diferir('Barras', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local class = addon._class;
@@ -330,3 +332,4 @@ local function vehiclebar_initialize()
 	end
 end
 vehiclebar_initialize();
+end, ...)

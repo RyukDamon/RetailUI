@@ -1,3 +1,5 @@
+-- Retail UI: se ejecuta al leer los ajustes, solo si 'Barras' está activado (ver Diferir.lua)
+RetailUI_Diferir('Barras', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local event = addon.package;
@@ -276,3 +278,4 @@ function MainMenuBarMixin:initialize()
 end
 addon.pUiMainBar = pUiMainBar;
 MainMenuBarMixin:initialize();
+end, ...)

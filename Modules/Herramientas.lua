@@ -210,6 +210,7 @@ end
 
 -- Paneles interiores (listas, detalles, recuadros)
 local paneles = {}
+local negros = setmetatable({}, { __mode = 'k' }) -- paneles con fondo negro liso (profesiones)
 local function PintarPanel(f)
     local p = pergaminos[f]
     if not p then
@@ -223,8 +224,12 @@ local function PintarPanel(f)
         f:SetBackdrop(nil)
         if not p.marmol then
             p.marmol = f:CreateTexture(nil, 'BACKGROUND')
-            p.marmol:SetTexture(MARMOL)
-            Mosaico(p.marmol)
+            if negros[f] then
+                p.marmol:SetTexture(0, 0, 0, 1)
+            else
+                p.marmol:SetTexture(MARMOL)
+                Mosaico(p.marmol)
+            end
             p.marmol:SetAllPoints()
             p.borde = Borde(f, 'InsetFrameTemplate', 0)
         end
@@ -240,7 +245,9 @@ local function PintarPanel(f)
         p.cafe:SetTexture(PERGAMINO)
     end
     -- Café solo en la piel dorada; en la negra sin parche, oscuro
-    if Piel() == 'dorado' and (H.Ajustes() or {}).interior ~= 'oscuro' then
+    if negros[f] then
+        f:SetBackdropColor(0, 0, 0, 1)
+    elseif Piel() == 'dorado' and (H.Ajustes() or {}).interior ~= 'oscuro' then
         f:SetBackdropColor(0.14, 0.09, 0.05, 1)
         p.cafe:SetVertexColor(0.5, 0.36, 0.22, 1)
         p.cafe:Show()
@@ -249,7 +256,9 @@ local function PintarPanel(f)
     end
 end
 
-function H.Interior(f)
+-- negro: fondo negro liso en vez de mármol o pergamino
+function H.Interior(f, negro)
+    if negro then negros[f] = true end
     PintarPanel(f)
 end
 

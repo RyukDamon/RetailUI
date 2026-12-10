@@ -7,7 +7,7 @@ DF.Era = DF.InterfaceVersion <= 20000
 
 local defaults = {
     profile = {
-        modules = {['Unitframe'] = true, ['Castbar'] = true, ['Chat'] = true},
+        modules = {['Unitframe'] = true, ['Castbar'] = true, ['Chat'] = true, ['Minimapa'] = true, ['Barras'] = true},
         bestnumber = 42
     }
 }
@@ -43,9 +43,30 @@ reparo:SetScript('OnEvent', function(self, _, nombre)
     end
 end)
 
+-- Perfiles compartidos: la primera vez que entra cada personaje pasa al perfil "Default",
+-- que comparten todos los personajes de la cuenta. Si "Default" está vacío, se le copia lo
+-- que ese personaje ya tenía configurado. Después cada uno puede elegir otro perfil en
+-- Opciones > Retail UI > Perfiles, y esa elección se respeta.
+function RetailUI_CompartirPerfil(base)
+    if not base or not base.keys or not base.global then return end
+    local g = base.global
+    g.compartidos = g.compartidos or {}
+    local yo = base.keys.char
+    if not yo or g.compartidos[yo] then return end
+    g.compartidos[yo] = true
+    local actual = base:GetCurrentProfile()
+    if actual == 'Default' then return end
+    local perfiles = base.sv and base.sv.profiles
+    local hayDefault = perfiles and type(perfiles.Default) == 'table' and next(perfiles.Default) ~= nil
+    local propio = perfiles and type(perfiles[actual]) == 'table' and next(perfiles[actual]) ~= nil
+    base:SetProfile('Default')
+    if not hayDefault and propio then base:CopyProfile(actual, true) end
+end
+
 function DF:OnInitialize()
     -- Called when the addon is loaded
     self.db = LibStub('AceDB-3.0'):New('RetailUIDB', defaults, true)
+    RetailUI_CompartirPerfil(self.db)
     db = self.db.profile
     self:SetupOptions()
     self:RegisterSlashCommands()
