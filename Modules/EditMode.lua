@@ -202,7 +202,22 @@ local PREDETERMINADO = {
         bg = { punto = 'TOP', x = -304, y = -274, escala = 1 },
     },
     misiones = { ancho = 249, alto = 501 },
+    -- Con las barras de Retail apagadas: lugar de fábrica de las barras del juego (el de Ryuk).
+    -- El micromenú y la barra principal se quedan donde los pone el juego.
+    juego = {
+        bar2 = { punto = 'BOTTOM', x = -255, y = 53, escala = 1 },
+        bar3 = { punto = 'BOTTOM', x = 243, y = 53, escala = 1 },
+        bags = { punto = 'BOTTOMRIGHT', x = -410, y = 0, escala = 1 },
+        pet = { punto = 'BOTTOM', x = 0, y = 100, escala = 1 },
+        stance = { punto = 'BOTTOMLEFT', x = 418, y = 104, escala = 1 },
+    },
+    -- Las barras guardan su lugar aparte en cada modo (Retail o del juego)
+    clavesBarras = { 'mainbar', 'bar2', 'bar3', 'bar4', 'bar5', 'pet', 'stance', 'micro', 'bags', 'xp', 'rep',
+        'salirvehiculo', 'abandonarvehiculo' },
 }
+if RetailUI_Apagada and RetailUI_Apagada('Barras') then
+    for clave, conf in pairs(PREDETERMINADO.juego) do PREDETERMINADO.marcos[clave] = conf end
+end
 
 local function Aviso(texto)
     DEFAULT_CHAT_FRAME:AddMessage('|cff1784d1Retail UI:|r ' .. texto)
@@ -231,6 +246,23 @@ local function Iniciar()
         if not db.misiones.ancho then db.misiones = Copiar(PREDETERMINADO.misiones) end
         db.versionPredeterminado = VERSION_PREDETERMINADO
     end
+    -- Al pasar de barras de Retail a las del juego (o al revés) se guarda el lugar de
+    -- las barras del modo que se deja y se trae el del otro (o su lugar de fábrica)
+    local modo = (RetailUI_Apagada and RetailUI_Apagada('Barras')) and 'juego' or 'retail'
+    if db.modoBarras and db.modoBarras ~= modo then
+        db.marcosModo = db.marcosModo or {}
+        local dejar = {}
+        for _, clave in ipairs(PREDETERMINADO.clavesBarras) do dejar[clave] = db.marcos[clave] end
+        db.marcosModo[db.modoBarras] = dejar
+        local traer = db.marcosModo[modo]
+        for _, clave in ipairs(PREDETERMINADO.clavesBarras) do
+            local conf = traer and traer[clave]
+            if not traer and PREDETERMINADO.marcos[clave] then conf = Copiar(PREDETERMINADO.marcos[clave]) end
+            db.marcos[clave] = conf
+        end
+        db.marcosModo[modo] = nil
+    end
+    db.modoBarras = modo
     return true
 end
 
