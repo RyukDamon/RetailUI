@@ -284,6 +284,8 @@ local function RectRegion(e)
     end
     if l then return l, b, r - l, t - b end
 end
+Editor.Region = RectRegion
+Editor.Rect = Rect
 
 -- Mueve el elemento para que su región quede con la esquina inferior izquierda en (l, b)
 -- Marcos que van siempre encima del elemento (por ejemplo, el otro botón de abandonar vehículo)

@@ -77,6 +77,24 @@ local function Lugar(c, base, pieza)
     return (l * k - bl), (t * k - bt), pieza:GetWidth() * k, pieza:GetHeight() * k
 end
 
+-- Solo se copian las piezas que caen dentro de la caja del elemento en el editor:
+-- así no salen barras de lanzamiento, anillos u otros marcos hijos fuera de lugar
+local function Dentro(c, pieza)
+    local caja = c.caja
+    if not caja then return true end
+    local l, b, w, h = DF.EditMode.Rect(pieza)
+    if not l then return false end
+    local x, y = l + w / 2, b + h / 2
+    return x >= caja[1] - 4 and x <= caja[1] + caja[3] + 4 and y >= caja[2] - 4 and y <= caja[2] + caja[4] + 4
+end
+
+-- Marcos hijos que no se copian: tienen su propio elemento o no son parte del dibujo
+local function Saltar(hijo)
+    local n = hijo:GetName() or ''
+    return n:find('ToT$') or n:find('SpellBar') or n:find('Buff') or n:find('Debuff')
+        or n:find('ComboFrame') or n:find('Tooltip')
+end
+
 local function Copiar(c, base, f, e, profundidad)
     if profundidad > 6 then return end
     -- Barras: se dibujan llenas (vida verde, poder azul, lanzamiento dorado)
@@ -84,7 +102,7 @@ local function Copiar(c, base, f, e, profundidad)
         local x, y, w, h = Lugar(c, base, f)
         local barra = f:GetStatusBarTexture()
         local ruta = barra and barra:GetTexture()
-        if x and ruta and w > 1 then
+        if x and ruta and w > 1 and Dentro(c, f) then
             local t = c:CreateTexture(nil, 'ARTWORK')
             t:SetTexture(ruta)
             t:SetPoint('TOPLEFT', c, 'TOPLEFT', x, y)
@@ -101,14 +119,15 @@ local function Copiar(c, base, f, e, profundidad)
         end
     end
     for _, r in ipairs({ f:GetRegions() }) do
-        if r:IsShown() then
+        if r:IsShown() and Dentro(c, r) then
             local x, y, w, h = Lugar(c, base, r)
             if x and w > 0 and h > 0 then
                 if r:IsObjectType('Texture') then
                     local ruta = r:GetTexture()
                     local nombre = r:GetName() or ''
                     local barra = f.GetStatusBarTexture and f:GetStatusBarTexture() == r
-                    if not barra and (ruta or nombre:find('Portrait')) then
+                    local brillo = r.GetBlendMode and r:GetBlendMode() == 'ADD'
+                    if not barra and not brillo and (ruta or nombre:find('Portrait')) then
                         local t = c:CreateTexture(nil, r:GetDrawLayer() or 'ARTWORK')
                         if ruta then
                             t:SetTexture(ruta)
@@ -125,11 +144,11 @@ local function Copiar(c, base, f, e, profundidad)
                         if e.clave == 'durability' then t:SetVertexColor(1, 0.82, 0) end
                     end
                 elseif r:IsObjectType('FontString') then
-                    local texto = r:GetText()
+                    local texto
                     local nombre = r:GetName() or ''
-                    if nombre:find('Name$') then texto = NOMBRES[e.clave] or texto end
+                    if nombre:find('Name$') then texto = NOMBRES[e.clave] end
                     if nombre:find('Level') then texto = '80' end
-                    if e.clave == 'castbar' and (not texto or texto == '') then texto = 'Bola de Fuego' end
+                    if e.clave == 'castbar' and nombre:find('Text$') then texto = 'Bola de Fuego' end
                     if texto and texto ~= '' then
                         local fs = c:CreateFontString(nil, 'OVERLAY')
                         local fuente, tam, banderas = r:GetFont()
@@ -146,7 +165,7 @@ local function Copiar(c, base, f, e, profundidad)
         end
     end
     for _, hijo in ipairs({ f:GetChildren() }) do
-        if hijo:IsShown() then Copiar(c, base, hijo, e, profundidad + 1) end
+        if hijo:IsShown() and not Saltar(hijo) then Copiar(c, base, hijo, e, profundidad + 1) end
     end
 end
 
@@ -256,6 +275,11 @@ local function Crear(e)
     if not f or not f.GetLeft or not f:GetLeft() then return end
     local c = Contenedor(e, f)
     c.elemento = e
+    local E = DF.EditMode
+    if e.region and E.Region and E.Rect then
+        local l, b, w, h = E.Region(e)
+        if l then c.caja = { l, b, w, h } end
+    end
     if COPIA[e.clave] then
         local fuentes = { f }
         if e.clave == 'boss' then
