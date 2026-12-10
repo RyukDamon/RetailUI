@@ -223,6 +223,10 @@ function Grupos.Aplicar()
     end
     Poner('shown', modo == 'grupo' or db.banda.activado and true or false)
     Poner('locked', true)
+    -- Sin cambios de perfil automáticos (por tamaño de grupo, talentos, JcJ o JcE): siempre el mismo aspecto
+    for _, n in ipairs({ '2Players', '3Players', '5Players', '10Players', '15Players', '25Players', '40Players', 'PvP', 'PvE', 'Spec1', 'Spec2' }) do
+        if GetRaidProfileOption(perfil, 'autoActivate' .. n) then Poner('autoActivate' .. n, false) end
+    end
     if cambio and CompactUnitFrameProfiles_ApplyCurrentSettings then
         CompactUnitFrameProfiles_ApplyCurrentSettings()
     end

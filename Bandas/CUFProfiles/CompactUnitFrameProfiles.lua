@@ -15,7 +15,9 @@ function CompactUnitFrameProfiles_OnLoad(self)
 	}
 
 	BlizzardOptionsPanel_OnLoad(self, CompactUnitFrameProfiles_SaveChanges, CompactUnitFrameProfiles_CancelCallback, CompactUnitFrameProfiles_DefaultCallback, CompactUnitFrameProfiles_UpdateCurrentPanel);
-	InterfaceOptions_AddCategory(self);
+	-- Retail UI: sin la página "Raid Profiles"; todo se maneja desde el modo edición
+	-- (Marco de grupo y Marco de banda), igual en grupo, banda, campo de batalla y arena
+	--InterfaceOptions_AddCategory(self);
 end
 
 function CompactUnitFrameProfiles_OnEvent(self, event, ...)

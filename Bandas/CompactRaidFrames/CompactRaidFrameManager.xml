@@ -331,7 +331,9 @@
             </Anchors>
             <Scripts>
               <OnClick>
-                InterfaceOptionsFrame_OpenToCategory(COMPACT_UNIT_FRAME_PROFILES_LABEL);
+                -- Retail UI: las opciones de los marcos están en el modo edición
+                local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI', true)
+                if DF and DF.EditMode then DF.EditMode:Abrir() end
                 PlaySoundFile(SOUNDKIT.IG_MAINMENU_OPTION);
                 --ToggleRaidFrame();
               </OnClick>

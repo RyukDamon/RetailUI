@@ -699,11 +699,13 @@ local function Restablecer(sec, nombre)
     if registro.NotifyChange then registro:NotifyChange('RetailUI') end
 end
 
--- Prepara una sección: deja de ir en línea, su Activado arriba y su botón Restablecer
+-- Prepara una sección: deja de ir en línea, su Activado arriba y su botón Restablecer.
+-- (Se anota aparte: la librería de opciones rechaza claves que no conoce y deja la página en blanco)
+local preparadas = {}
 local function PrepararSeccion(sec)
     local g = options.args[sec.clave]
-    if not g or g.dfLista then return g end
-    g.dfLista = true
+    if not g or preparadas[g] then return g end
+    preparadas[g] = true
     g.inline = nil
     local activar = sec.activar and g.args[sec.activar]
     if activar then
