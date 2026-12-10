@@ -1041,6 +1041,29 @@ local function AjustarContenedor(tipo)
 end
 
 -- Pone el icono número i (desde 0) en su casilla del contenedor
+-- Con el fondo de la barra del juego oculto: la experiencia y la reputación toman el
+-- ancho de los botones de la barra principal y se apilan justo encima (después se
+-- pueden mover y cambiar como siempre)
+function Editor.EstadoSobreBarra()
+    local barra = PorClave.mainbar
+    if not db or not barra or not Marco(barra) then return end
+    local l, b, w, h = RectRegion(barra)
+    if not l then return end
+    local y = b + h + 3
+    for _, clave in ipairs({ 'xp', 'rep' }) do
+        local e = PorClave[clave]
+        if e and Marco(e) then
+            db.estado[clave] = db.estado[clave] or {}
+            db.estado[clave].ancho = Redondear(w)
+            AplicarEstado(e)
+            Colocar(e, l, y)
+            Guardar(e)
+            local _, _, _, alto = RectRegion(e)
+            if Marco(e):IsShown() then y = y + (alto or 0) + 3 end
+        end
+    end
+end
+
 local function ColocarAura(boton, tipo, i)
     local a, f = AjustesAuras(tipo), contenedores[tipo]
     local escala = a.tamano / TAM_BASE
@@ -2858,6 +2881,10 @@ local function CrearPanelBarras()
         if RetailUI_Apagada and RetailUI_Apagada('Barras') then
             -- Con la barra del juego solo hay dos opciones: fondo visible u oculto
             db.gargolas = EstiloGargolas() == 'none' and 'new' or 'none'
+            if db.gargolas == 'none' then
+                PonerGargolas()
+                Editor.EstadoSobreBarra()
+            end
         else
             local actual = 1
             for i, g in ipairs(GARGOLAS) do
