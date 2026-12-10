@@ -37,9 +37,12 @@ addon.Mixin = function(object, ...)
 	return object
 end
 
+-- (Ryuk) Imágenes del minimapa: después utils\atlas.lua cambia addon.atlasinfo por las de las barras
+local atlasMapa = addon.atlasinfo;
 addon.atlas_unpack = function(atlas)
-	assert(addon.atlasinfo[atlas], 'Atlas ['..atlas..']: failed to unpack')
-	return unpack(addon.atlasinfo[atlas])
+	local info = (atlasMapa and atlasMapa[atlas]) or (addon.atlasinfo and addon.atlasinfo[atlas])
+	assert(info, 'Atlas ['..atlas..']: failed to unpack')
+	return unpack(info)
 end
 
 addon.SetAtlas = function(self, atlas, size)
