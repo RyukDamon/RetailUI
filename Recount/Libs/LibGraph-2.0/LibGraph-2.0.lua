@@ -19,7 +19,9 @@ local minor = 90000 + tonumber(("$Revision: 45 $"):match("(%d+)"))
 --doesn't get modified with a newer revision (this one)
 local TextureDirectory
 do
-	local path = string.match(debugstack(1,1,0), "AddOns\\(.+)LibGraph%-2%.0%.lua")
+	-- Retail UI: dentro de RetailUI\Recount la ruta es tan larga que el juego la corta;
+	-- la carpeta se fija aquí
+	local path = string.match(debugstack(1,1,0), "AddOns\\(.+)LibGraph%-2%.0%.lua") or "RetailUI\\Recount\\Libs\\LibGraph-2.0\\"
 	if path then
 		TextureDirectory = "Interface\\AddOns\\"..path
 	else
