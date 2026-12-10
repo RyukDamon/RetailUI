@@ -40,8 +40,11 @@ local BOLSAS = { 'MainMenuBarBackpackButton', 'CharacterBag0Slot', 'CharacterBag
 local ELEMENTOS = {
     -- Jugador y objetivo: el cuadro es el dibujo del marco, no su área invisible
     { clave = 'player', nombre = 'Jugador', marco = 'PlayerFrame', grupo = 'unidades', region = { 'RetailUIPlayerFrameBackground' } },
-    { clave = 'target', nombre = 'Objetivo', marco = 'TargetFrame', grupo = 'unidades', region = { 'RetailUITargetFrameBackground' } },
-    { clave = 'focus', nombre = 'Foco', marco = 'FocusFrame', grupo = 'unidades' },
+    -- Objetivo y foco: retrato, barras y franja del nombre (el dibujo tiene mucho borde transparente)
+    { clave = 'target', nombre = 'Objetivo', marco = 'TargetFrame', grupo = 'unidades',
+        region = { 'TargetFramePortrait', 'TargetFrameHealthBar', 'TargetFrameManaBar', 'TargetFrameNameBackground' } },
+    { clave = 'focus', nombre = 'Foco', marco = 'FocusFrame', grupo = 'unidades',
+        region = { 'FocusFramePortrait', 'FocusFrameHealthBar', 'FocusFrameManaBar', 'FocusFrameNameBackground' } },
     { clave = 'tot', nombre = 'Objetivo del objetivo', marco = 'TargetFrameToT', padre = 'target', grupo = 'tot' },
     { clave = 'tof', nombre = 'Objetivo del foco', marco = 'FocusFrameToT', padre = 'focus', grupo = 'tof' },
     { clave = 'boss', nombre = 'Jefes', marco = 'Boss1TargetFrame',
@@ -248,7 +251,8 @@ local FRACCION = {
     RIGHT = { 1, 0.5 }, BOTTOMLEFT = { 0, 0 }, BOTTOM = { 0.5, 0 }, BOTTOMRIGHT = { 1, 0 },
 }
 local huellas = {}
-local function RectPieza(f, marco)
+local RectPieza
+function RectPieza(f, marco, profundidad)
     local l, b, w, h = Rect(f)
     local nombre = f.GetName and f:GetName()
     local ml, mb, mw, mh
@@ -271,7 +275,7 @@ local function RectPieza(f, marco)
         local punto, rel, puntoRel, x, y = f:GetPoint(1)
         rel = rel or f:GetParent()
         local rl, rb, rw, rh
-        if rel then rl, rb, rw, rh = Rect(rel) end
+        if rel and rel ~= f and (profundidad or 0) < 4 then rl, rb, rw, rh = RectPieza(rel, marco, (profundidad or 0) + 1) end
         local a, c = FRACCION[punto], FRACCION[puntoRel or punto]
         if rl and a and c then
             local px = rl + c[1] * rw + (x or 0) * s
@@ -3177,36 +3181,22 @@ desvanecer:SetScript('OnUpdate', function(_, transcurrido)
 end)
 
 -----------------------------------
--- Una sola vez: los cuadros de jugador, objetivo, minimapa y chats pasaron a medir
--- solo lo que se ve. Las posiciones guardadas se pasan a la medida nueva sin que
--- nada se mueva: se coloca todo con la medida vieja y se vuelve a anotar.
+-- Los cuadros pasaron a medir solo lo que se ve. Las posiciones guardadas se pasan a
+-- la medida nueva sin que nada se mueva: se coloca todo con la medida vieja y se vuelve a anotar.
+-- Versión 1: jugador, objetivo, minimapa y chats (antes, el marco entero).
+-- Versión 2: el foco pisaba el nombre del dibujo del objetivo (posición del objetivo perdida).
+-- Versión 3: objetivo y foco miden retrato, barras y nombre (antes, el dibujo o el marco entero).
+local VERSION_REGIONES = 3
 local function CambioRegion(e)
-    return e.chat or e.clave == 'player' or e.clave == 'target' or e.clave == 'minimap'
-end
--- Versión 2: el foco pisaba el nombre del fondo del objetivo, y el objetivo se medía
--- (y se guardaba) con el dibujo del foco. Su posición guardada no sirve: vuelve a la de fábrica.
-local function ArreglarObjetivo()
-    local e = PorClave.target
-    local pred = PREDETERMINADO.marcos.target
-    db.marcos.target = pred and Copiar(pred) or nil
-    db.versionRegiones = 2
-    if pred and e then Editor.ConvertirUno(e) end
+    return e.chat or e.clave == 'player' or e.clave == 'target' or e.clave == 'focus' or e.clave == 'minimap'
 end
 
-function Editor.MigrarRegiones()
-    if db and db.versionRegiones == 1 and not InCombatLockdown() and _G.RetailUITargetFrameBackground then
-        ArreglarObjetivo()
-        return
-    end
-    if not db or (db.versionRegiones or 0) >= 1 or InCombatLockdown() then return end
-    -- Hace falta que existan las piezas nuevas (se crean al activarse sus módulos)
-    if not _G.RetailUIPlayerFrameBackground or not _G.RetailUITargetFrameBackground or not (Minimap and Minimap.Circle) then return end
+-- viejas: elemento -> región con la que se anotó su posición
+local function Remedir(viejas)
     local nuevas = {}
-    for _, e in ipairs(ELEMENTOS) do
-        if CambioRegion(e) then
-            nuevas[e] = e.region
-            e.region = { e.marco }
-        end
+    for e, r in pairs(viejas) do
+        nuevas[e] = e.region
+        e.region = r
     end
     AplicarTodo()
     for e, r in pairs(nuevas) do e.region = r end
@@ -3233,7 +3223,33 @@ function Editor.MigrarRegiones()
             conf.punto, conf.x, conf.y = Anclaje(m[1], m[2], m[3], m[4])
         end
     end
-    db.versionRegiones = 2
+end
+
+function Editor.MigrarRegiones()
+    local v = db and (db.versionRegiones or 0)
+    if not db or v >= VERSION_REGIONES or InCombatLockdown() then return end
+    -- Hace falta que existan las piezas nuevas (se crean al activarse sus módulos)
+    if not _G.RetailUIPlayerFrameBackground or not _G.RetailUITargetFrameBackground or not (Minimap and Minimap.Circle) then return end
+    local viejas = {}
+    if v == 0 then
+        for _, e in ipairs(ELEMENTOS) do
+            if CambioRegion(e) then viejas[e] = { e.marco } end
+        end
+    else
+        if v == 1 then
+            -- La posición del objetivo se anotó con el dibujo del foco: vuelve a la de fábrica
+            local pred = PREDETERMINADO.marcos.target
+            db.marcos.target = pred and Copiar(pred) or nil
+            if pred and PorClave.target then
+                viejas[PorClave.target] = { PorClave.target.marco }
+            end
+        else
+            viejas[PorClave.target] = { 'RetailUITargetFrameBackground' }
+        end
+        viejas[PorClave.focus] = { PorClave.focus.marco }
+    end
+    Remedir(viejas)
+    db.versionRegiones = VERSION_REGIONES
 end
 
 -- Un predeterminado (anotado con la medida vieja) pasa a la medida nueva
