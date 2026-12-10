@@ -47,6 +47,9 @@ local ELEMENTOS = {
         region = { 'Boss1TargetFrame', 'Boss2TargetFrame', 'Boss3TargetFrame', 'Boss4TargetFrame' } },
     { clave = 'arena', nombre = 'Arena', marco = 'ArenaEnemyFrames', region = Lista('ArenaEnemyFrame', 5) },
     { clave = 'minimap', nombre = 'Minimapa', marco = 'MinimapCluster', libre = true },
+    -- Marcos de grupo y banda: se cambia el tamaño de su ventana, no la escala
+    { clave = 'grupo', nombre = 'Marco de grupo', marco = 'DFMarcoGrupo', grupos = 'grupo' },
+    { clave = 'banda', nombre = 'Marco de banda', marco = 'DFMarcoBanda', grupos = 'banda' },
 
     { clave = 'mainbar', nombre = 'Barra principal', marco = 'pUiMainBar', region = Lista('ActionButton', 12), botones = true },
     { clave = 'bar2', nombre = 'Barra inferior izquierda', marco = 'MultiBarBottomLeftButton1', botones = true, barra = 1, padre = 'mainbar',
@@ -1238,6 +1241,7 @@ local info, textoGrilla, casillaIman, casillaGrilla
 local coordenadas, cajaX, cajaY, cajaTam, cajaGrilla
 local panelMisiones, copiaMisiones, panelGeneral, panelChat, copiaChats
 local panelEstado, copiaEstado, panelUnidad, copiaTextos
+local panelGrupos, copiaGrupos
 local panelAuras, copiaAuras, panelBarras, copiaBarras, copiaBlizzard, copiaGargolas, casillaEncimar
 local seleccionado, arrastre, redimension
 local lineas, etiquetas = {}, {}
@@ -1382,17 +1386,25 @@ local function ActualizarTextos()
     for _, e in ipairs(ELEMENTOS) do
         if e.mover then
             local apagada = e.barra and not BarraActiva(e.barra)
-            e.mover.nombre:SetText(e.nombre .. '  |cffffffff' .. Redondear(EscalaActual(e) * 100) .. '%|r'
+            if e.grupos and DF.Grupos and DF.Grupos.Ajustes(e.grupos) then
+                apagada = not DF.Grupos.Ajustes(e.grupos).activado
+            end
+            local medida = Redondear(EscalaActual(e) * 100) .. '%'
+            if e.grupos then
+                local f = Marco(e)
+                medida = Redondear(f:GetWidth()) .. ' x ' .. Redondear(f:GetHeight())
+            end
+            e.mover.nombre:SetText(e.nombre .. '  |cffffffff' .. medida .. '|r'
                 .. (apagada and '  |cff999999(desactivada)|r' or ''))
             e.mover:SetAlpha(apagada and 0.5 or 1)
             e.mover.cartel:SetWidth(e.mover.nombre:GetStringWidth() + 8)
             e.mover.grande:SetText(e.nombre)
-            e.mover.porc:SetText(Redondear(EscalaActual(e) * 100) .. '%' .. (apagada and ' (desactivada)' or ''))
+            e.mover.porc:SetText(medida .. (apagada and ' (desactivada)' or ''))
             e.mover.lugar = nil
             PintarMover(e)
         end
     end
-    for _, p in ipairs({ panelAuras, panelBarras, panelMisiones, panelChat, panelEstado, panelUnidad, panelGeneral }) do
+    for _, p in ipairs({ panelAuras, panelBarras, panelMisiones, panelChat, panelEstado, panelUnidad, panelGeneral, panelGrupos }) do
         if p and p:IsShown() and p.RefrescarAcciones then p:RefrescarAcciones() end
     end
     if not seleccionado then
@@ -1519,8 +1531,9 @@ local function Seleccionar(e)
     if e and e.chat then panelChat:Cargar(e) else panelChat:Hide() end
     if e and e.estado then panelEstado:Cargar(e) else panelEstado:Hide() end
     if e and EsUnidad(e) then panelUnidad:Cargar(e) else panelUnidad:Hide() end
+    if e and e.grupos then panelGrupos:Cargar(e) else panelGrupos:Hide() end
     if e and not e.auras and not e.botones and not e.chat and not e.estado and not EsUnidad(e)
-        and e.clave ~= 'quests' then panelGeneral:Cargar(e) else panelGeneral:Hide() end
+        and not e.grupos and e.clave ~= 'quests' then panelGeneral:Cargar(e) else panelGeneral:Hide() end
     ActualizarTextos()
 end
 
@@ -1566,6 +1579,7 @@ local function Iman(pos, tam, grupos)
 end
 
 local function CambiarEscala(e, nueva, fijarEsquina)
+    if e.grupos then return end -- su tamaño es el de la ventana (esquina y panel)
     local l, b, w, h = RectRegion(e)
     if not l then return end
     nueva = Redondear(math.max(ESCALA_MIN, math.min(ESCALA_MAX, nueva)), 2)
@@ -1603,6 +1617,14 @@ local function AlActualizar()
         Colocar(arrastre.e, Redondear(l), Redondear(b))
         AplicarHijos(arrastre.e) -- los pegados lo acompañan mientras se arrastra
         ActualizarTextos()
+    elseif redimension and redimension.e.grupos then
+        local cx, cy = Cursor()
+        local e = redimension.e
+        DF.Grupos.Medir(e.grupos, redimension.w + cx - redimension.cx, redimension.h - (cy - redimension.cy))
+        -- Queda fija la esquina superior izquierda
+        Colocar(e, redimension.l, redimension.b + redimension.h - Marco(e):GetHeight())
+        if panelGrupos:IsShown() and panelGrupos.elemento == e then panelGrupos:Cargar(e) end
+        ActualizarTextos()
     elseif redimension then
         local cx = Cursor()
         local ancho = math.max(10, redimension.w + cx - redimension.cx)
@@ -1619,6 +1641,7 @@ local function TerminarArrastre()
         MostrarGuias()
         ActualizarTextos()
     end
+    if redimension and redimension.e.grupos then Guardar(redimension.e) end
     redimension = nil
 end
 
@@ -1641,6 +1664,7 @@ local function RestablecerUno(e)
         RestaurarBotones(e)
     end
     if e.soloRaton then db.barras[e.clave] = nil end
+    if e.grupos and DF.Grupos then DF.Grupos.Restablecer(e.grupos) end
     if e.auras then
         for k, v in pairs(AURAS_PRED[e.auras]) do db.auras[e.auras][k] = v end
         ActualizarAuras()
@@ -1707,9 +1731,10 @@ local function CrearMover(e)
     esquina:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight')
     esquina:SetScript('OnMouseDown', function()
         Seleccionar(e)
-        local l, _, w = RectRegion(e)
+        local l, b, w, h = RectRegion(e)
         if not l then return end
-        redimension = { e = e, cx = Cursor(), w = w, escala = EscalaActual(e) }
+        local cx, cy = Cursor()
+        redimension = { e = e, cx = cx, cy = cy, l = l, b = b, w = w, h = h, escala = EscalaActual(e) }
     end)
     esquina:SetScript('OnMouseUp', TerminarArrastre)
 
@@ -2193,6 +2218,133 @@ local function CrearPanelUnidad()
     panelUnidad = p
 end
 
+-- Panel de los marcos de grupo y banda: tamaño de la ventana, de los cuadros y todas sus opciones
+local function CrearPanelGrupos()
+    local p = CreateFrame('Frame', 'DFEditModeGrupos', barra)
+    p:SetWidth(760)
+    p:SetHeight(238)
+    p:SetPoint('TOP', barra, 'BOTTOM', 0, 2)
+    p:SetBackdrop(FONDO_DIALOGO)
+    p:EnableMouse(true)
+    p.titulo = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    p.titulo:SetPoint('TOPLEFT', 16, -14)
+    AgregarAcciones(p)
+
+    local function Modo() return p.elemento and p.elemento.grupos end
+    local function Cambiar(campo)
+        return function(v)
+            local m = Modo()
+            if not m or not DF.Grupos or p.cargando then return end
+            DF.Grupos.Cambiar(m, campo, v)
+            ActualizarTextos()
+        end
+    end
+    local function Medida(campo)
+        return function(v)
+            local m = Modo()
+            if not m or not DF.Grupos then return end
+            local c = DF.Grupos.Ajustes(m)
+            local ancho, alto = c.ancho, c.alto
+            if campo == 'ancho' then ancho = v else alto = v end
+            local l, b, _, h = RectRegion(p.elemento)
+            DF.Grupos.Medir(m, ancho, alto)
+            if l then Colocar(p.elemento, l, b + h - Marco(p.elemento):GetHeight()) end
+            Guardar(p.elemento)
+            ActualizarTextos()
+        end
+    end
+
+    p.activado = Casilla('DFEditModeGruposActivado', p, 'Activado', Cambiar('activado'))
+    p.activado:SetPoint('TOPLEFT', 16, -34)
+
+    -- Fila 1: tamaño de la ventana y de los cuadros
+    p.ancho = Deslizador('DFEditModeGruposAncho', p, 'Ancho', 40, 1200, Medida('ancho'))
+    p.ancho:SetPoint('TOPLEFT', 20, -84)
+    p.alto = Deslizador('DFEditModeGruposAlto', p, 'Alto', 30, 1000, Medida('alto'))
+    p.alto:SetPoint('TOPLEFT', 200, -84)
+    p.cuadroAncho = Deslizador('DFEditModeGruposCuadroAncho', p, 'Ancho cuadro', 40, 200, Cambiar('cuadroAncho'))
+    p.cuadroAncho:SetPoint('TOPLEFT', 380, -84)
+    p.cuadroAlto = Deslizador('DFEditModeGruposCuadroAlto', p, 'Alto cuadro', 20, 120, Cambiar('cuadroAlto'))
+    p.cuadroAlto:SetPoint('TOPLEFT', 560, -84)
+    local nota = p:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+    nota:SetPoint('TOPLEFT', 20, -62)
+    nota:SetText('Ventana: espacio que ocupa el marco (también con la esquina del recuadro) · Cuadro: tamaño de cada jugador')
+
+    -- Listas
+    p.orden = ListaOpciones(p, 200, 'Orden: ', {
+        { nombre = 'Por grupo', valor = 'group', ruta = false },
+        { nombre = 'Por rol', valor = 'role', ruta = false },
+        { nombre = 'Alfabético', valor = 'alphabetical', ruta = false },
+    }, function(v) Cambiar('orden')(v); p:Cargar(p.elemento) end)
+    p.orden:SetPoint('TOPLEFT', 130, -32)
+    p.textoVida = ListaOpciones(p, 220, 'Vida: ', {
+        { nombre = 'Porcentaje', valor = 'perc', ruta = false },
+        { nombre = 'Vida actual', valor = 'health', ruta = false },
+        { nombre = 'Vida perdida', valor = 'losthealth', ruta = false },
+        { nombre = 'Nada', valor = 'none', ruta = false },
+    }, function(v) Cambiar('textoVida')(v); p:Cargar(p.elemento) end)
+    p.textoVida:SetPoint('LEFT', p.orden, 'RIGHT', 8, 0)
+
+    -- Casillas, en tres columnas
+    local CASILLAS = {
+        { 'horizontal', 'Grupos en horizontal' }, { 'juntos', 'Mantener los grupos juntos', 'banda' },
+        { 'mascotas', 'Mostrar mascotas' }, { 'tanques', 'Tanques y asistentes principales', 'banda' },
+        { 'poder', 'Barra de poder' }, { 'colorClase', 'Colores de clase' },
+        { 'bordes', 'Bordes' }, { 'perjuicios', 'Perjuicios (no solo de jefes)' },
+        { 'soloDisipables', 'Solo perjuicios que puedes quitar' }, { 'prediccion', 'Sanación entrante' },
+        { 'amenaza', 'Resaltar a quien tiene la amenaza' },
+    }
+    p.casillas = {}
+    for i, c in ipairs(CASILLAS) do
+        local caja = Casilla('DFEditModeGrupos_' .. c[1], p, c[2], Cambiar(c[1]))
+        caja.campo, caja.solo = c[1], c[3]
+        p.casillas[#p.casillas + 1] = caja
+    end
+    local function Ordenar()
+        local n = 0
+        for _, caja in ipairs(p.casillas) do
+            caja:ClearAllPoints()
+            if not caja.solo or caja.solo == Modo() then
+                local col, fila = n % 3, math.floor(n / 3)
+                caja:SetPoint('TOPLEFT', 16 + col * 250, -128 - fila * 24)
+                caja:Show()
+                n = n + 1
+            else
+                caja:Hide()
+            end
+        end
+    end
+
+    function p:Cargar(e)
+        self.elemento = e
+        self.tipo = nil
+        self.cargando = true
+        self:RefrescarAcciones()
+        local c = DF.Grupos and DF.Grupos.Ajustes(e.grupos)
+        if e.grupos == 'grupo' then
+            self.titulo:SetText('Marco de grupo (hasta 5 jugadores)')
+        else
+            self.titulo:SetText('Marco de banda')
+        end
+        if c then
+            self.activado:SetChecked(c.activado)
+            for _, d in ipairs({ 'ancho', 'alto', 'cuadroAncho', 'cuadroAlto' }) do
+                self[d]:SetValue(c[d])
+                self[d]:Mostrar(Redondear(c[d]))
+            end
+            self.orden:Poner(c.orden)
+            self.textoVida:Poner(c.textoVida)
+            for _, caja in ipairs(self.casillas) do caja:SetChecked(c[caja.campo]) end
+        end
+        Ordenar()
+        self.cargando = false
+        self.tipo = e.clave
+        self:Show()
+    end
+    p:Hide()
+    panelGrupos = p
+end
+
 local function CrearPanelMisiones()
     local p = CreateFrame('Frame', 'DFEditModeMisiones', barra)
     p:SetWidth(760)
@@ -2600,6 +2752,7 @@ local function CrearPantalla()
     CrearPanelEstado()
     CrearPanelUnidad()
     CrearPanelGeneral()
+    CrearPanelGrupos()
 end
 
 local function MostrarPantalla(mostrar)
@@ -2645,6 +2798,8 @@ function Editor:Abrir()
     copiaChats = Copiar(db.chats)
     copiaEstado = Copiar(db.estado)
     copiaTextos = DF.Textos and DF.Textos.Copiar()
+    copiaGrupos = DF.Grupos and DF.Grupos.Copia()
+    if DF.Grupos then DF.Grupos.Editando(true) end
     casillaEncimar:SetChecked(db.sinEncimar)
     activo = true
     casillaIman:SetChecked(db.iman)
@@ -2680,6 +2835,7 @@ function Editor:Cerrar(guardar)
         end
         db.estado = copiaEstado
         if DF.Textos then DF.Textos.Restaurar(copiaTextos) end
+        if DF.Grupos then DF.Grupos.Restaurar(copiaGrupos) end
         PonerGargolas()
         for _, e in ipairs(ELEMENTOS) do
             if not db.marcos[e.clave] then RestaurarOriginal(e) end
@@ -2688,6 +2844,7 @@ function Editor:Cerrar(guardar)
     end
     copia = nil
     activo = false
+    if DF.Grupos then DF.Grupos.Editando(false) end
     MostrarPantalla(false)
     Aviso(guardar and 'posiciones guardadas.' or 'cambios descartados.')
 end
@@ -2711,6 +2868,7 @@ function Editor:RestablecerTodo()
         if e.botones then RestaurarBotones(e) end
     end
     PonerAuras(AURAS_PRED)
+    if DF.Grupos then DF.Grupos.Restablecer() end
     for _, e in ipairs(ELEMENTOS) do RestaurarOriginal(e) end
     AplicarTodo()
     ActualizarTextos()

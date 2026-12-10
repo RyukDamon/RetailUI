@@ -88,3 +88,6 @@ Bandas\CompactPartyFrame.xml
 Bandas\CompactRaidFrames\CompactRaidFrameReservationManager.lua
 Bandas\CompactRaidFrames\CompactRaidFrameContainer.xml
 Bandas\CompactRaidFrames\CompactRaidFrameManager.xml
+
+# Marcos de grupo y banda en el modo edición
+Modules\Grupos.lua

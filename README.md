@@ -28,7 +28,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 ## Qué incluye
 
 - **Barras de acción, minimapa, marcos de unidad, barra de lanzamiento, micromenú y bolsas** al estilo Retail.
-- **Marcos de grupo y banda** al estilo Retail.
+- **Marcos de grupo y banda** al estilo Retail, cada uno con su lugar, tamaño de ventana, tamaño de cuadros y opciones propias desde el modo edición.
 - **Mochila unificada** con buscador, monedas, llavero, brillo por calidad y nivel de objeto.
 - **Mapa en ventana** con la lista de misiones integrada.
 - **Seguimiento de misiones** al estilo Retail.
@@ -44,7 +44,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 
 | Comando | Qué hace |
 |---|---|
-| `/df` | Abre las opciones |
+| `/df` | Abre las opciones (cada sección es una pestaña desplegable, con su Activado y su Restablecer) |
 | `/editar` | Modo edición (mover piezas) |
 | `/escala` | Tamaño de la interfaz |
 | `/loot` o `/botin` | Historial de botín |

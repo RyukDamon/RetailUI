@@ -291,12 +291,58 @@ local options = {
                 },
             },
         },
+        grupos = {
+            type = 'group',
+            inline = true,
+            name = 'Marcos de grupo y banda',
+            order = 2.6,
+            args = {
+                grupo = {
+                    type = 'toggle',
+                    name = 'Marco de grupo estilo Retail',
+                    desc = 'Si lo quitas, en grupo vuelven los marcos clásicos del juego.',
+                    width = 'full',
+                    order = 1,
+                    disabled = function() return not (DF.Grupos and DF.Grupos.Ajustes()) end,
+                    get = function() local c = DF.Grupos and DF.Grupos.Ajustes('grupo'); return c and c.activado end,
+                    set = function(_, v) DF.Grupos.Cambiar('grupo', 'activado', v and true or false) end,
+                },
+                banda = {
+                    type = 'toggle',
+                    name = 'Marco de banda estilo Retail',
+                    desc = 'Si lo quitas, en banda no se muestran los marcos de banda.',
+                    width = 'full',
+                    order = 2,
+                    disabled = function() return not (DF.Grupos and DF.Grupos.Ajustes()) end,
+                    get = function() local c = DF.Grupos and DF.Grupos.Ajustes('banda'); return c and c.activado end,
+                    set = function(_, v) DF.Grupos.Cambiar('banda', 'activado', v and true or false) end,
+                },
+                editar = {
+                    type = 'execute',
+                    name = 'Editar en el modo edición',
+                    desc = 'Lugar, tamaño de la ventana, tamaño de los cuadros y todas las opciones: selecciona "Marco de grupo" o "Marco de banda".',
+                    order = 3,
+                    func = function() DF.EditMode:Abrir() end,
+                },
+                nota = {
+                    type = 'description',
+                    name = '\nEl lugar, el tamaño y todas las opciones de cada marco se cambian en el modo edición (/editar), al hacer clic en el marco.',
+                    order = 4,
+                },
+            },
+        },
         acerca = {
             type = 'group',
             inline = true,
             name = 'Acerca de Retail UI',
             order = 0.1,
             args = {
+                secciones = {
+                    type = 'description',
+                    name = 'Las opciones están separadas por secciones: pulsa el |cffffd100+|r junto a |cff1784d1Retail UI by Ryuk|r, en la lista de la izquierda. Cada sección tiene su propio Activado y su botón Restablecer.\n',
+                    fontSize = 'medium',
+                    order = 0.5,
+                },
                 texto = {
                     type = 'description',
                     name = '|cff1784d1Retail UI|r by Ryuk. Selecciona un enlace y cópialo con Ctrl+C.',
@@ -536,6 +582,9 @@ local options = {
     }
 }
 
+-- El menú principal (el parámetro "options" de RegisterModuleOptions es otra tabla)
+local principal = options
+
 -- Las opciones de los módulos traían posición y tamaño, que ahora se manejan en el
 -- modo edición: se quitan para no tener dos lugares que se pisan. El resto, en español.
 local QUITAR = {
@@ -602,16 +651,115 @@ local function Limpiar(t)
     end
 end
 
+-----------------------------------
+-- Pestañas desplegables: cada sección va en su propia página del menú (bajo
+-- "Retail UI by Ryuk"), con su Activado arriba y su propio Restablecer.
+
+-- espacios: los ajustes guardados que borra Restablecer; activar: su opción de encender o apagar
+local SECCIONES = {
+    { clave = 'general', espacios = { 'Escala', 'Seguimiento' } },
+    { clave = 'grupos', restablecer = function() if DF.Grupos then DF.Grupos.Restablecer() end end },
+    { clave = 'mochila', espacios = { 'Bolsas' }, activar = 'unica' },
+    { clave = 'mapa', espacios = { 'Mapa' }, activar = 'activado' },
+    { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
+    { clave = 'apariencia', espacios = { 'Apariencia' } },
+    { clave = 'centro', espacios = { 'Centro' }, activar = 'boton' },
+    { clave = 'profesiones', espacios = { 'Profesiones' }, activar = 'activado' },
+    { clave = 'talentos', espacios = { 'Talentos' }, activar = 'activado' },
+    { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
+    { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
+    { clave = 'textos', espacios = { 'Textos' } },
+    { clave = 'moduloUnitframe', espacios = { 'Unitframe' }, activar = 'toggle' },
+    { clave = 'moduloCastbar', espacios = { 'Castbar' }, activar = 'toggle' },
+}
+
+StaticPopupDialogs['DF_SECCION_RECARGAR'] = {
+    text = 'Se restableció "%s".\nPara que todo quede como al principio hay que recargar la interfaz. ¿Recargar ahora?',
+    button1 = 'Recargar',
+    button2 = 'Después',
+    OnAccept = function() ReloadUI() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+
+local function Restablecer(sec, nombre)
+    if sec.restablecer then
+        sec.restablecer()
+        print('|cff1784d1Retail UI|r: ' .. nombre .. ' volvió a como viene.')
+    end
+    if sec.espacios then
+        for _, n in ipairs(sec.espacios) do
+            local espacio = DF.db and DF.db:GetNamespace(n, true)
+            if espacio then espacio:ResetProfile() end
+        end
+        StaticPopup_Show('DF_SECCION_RECARGAR', nombre)
+    end
+    local registro = LibStub('AceConfigRegistry-3.0')
+    if registro.NotifyChange then registro:NotifyChange('RetailUI') end
+end
+
+-- Prepara una sección: deja de ir en línea, su Activado arriba y su botón Restablecer
+local function PrepararSeccion(sec)
+    local g = options.args[sec.clave]
+    if not g or g.dfLista then return g end
+    g.dfLista = true
+    g.inline = nil
+    local activar = sec.activar and g.args[sec.activar]
+    if activar then
+        activar.order = 0.01
+        activar.width = 'full'
+    end
+    if sec.espacios or sec.restablecer then
+        g.args.dfRestablecer = {
+            type = 'execute',
+            name = 'Restablecer',
+            desc = 'Vuelve todas las opciones de esta sección a como vienen.',
+            order = 0.02,
+            confirm = true,
+            confirmText = '¿Volver "' .. g.name .. '" a como viene?',
+            func = function() Restablecer(sec, g.name) end,
+        }
+        g.args.dfSeparador = { type = 'header', name = '', order = 0.03 }
+    end
+    return g
+end
+
+local registradas = {}
+local function RegistrarSecciones()
+    local dialogo = LibStub('AceConfigDialog-3.0')
+    for _, sec in ipairs(SECCIONES) do
+        local g = PrepararSeccion(sec)
+        if g and not registradas[sec.clave] then
+            registradas[sec.clave] = true
+            DF.optFrames[sec.clave] = dialogo:AddToBlizOptions('RetailUI', g.name, 'Retail UI by Ryuk', sec.clave)
+        end
+    end
+    if not registradas.perfiles then
+        registradas.perfiles = true
+        dialogo:AddToBlizOptions('RetailUI_Profiles', 'Perfiles', 'Retail UI by Ryuk')
+    end
+end
+DF.RegistrarSecciones = RegistrarSecciones
+
 function DF:SetupOptions()
     self.optFrames = {}
     LibStub('AceConfigRegistry-3.0'):RegisterOptionsTable('RetailUI', options)
+    options.args.acerca.inline = nil
+    -- La página principal: presentación y enlaces; las secciones van debajo, desplegables
     self.optFrames['RetailUI'] =
-        LibStub('AceConfigDialog-3.0'):AddToBlizOptions('RetailUI', 'Retail UI by Ryuk')
+        LibStub('AceConfigDialog-3.0'):AddToBlizOptions('RetailUI', 'Retail UI by Ryuk', nil, 'acerca')
 
     local profiles = LibStub('AceDBOptions-3.0'):GetOptionsTable(self.db)
     profiles.order = 666
     LibStub('AceConfig-3.0'):RegisterOptionsTable('RetailUI_Profiles', profiles)
-    LibStub('AceConfigDialog-3.0'):AddToBlizOptions('RetailUI_Profiles', 'Perfiles', 'Retail UI by Ryuk')
+    -- Las secciones se registran al entrar, cuando ya están las de todos los módulos
+    local f = CreateFrame('Frame')
+    f:RegisterEvent('PLAYER_LOGIN')
+    f:SetScript('OnEvent', function(yo)
+        yo:UnregisterAllEvents()
+        RegistrarSecciones()
+    end)
 end
 
 function DF:RegisterModuleOptions(name, options)
@@ -620,7 +768,7 @@ function DF:RegisterModuleOptions(name, options)
     moduleOptions[name] = options
     -- function AceConfigDialog:AddToBlizOptions(appName, name, parent, ...)
     -- Todo en un solo menú: las opciones del módulo van dentro del menú principal
-    local opciones = options
+    local opciones = principal
     local ACTIVAR = { Castbar = 'Usar la barra de lanzamiento del addon', Unitframe = 'Usar los marcos de unidad del addon', Chat = 'Usar el chat del addon' }
     local ORDEN = { Unitframe = 2.8, Castbar = 2.9 }
     local propias = moduleOptions[name]
