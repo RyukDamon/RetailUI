@@ -1346,11 +1346,12 @@ local function EstiloGargolas()
     return db and db.gargolas or (addon and addon.config and addon.config.style.gryphons) or 'new'
 end
 
--- Barra principal del juego (barras de Retail apagadas): 'none' oculta todo su fondo
--- (piedra, gárgolas y bordes) para poder mover las barras cada una por su lado.
+-- Barra principal del juego (barras de Retail apagadas): 'none' oculta su fondo (piedra
+-- y bordes) para poder mover las barras cada una por su lado. Las gárgolas se quedan,
+-- pegadas a los lados de los botones de la barra principal.
 -- Se usa la transparencia: el juego vuelve a mostrar algunas piezas, pero no les toca el alfa.
 function Editor.FondoJuego(oculto)
-    local piezas = { 'MainMenuBarLeftEndCap', 'MainMenuBarRightEndCap', 'BonusActionBarTexture0', 'BonusActionBarTexture1' }
+    local piezas = { 'BonusActionBarTexture0', 'BonusActionBarTexture1' }
     for i = 0, 3 do
         piezas[#piezas + 1] = 'MainMenuBarTexture' .. i
         piezas[#piezas + 1] = 'MainMenuXPBarTexture' .. i
@@ -1359,6 +1360,22 @@ function Editor.FondoJuego(oculto)
     for _, nombre in ipairs(piezas) do
         local t = _G[nombre]
         if t and t.SetAlpha then t:SetAlpha(oculto and 0 or 1) end
+    end
+    local izq, der = MainMenuBarLeftEndCap, MainMenuBarRightEndCap
+    local arte, primero, ultimo = MainMenuBarArtFrame, ActionButton1, ActionButton12
+    if not (izq and der) then return end
+    izq:SetAlpha(1)
+    der:SetAlpha(1)
+    izq:ClearAllPoints()
+    der:ClearAllPoints()
+    if oculto and primero and ultimo then
+        -- Junto al primer y al último botón (como quedan sobre el fondo del juego)
+        izq:SetPoint('BOTTOM', primero, 'BOTTOMLEFT', -40, -4)
+        der:SetPoint('BOTTOM', ultimo, 'BOTTOMRIGHT', 40, -4)
+    elseif arte then
+        -- Su lugar de siempre en la barra del juego
+        izq:SetPoint('BOTTOM', arte, 'BOTTOMLEFT', -32, 0)
+        der:SetPoint('BOTTOM', arte, 'BOTTOMRIGHT', 32, 0)
     end
 end
 
