@@ -610,6 +610,119 @@ local options = {
     }
 }
 
+
+-----------------------------------
+-- Menú ordenado: menos secciones y cada cosa donde se busca.
+-- Lo que se mueve o cambia de tamaño (posición, escala, textos de cada marco)
+-- queda en el modo edición; aquí, lo que no se puede ver arrastrando.
+
+-- Pasa opciones de una sección a otra (con un título encima) y borra la vacía
+local function Juntar(destino, desde, titulo, orden)
+    local g, d = options.args[desde], options.args[destino]
+    if not g or not d then return end
+    if titulo then d.args['titulo_' .. desde] = { type = 'header', name = titulo, order = orden } end
+    for clave, opcion in pairs(g.args) do
+        opcion.order = orden + (opcion.order or 1) / 100
+        d.args[desde .. '_' .. clave] = opcion
+    end
+    options.args[desde] = nil
+end
+
+-- Ajustes de un módulo (marcos de unidad, barra de lanzamiento) y su "aplicar"
+local function Modulo(nombre)
+    local ok, m = pcall(DF.GetModule, DF, nombre, true)
+    if ok and m then return m end
+end
+local function Perfil(nombre)
+    local espacio = DF.db and DF.db:GetNamespace(nombre, true)
+    return espacio and espacio.profile
+end
+local function Aplicar(nombre)
+    local m = Modulo(nombre)
+    if m and m.ApplySettings then pcall(m.ApplySettings) end
+end
+local function ColorDeClase(unidad, texto, orden)
+    return {
+        type = 'toggle', name = texto, order = orden,
+        desc = 'La barra de vida toma el color de la clase.',
+        disabled = function() return not Perfil('Unitframe') end,
+        get = function() local p = Perfil('Unitframe'); return p and p[unidad] and p[unidad].classcolor end,
+        set = function(_, v)
+            local p = Perfil('Unitframe')
+            if p and p[unidad] then p[unidad].classcolor = v and true or false; Aplicar('Unitframe') end
+        end,
+    }
+end
+
+options.args.unidades = {
+    type = 'group', inline = true, name = 'Marcos de unidad', order = 2.5,
+    args = {
+        activar = {
+            type = 'toggle', width = 'full', order = 0.01,
+            name = 'Marcos de jugador, objetivo y foco estilo Retail (necesita /reload)',
+            get = function() return DF:GetModuleEnabled('Unitframe') end,
+            set = function(_, v) DF:SetModuleEnabled('Unitframe', v) end,
+        },
+        editar = {
+            type = 'execute', order = 0.5, name = 'Abrir el modo edición',
+            desc = 'Lugar, tamaño y qué texto muestra cada marco (valor, porcentaje o ambos): selecciona el marco en el modo edición. También con /editar.',
+            func = function() DF.EditMode:Abrir() end,
+        },
+        tituloColor = { type = 'header', name = 'Color de clase en la barra de vida', order = 1 },
+        colorJugador = ColorDeClase('player', 'Jugador', 1.1),
+        colorObjetivo = ColorDeClase('target', 'Objetivo', 1.2),
+        colorFoco = ColorDeClase('focus', 'Foco', 1.3),
+        tituloLanzamiento = { type = 'header', name = 'Barra de lanzamiento', order = 3 },
+        lanzamiento = {
+            type = 'toggle', width = 'full', order = 3.1,
+            name = 'Barra de lanzamiento estilo Retail (necesita /reload)',
+            get = function() return DF:GetModuleEnabled('Castbar') end,
+            set = function(_, v) DF:SetModuleEnabled('Castbar', v) end,
+        },
+        decimales = {
+            type = 'range', order = 3.2, min = 0, max = 3, step = 1,
+            name = 'Decimales del tiempo restante',
+            disabled = function() return not Perfil('Castbar') end,
+            get = function() local p = Perfil('Castbar'); return p and p.preci or 1 end,
+            set = function(_, v) local p = Perfil('Castbar'); if p then p.preci = v; Aplicar('Castbar') end end,
+        },
+        decimalesTotal = {
+            type = 'range', order = 3.3, min = 0, max = 3, step = 1,
+            name = 'Decimales del tiempo total',
+            disabled = function() return not Perfil('Castbar') end,
+            get = function() local p = Perfil('Castbar'); return p and p.preciMax or 1 end,
+            set = function(_, v) local p = Perfil('Castbar'); if p then p.preciMax = v; Aplicar('Castbar') end end,
+        },
+    },
+}
+Juntar('unidades', 'textos', 'Textos de vida y poder', 2)
+options.args.unidades.args.textos_nota = nil
+Juntar('unidades', 'grupos', 'Marcos de grupo y banda', 4)
+options.args.unidades.args.grupos_editar = nil
+options.args.unidades.args.grupos_nota = {
+    type = 'description', order = 4.9,
+    name = 'El lugar, el tamaño de la ventana y de los cuadros y el resto de sus opciones se cambian en el modo edición, al hacer clic en el marco.',
+}
+
+-- General: también el aspecto de las ventanas y el botón del minimapa
+Juntar('general', 'apariencia', 'Aspecto de las ventanas', 3)
+Juntar('general', 'centro', 'Botón del minimapa', 4)
+options.args.general.args.nota = nil
+
+-- Talentos y profesiones en una sola sección
+options.args.ventanas = { type = 'group', inline = true, name = 'Talentos y profesiones', order = 2.75, args = {} }
+Juntar('ventanas', 'talentos', 'Talentos', 1)
+Juntar('ventanas', 'profesiones', 'Profesiones', 2)
+
+-- Chat: el chat corto y el chat del addon juntos
+options.args.chat.args.modulo = {
+    type = 'toggle', width = 'full', order = 2,
+    name = 'Chat estilo Retail (necesita /reload)',
+    desc = 'Pestañas, fuente y botones del chat del addon. El tamaño y el lugar de cada ventana se cambian en el modo edición.',
+    get = function() return DF:GetModuleEnabled('Chat') end,
+    set = function(_, v) DF:SetModuleEnabled('Chat', v) end,
+}
+
 -- El menú principal (el parámetro "options" de RegisterModuleOptions es otra tabla)
 local principal = options
 
@@ -685,20 +798,15 @@ end
 
 -- espacios: los ajustes guardados que borra Restablecer; activar: su opción de encender o apagar
 local SECCIONES = {
-    { clave = 'general', espacios = { 'Escala', 'Seguimiento' } },
-    { clave = 'grupos', restablecer = function() if DF.Grupos then DF.Grupos.Restablecer() end end },
+    { clave = 'general', espacios = { 'Escala', 'Seguimiento', 'Apariencia', 'Centro' } },
+    { clave = 'unidades', espacios = { 'Unitframe', 'Castbar', 'Textos' }, activar = 'activar',
+        restablecer = function() if DF.Grupos then DF.Grupos.Restablecer() end end },
     { clave = 'mochila', espacios = { 'Bolsas' }, activar = 'unica' },
     { clave = 'mapa', espacios = { 'Mapa' }, activar = 'activado' },
     { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
-    { clave = 'apariencia', espacios = { 'Apariencia' } },
-    { clave = 'centro', espacios = { 'Centro' }, activar = 'boton' },
-    { clave = 'profesiones', espacios = { 'Profesiones' }, activar = 'activado' },
-    { clave = 'talentos', espacios = { 'Talentos' }, activar = 'activado' },
+    { clave = 'ventanas', espacios = { 'Talentos', 'Profesiones' } },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
     { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
-    { clave = 'textos', espacios = { 'Textos' } },
-    { clave = 'moduloUnitframe', espacios = { 'Unitframe' }, activar = 'toggle' },
-    { clave = 'moduloCastbar', espacios = { 'Castbar' }, activar = 'toggle' },
 }
 
 StaticPopupDialogs['DF_SECCION_RECARGAR'] = {
@@ -806,13 +914,10 @@ function DF:RegisterModuleOptions(name, options)
         propias.args.toggle.name = (ACTIVAR[name] or 'Activar') .. ' (necesita /reload)'
         propias.args.toggle.width = 'full'
     end
-    local destino = opciones.args[name:lower()]
-    if destino and destino.args then
-        for clave, valor in pairs(propias.args) do
-            valor.order = (valor.order or 0) + 10
-            destino.args['modulo_' .. clave] = valor
-        end
-    else
+    -- Marcos de unidad, barra de lanzamiento y chat ya tienen sus opciones en el menú
+    -- (secciones Marcos de unidad y Chat); las de otros módulos van en su propia sección
+    local YA = { Unitframe = true, Castbar = true, Chat = true }
+    if not YA[name] then
         opciones.args['modulo' .. name] = {
             type = 'group', inline = true, name = NOMBRES[name] or name,
             order = ORDEN[name] or 3.5, args = propias.args,
