@@ -93,6 +93,9 @@ Bandas\CompactRaidFrames\CompactRaidFrameManager.xml
 # Marcos de grupo y banda en el modo edición
 Modules\Grupos.lua
 
+# Vista previa de los marcos ocultos en el modo edición
+Modules\VistaPrevia.lua
+
 # Recount integrado (créditos en README.md) y su piel de Retail UI
 Modules\RecountGuardia.lua
 Recount\embeds.xml

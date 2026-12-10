@@ -93,6 +93,7 @@ local ELEMENTOS = {
         region = { 'ChatFrame1', 'ChatFrame1Tab', 'ChatFrame1ButtonFrame', 'ChatFrameMenuButton', 'FriendsMicroButton' } },
 }
 -- Las demás ventanas de chat solo se editan si no están acopladas a la principal
+Editor.ELEMENTOS = ELEMENTOS
 for i = 2, NUM_CHAT_WINDOWS or 10 do
     ELEMENTOS[#ELEMENTOS + 1] = {
         clave = 'chat' .. i, nombre = 'Chat ' .. i, marco = 'ChatFrame' .. i, libre = true, chat = i,
@@ -204,6 +205,10 @@ local function Iniciar()
     end
     return true
 end
+
+-- Para la vista previa: cómo se acomodan los iconos de beneficios y perjuicios
+function Editor.AjustesAuras(tipo) return db and db.auras and db.auras[tipo] end
+function Editor.Activo() return activo end
 
 local function Redondear(n, decimales)
     local m = 10 ^ (decimales or 0)
