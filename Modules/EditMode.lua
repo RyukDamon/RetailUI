@@ -841,7 +841,14 @@ do
         self.falta = (self.falta or 0) - dt
         if self.falta > 0 then return end
         self:Hide()
-        if db and not InCombatLockdown() and not aplicando then AplicarTodo() end
+        if db and not InCombatLockdown() and not aplicando then
+            AplicarTodo()
+            -- Una sola vez (o tras restablecer todo): lo que estaba pegado queda libre
+            if db.todoLibre ~= 1 and not activo then
+                Editor.Liberar()
+                db.todoLibre = 1
+            end
+        end
     end)
     function Reaplicar(segundos)
         local falta = segundos or 0.05
@@ -2914,7 +2921,7 @@ local function CrearPantalla()
 
     local ayuda = barra:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
     ayuda:SetPoint('BOTTOM', 0, 12)
-    ayuda:SetText('Arrastra para mover · Rueda o esquina: tamaño · Mayús: sin imán y deja encimar · Flechas: 1 px · Clic derecho: restablecer\nSuelta un elemento tocando a otro para pegarlos: se mueven juntos (naranja) · Azul: libre · Despegar: lo suelta donde está')
+    ayuda:SetText('Arrastra para mover · Rueda o esquina: tamaño · Mayús: sin imán y deja encimar · Flechas: 1 px · Clic derecho: restablecer\nPegados (naranja) se mueven juntos solo mientras editas: al guardar todo queda libre (azul), menos los beneficios con el minimapa')
 
     CrearPanelAuras()
     CrearPanelBarras()
@@ -2981,6 +2988,36 @@ function Editor:Abrir()
     Seleccionar(nil)
 end
 
+-- Pegar un cuadro a otro sirve solo mientras se edita. Al guardar, todo queda libre
+-- donde está (así, si uno cambia o se oculta, los demás no se mueven), menos los
+-- beneficios con el minimapa y los perjuicios con los beneficios.
+Editor.PEGADOS_OK = { buffs = 'minimap', debuffs = 'buffs' }
+function Editor.Liberar()
+    if not db or InCombatLockdown() then return end
+    local nuevos = {}
+    for _, e in ipairs(ELEMENTOS) do
+        local conf = db.marcos[e.clave]
+        local ok = Editor.PEGADOS_OK[e.clave]
+        local pegado
+        if conf then
+            pegado = (conf.pegadoA and conf.pegadoA ~= ok) or (conf.pegado and e.padre ~= ok)
+        else
+            pegado = e.padre and e.padre ~= ok -- sin posición propia sigue solo a su padre
+        end
+        if pegado and Marco(e) and Disponible(e) and not Bloqueado(e) then
+            local l, b, w, h = RectRegion(e)
+            if l then
+                local punto, x, y = Anclaje(l, b, w, h)
+                nuevos[e.clave] = { punto = punto, x = x, y = y, escala = Redondear(EscalaActual(e), 2) }
+            end
+        end
+    end
+    if next(nuevos) then
+        for clave, conf in pairs(nuevos) do db.marcos[clave] = conf end
+        AplicarTodo()
+    end
+end
+
 function Editor:Cerrar(guardar)
     if not activo then return end
     TerminarArrastre()
@@ -3013,6 +3050,7 @@ function Editor:Cerrar(guardar)
         end
         AplicarTodo()
     end
+    if guardar then Editor.Liberar() end
     copia = nil
     activo = false
     if DF.Grupos then DF.Grupos.Editando(false) end
@@ -3023,6 +3061,7 @@ end
 function Editor:RestablecerTodo()
     db.marcos = Copiar(PREDETERMINADO.marcos)
     db.versionRegiones = nil -- los predeterminados van con la medida vieja: se convierten
+    db.todoLibre = nil -- al rato, todo queda libre donde cayó
     db.barras = {}
     db.gargolas = nil
     db.misiones = Copiar(PREDETERMINADO.misiones)
