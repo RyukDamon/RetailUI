@@ -72,6 +72,8 @@ function Piel.Vestir(f)
     H.Material(f)
     -- Recount vuelve a pintar el borde al cambiar sus colores: aquí no hace nada
     f.SetBackdropBorderColor, f.SetBackdropColor = Nada, Nada
+    -- Como el resto de las ventanas de Retail UI: no se puede sacar de la pantalla
+    if f.SetClampedToScreen then f:SetClampedToScreen(true) end
     pendientes[#pendientes + 1] = f
     acomodar:Show()
 end
