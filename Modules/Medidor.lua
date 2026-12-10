@@ -113,6 +113,63 @@ local function JefeDe(guid)
     return n and base.jefes[n]
 end
 
+local CUERPO = 'Cuerpo a cuerpo'
+
+-- Iconos de hechizos: nombre (con el de la mascota delante si lo tiene) -> id del hechizo
+local ids = {}
+Medidor.ids = ids
+local function Icono(hechizo)
+    if hechizo == CUERPO or (hechizo and hechizo:find(': ' .. CUERPO, 1, true)) then
+        return 'Interface\\Icons\\INV_Sword_04'
+    end
+    if not GetSpellInfo or not hechizo then return end
+    local icono = ids[hechizo] and select(3, GetSpellInfo(ids[hechizo]))
+    -- Sin id guardado (o id desconocido): se busca por el nombre, sin el de la mascota
+    return icono or select(3, GetSpellInfo((hechizo:gsub('^.-: ', ''))))
+end
+Medidor.Icono = Icono
+local function TextoIcono(icono)
+    return icono and ('|T' .. icono .. ':14:14:0:0:64:64:5:59:5:59|t ') or ''
+end
+
+-- Roles: el que eligió en el buscador de grupos; si no, se deduce del combate
+-- (más sanación que daño: sanador; la clase que puede tanquear y recibió más daño: tanque)
+local ROL_TEXTO = {
+    TANK = '|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:14:14:0:0:64:64:0:19:22:41|t ',
+    HEALER = '|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:14:14:0:0:64:64:20:39:1:20|t ',
+    DAMAGER = '|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:14:14:0:0:64:64:20:39:22:41|t ',
+}
+Medidor.ROL_TEXTO = ROL_TEXTO
+local PUEDE_TANQUEAR = { WARRIOR = true, PALADIN = true, DEATHKNIGHT = true, DRUID = true }
+local function Asignado(nombre)
+    if not UnitGroupRolesAssigned then return end
+    local ok, tanque, sanador, dano = pcall(UnitGroupRolesAssigned, nombre)
+    if not ok then return end
+    if tanque then return 'TANK' elseif sanador then return 'HEALER' elseif dano then return 'DAMAGER' end
+end
+local function Roles(t)
+    if t.roles then return t.roles end
+    local roles, todos = {}, {}
+    for _, clave in ipairs({ 'dano', 'sana', 'reci' }) do
+        for nombre in pairs(t[clave] or {}) do todos[nombre] = true end
+    end
+    local function Valor(clave, nombre) local j = (t[clave] or {})[nombre]; return j and j.total or 0 end
+    local tanque, maximo = nil, 0
+    for nombre in pairs(todos) do
+        local r = Valor('reci', nombre)
+        if PUEDE_TANQUEAR[clases[nombre] or ''] and r > maximo and Valor('sana', nombre) <= Valor('dano', nombre) then
+            tanque, maximo = nombre, r
+        end
+    end
+    for nombre in pairs(todos) do
+        roles[nombre] = Asignado(nombre)
+            or (Valor('sana', nombre) > Valor('dano', nombre) and 'HEALER')
+            or (nombre == tanque and 'TANK') or 'DAMAGER'
+    end
+    return roles
+end
+Medidor.Roles = Roles
+
 -- Suma un trozo de combate a otro (por ejemplo, el final de un jefe que se cortó en dos)
 local UNIR_SEGUNDOS = 15
 local function Unir(a, b)
@@ -137,6 +194,8 @@ local function Unir(a, b)
     a.jefe = a.jefe or b.jefe
     a.jefeMuerto = a.jefeMuerto or b.jefeMuerto
     a.victoria = a.victoria or b.victoria
+    a.roles = nil
+    a.roles = Roles(a)
 end
 
 -- ¿Es la continuación del combate anterior? Empezó pocos segundos después,
@@ -168,6 +227,7 @@ local function Terminar()
     c.nombre = nombre or 'Combate'
     c.zona = GetRealZoneText and GetRealZoneText() or nil
     c.fin = time()
+    c.roles = Roles(c)
     -- Victoria: el jefe murió (se reconoce por su GUID), o cayó el enemigo principal
     c.victoria = c.jefeMuerto or (c.caidos[c.nombre] or 0) > 0
     if Continuacion(combates[1], c) then
@@ -185,7 +245,6 @@ Medidor.Terminar = Terminar
 
 local DANO = { SPELL_DAMAGE = true, SPELL_PERIODIC_DAMAGE = true, RANGE_DAMAGE = true, DAMAGE_SHIELD = true, DAMAGE_SPLIT = true }
 local SANA = { SPELL_HEAL = true, SPELL_PERIODIC_HEAL = true }
-local CUERPO = 'Cuerpo a cuerpo'
 
 -- 3.3.5: hora, suceso, origen (guid, nombre, banderas), destino (guid, nombre, banderas), resto
 local ultimoGolpe = {} -- jugador -> lo último que le pegó (para saber de qué murió)
@@ -272,6 +331,7 @@ function Medidor.Registro(_, suceso, origen, nombre, banderas, destino, nombreDe
     if not nombre then return end
     Clase(nombre, origen)
     hechizo = prefijo .. (hechizo or '?')
+    if suceso ~= 'SWING_DAMAGE' and type(a9) == 'number' and not ids[hechizo] then ids[hechizo] = a9 end
     if actual then Anotar(actual, modo, nombre, hechizo, valor) end
     Anotar(total, modo, nombre, hechizo, valor)
     Medidor.sucio = true
@@ -384,6 +444,8 @@ local function Refrescar()
     local desde = math.max(0, math.min(ventana.desde or 0, #lista - visibles))
     ventana.desde = desde
     local claseDetalle = detalle and clases[detalle]
+    local modo = MODOS[db.modo] or MODOS[1]
+    local roles = Roles(Visto())
     for i, f in ipairs(ventana.filas) do
         local e = i <= visibles and lista[desde + i]
         if e then
@@ -392,7 +454,13 @@ local function Refrescar()
             f:SetStatusBarColor(c.r, c.g, c.b, 0.85)
             f:SetMinMaxValues(0, maximo)
             f:SetValue(e[2])
-            f.nombre:SetText((desde + i) .. '. ' .. e[1])
+            local marca
+            if detalle then
+                marca = (modo.clave ~= 'reci' and modo.clave ~= 'muer') and TextoIcono(Icono(e[1])) or ''
+            else
+                marca = ROL_TEXTO[roles[e[1]]] or ''
+            end
+            f.nombre:SetText((desde + i) .. '. ' .. marca .. e[1])
             local pct = suma > 0 and e[2] * 100 / suma or 0
             f.valor:SetText(Numero(e[2]) .. ' |cffbbbbbb(' .. string.format('%.0f', pct) .. '%)|r')
             f:Show()
@@ -723,6 +791,7 @@ local function RefrescarDetalle()
     local desde = math.max(0, math.min(h.desdeDetalle or 0, #lista - visibles))
     h.desdeDetalle = desde
     local claseJugador = h.jugador and clases[h.jugador]
+    local roles = Roles(c)
     for i, f in ipairs(h.barras) do
         local e = i <= visibles and lista[desde + i]
         if e then
@@ -731,7 +800,15 @@ local function RefrescarDetalle()
             f:SetStatusBarColor(color.r, color.g, color.b, 0.85)
             f:SetMinMaxValues(0, maximo)
             f:SetValue(e[2])
-            f.nombre:SetText((desde + i) .. '. ' .. (e[3] or e[1]))
+            local marca = ''
+            if p.clave == 'enemigos' then
+                marca = ''
+            elseif h.jugador then
+                if p.clave ~= 'reci' and p.clave ~= 'muer' then marca = TextoIcono(Icono(e[1])) end
+            else
+                marca = ROL_TEXTO[roles[e[1]]] or ''
+            end
+            f.nombre:SetText((desde + i) .. '. ' .. marca .. (e[3] or e[1]))
             local pct = suma > 0 and e[2] * 100 / suma or 0
             local extra = p.porSegundo and ('  ' .. Numero(e[2] / d) .. '/s') or ''
             f.valor:SetText(Numero(e[2]) .. extra .. ' |cffbbbbbb(' .. string.format('%.0f', pct) .. '%)|r')
@@ -1011,6 +1088,10 @@ function Iniciar()
             end
         end
         espacio.char.combates = combates
+        if type(espacio.char.ids) == 'table' and espacio.char.ids ~= ids then
+            for k, v in pairs(espacio.char.ids) do if not ids[k] then ids[k] = v end end
+        end
+        espacio.char.ids = ids
     end
     return db
 end
