@@ -1080,7 +1080,10 @@ function Editor.EstadoSobreBarra()
             Colocar(e, l, y)
             Guardar(e)
             local _, _, _, alto = RectRegion(e)
-            if Marco(e):IsShown() then y = y + (alto or 0) + 3 end
+            -- En el nivel máximo la experiencia se oculta para siempre: la reputación
+            -- ocupa su mismo lugar, justo encima de los botones
+            local maximo = (UnitLevel and UnitLevel('player') or 0) >= (MAX_PLAYER_LEVEL or 80)
+            if clave == 'xp' and Marco(e):IsShown() and not maximo then y = y + (alto or 0) + 3 end
         end
     end
 end
