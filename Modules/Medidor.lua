@@ -123,14 +123,102 @@ local function Icono(hechizo)
         return 'Interface\\Icons\\INV_Sword_04'
     end
     if not GetSpellInfo or not hechizo then return end
-    local icono = ids[hechizo] and select(3, GetSpellInfo(ids[hechizo]))
-    -- Sin id guardado (o id desconocido): se busca por el nombre, sin el de la mascota
-    return icono or select(3, GetSpellInfo((hechizo:gsub('^.-: ', ''))))
+    local solo = hechizo:gsub('^.-: ', '')
+    local id = ids[hechizo] or ids[solo]
+    local icono = id and select(3, GetSpellInfo(id))
+    -- Sin id guardado: por el nombre (solo sirve con hechizos de tu libro)
+    icono = icono or select(3, GetSpellInfo(solo))
+    -- Si tampoco, se busca entre todos los hechizos del juego poco a poco
+    if not icono and Medidor.BuscarIcono then Medidor.BuscarIcono(solo) end
+    return icono
 end
 Medidor.Icono = Icono
 local function TextoIcono(icono)
     return icono and ('|T' .. icono .. ':14:14:0:0:64:64:5:59:5:59|t ') or ''
 end
+
+
+-- Especialización por talentos: nombre -> { arbol, icono, nombre, clase }
+-- La tuya se lee directo; la de los demás se pide con NotifyInspect fuera de combate,
+-- de a uno, solo si están cerca y sin tocar tu ventana de inspección.
+local especs = {}
+Medidor.especs = especs
+-- Rol de cada árbol (1, 2, 3); nil: depende (druida feral, caballero de la muerte)
+local ROL_ARBOL = {
+    WARRIOR = { 'DAMAGER', 'DAMAGER', 'TANK' }, PALADIN = { 'HEALER', 'TANK', 'DAMAGER' },
+    PRIEST = { 'HEALER', 'HEALER', 'DAMAGER' }, SHAMAN = { 'DAMAGER', 'DAMAGER', 'HEALER' },
+    DRUID = { 'DAMAGER', nil, 'HEALER' }, DEATHKNIGHT = {},
+    MAGE = { 'DAMAGER', 'DAMAGER', 'DAMAGER' }, WARLOCK = { 'DAMAGER', 'DAMAGER', 'DAMAGER' },
+    HUNTER = { 'DAMAGER', 'DAMAGER', 'DAMAGER' }, ROGUE = { 'DAMAGER', 'DAMAGER', 'DAMAGER' },
+}
+local function LeerTalentos(inspeccion)
+    if not GetTalentTabInfo then return end
+    local mejor, puntosMejor, icono, nombre = nil, 0, nil, nil
+    for i = 1, (GetNumTalentTabs and GetNumTalentTabs(inspeccion) or 3) do
+        local n, ic, puntos = GetTalentTabInfo(i, inspeccion)
+        if (puntos or 0) > puntosMejor then mejor, puntosMejor, icono, nombre = i, puntos, ic, n end
+    end
+    if mejor then return { arbol = mejor, icono = icono, nombre = nombre } end
+end
+local function Guardar(nombre, unidad, e)
+    if not nombre or not e then return end
+    local _, clase = UnitClass(unidad)
+    e.clase = clase
+    especs[nombre] = e
+    clases[nombre] = clases[nombre] or clase
+    Medidor.sucio = true
+end
+function Medidor.Propia()
+    if not UnitName then return end
+    Guardar(UnitName('player'), 'player', LeerTalentos(false))
+end
+local function RolDeEspec(e)
+    local t = e and ROL_ARBOL[e.clase or '']
+    return t and t[e.arbol]
+end
+Medidor.RolDeEspec = RolDeEspec
+
+local pedidoEspec        -- { nombre, unidad, momento }
+local revisados = {}     -- nombre -> momento de la última inspección
+local function Unidades()
+    local lista = {}
+    local n = GetNumRaidMembers()
+    if n > 0 then
+        for i = 1, n do lista[#lista + 1] = 'raid' .. i end
+    else
+        for i = 1, GetNumPartyMembers() do lista[#lista + 1] = 'party' .. i end
+    end
+    return lista
+end
+-- Pide el siguiente que falte (llamado cada pocos segundos)
+function Medidor.PedirEspec()
+    if pedidoEspec and GetTime() - pedidoEspec.momento < 4 then return end
+    pedidoEspec = nil
+    if UnitAffectingCombat('player') or not NotifyInspect then return end
+    if InspectFrame and InspectFrame:IsShown() then return end
+    for _, u in ipairs(Unidades()) do
+        local nombre = UnitName(u)
+        if nombre and not UnitIsUnit(u, 'player') and UnitIsConnected(u) and not especs[nombre]
+            and GetTime() - (revisados[nombre] or -999) > 60 and CanInspect(u) and CheckInteractDistance(u, 1) then
+            revisados[nombre] = GetTime()
+            pedidoEspec = { nombre = nombre, unidad = u, momento = GetTime() }
+            NotifyInspect(u)
+            return
+        end
+    end
+end
+function Medidor.LlegoEspec()
+    local p = pedidoEspec
+    if not p then return end
+    pedidoEspec = nil
+    if UnitName(p.unidad) ~= p.nombre then return end
+    Guardar(p.nombre, p.unidad, LeerTalentos(true))
+    if Medidor.RefrescarHistorial then Medidor.RefrescarHistorial() end
+end
+local function EspecDe(t, nombre)
+    return (t and t.especs and t.especs[nombre]) or especs[nombre]
+end
+Medidor.EspecDe = EspecDe
 
 -- Roles: el que eligió en el buscador de grupos; si no, se deduce del combate
 -- (más sanación que daño: sanador; la clase que puede tanquear y recibió más daño: tanque)
@@ -145,7 +233,9 @@ local function Asignado(nombre)
     if not UnitGroupRolesAssigned then return end
     local ok, tanque, sanador, dano = pcall(UnitGroupRolesAssigned, nombre)
     if not ok then return end
-    if tanque then return 'TANK' elseif sanador then return 'HEALER' elseif dano then return 'DAMAGER' end
+    -- Algunos servidores lo devuelven como texto ('TANK', 'HEALER', 'DAMAGER', 'NONE')
+    if type(tanque) == 'string' then return (tanque == 'TANK' or tanque == 'HEALER' or tanque == 'DAMAGER') and tanque or nil end
+    if tanque == true then return 'TANK' elseif sanador == true then return 'HEALER' elseif dano == true then return 'DAMAGER' end
 end
 local function Roles(t)
     if t.roles then return t.roles end
@@ -157,18 +247,26 @@ local function Roles(t)
     local tanque, maximo = nil, 0
     for nombre in pairs(todos) do
         local r = Valor('reci', nombre)
-        if PUEDE_TANQUEAR[clases[nombre] or ''] and r > maximo and Valor('sana', nombre) <= Valor('dano', nombre) then
+        local fijo = RolDeEspec(EspecDe(t, nombre))
+        if PUEDE_TANQUEAR[clases[nombre] or ''] and (fijo == nil or fijo == 'TANK') and r > maximo and Valor('sana', nombre) <= Valor('dano', nombre) then
             tanque, maximo = nombre, r
         end
     end
     for nombre in pairs(todos) do
-        roles[nombre] = Asignado(nombre)
+        roles[nombre] = RolDeEspec(EspecDe(t, nombre)) or Asignado(nombre)
             or (Valor('sana', nombre) > Valor('dano', nombre) and 'HEALER')
             or (nombre == tanque and 'TANK') or 'DAMAGER'
     end
     return roles
 end
 Medidor.Roles = Roles
+
+-- Marca de un jugador: icono de su especialización (o, si no se sabe, el de su rol)
+local function MarcaJugador(t, nombre, roles)
+    local e = EspecDe(t, nombre)
+    if e and e.icono then return TextoIcono(e.icono) end
+    return ROL_TEXTO[roles[nombre]] or ''
+end
 
 -- Suma un trozo de combate a otro (por ejemplo, el final de un jefe que se cortó en dos)
 local UNIR_SEGUNDOS = 15
@@ -194,6 +292,8 @@ local function Unir(a, b)
     a.jefe = a.jefe or b.jefe
     a.jefeMuerto = a.jefeMuerto or b.jefeMuerto
     a.victoria = a.victoria or b.victoria
+    a.especs = a.especs or {}
+    for nombre, e in pairs(b.especs or {}) do a.especs[nombre] = a.especs[nombre] or e end
     a.roles = nil
     a.roles = Roles(a)
 end
@@ -227,6 +327,10 @@ local function Terminar()
     c.nombre = nombre or 'Combate'
     c.zona = GetRealZoneText and GetRealZoneText() or nil
     c.fin = time()
+    c.especs = {}
+    for _, clave in ipairs({ 'dano', 'sana', 'reci' }) do
+        for nombre in pairs(c[clave] or {}) do c.especs[nombre] = c.especs[nombre] or especs[nombre] end
+    end
     c.roles = Roles(c)
     -- Victoria: el jefe murió (se reconoce por su GUID), o cayó el enemigo principal
     c.victoria = c.jefeMuerto or (c.caidos[c.nombre] or 0) > 0
@@ -458,7 +562,7 @@ local function Refrescar()
             if detalle then
                 marca = (modo.clave ~= 'reci' and modo.clave ~= 'muer') and TextoIcono(Icono(e[1])) or ''
             else
-                marca = ROL_TEXTO[roles[e[1]]] or ''
+                marca = MarcaJugador(Visto(), e[1], roles)
             end
             f.nombre:SetText((desde + i) .. '. ' .. marca .. e[1])
             local pct = suma > 0 and e[2] * 100 / suma or 0
@@ -806,7 +910,7 @@ local function RefrescarDetalle()
             elseif h.jugador then
                 if p.clave ~= 'reci' and p.clave ~= 'muer' then marca = TextoIcono(Icono(e[1])) end
             else
-                marca = ROL_TEXTO[roles[e[1]]] or ''
+                marca = MarcaJugador(c, e[1], roles)
             end
             f.nombre:SetText((desde + i) .. '. ' .. marca .. (e[3] or e[1]))
             local pct = suma > 0 and e[2] * 100 / suma or 0
@@ -1070,6 +1174,72 @@ function Medidor.Historial(mostrar)
         historial:Hide()
     end
 end
+
+-----------------------------------
+-- Búsqueda de iconos que faltan: recorre los id de hechizo del juego por tandas
+-- (sin trabar el juego) hasta encontrar los nombres que no tienen icono.
+
+local buscados, buscando = {}, nil  -- nombre -> true (pendiente) o false (no existe)
+local ULTIMO_ID, TANDA = 80000, 2000
+local buscador = CreateFrame('Frame')
+buscador:Hide()
+function Medidor.BuscarIcono(nombre)
+    if buscados[nombre] ~= nil then return end
+    buscados[nombre] = true
+    buscando = buscando or 1
+    buscador:Show()
+end
+function Medidor.PasoBusqueda()
+    if not buscando then buscador:Hide() return end
+    local hasta = math.min(ULTIMO_ID, buscando + TANDA - 1)
+    local hallado = false
+    for id = buscando, hasta do
+        local n = GetSpellInfo(id)
+        if n and buscados[n] then
+            buscados[n] = nil
+            ids[n] = id
+            hallado = true
+        end
+    end
+    buscando = hasta + 1
+    if not next(buscados) or buscando > ULTIMO_ID then
+        -- Lo que no apareció no se vuelve a buscar
+        for n, pendiente in pairs(buscados) do if pendiente then buscados[n] = false end end
+        buscando = nil
+        buscador:Hide()
+    end
+    if hallado then
+        Medidor.sucio = true
+        if Medidor.RefrescarHistorial then Medidor.RefrescarHistorial() end
+    end
+end
+buscador:SetScript('OnUpdate', function() Medidor.PasoBusqueda() end)
+
+-- Especializaciones: la tuya al entrar y al cambiar talentos; la del grupo, cada 3 s fuera de combate
+local talentos = CreateFrame('Frame')
+local esperaTalentos = 0
+talentos:RegisterEvent('PLAYER_LOGIN')
+talentos:RegisterEvent('PLAYER_TALENT_UPDATE')
+talentos:RegisterEvent('ACTIVE_TALENT_GROUP_CHANGED')
+talentos:RegisterEvent('CHARACTER_POINTS_CHANGED')
+talentos:RegisterEvent('INSPECT_TALENT_READY')
+talentos:RegisterEvent('PARTY_MEMBERS_CHANGED')
+talentos:RegisterEvent('RAID_ROSTER_UPDATE')
+talentos:SetScript('OnEvent', function(_, evento)
+    if evento == 'INSPECT_TALENT_READY' then
+        Medidor.LlegoEspec()
+    elseif evento == 'PARTY_MEMBERS_CHANGED' or evento == 'RAID_ROSTER_UPDATE' then
+        esperaTalentos = 2 -- alguien nuevo: se mira enseguida
+    else
+        Medidor.Propia()
+    end
+end)
+talentos:SetScript('OnUpdate', function(_, dt)
+    esperaTalentos = esperaTalentos + dt
+    if esperaTalentos < 3 then return end
+    esperaTalentos = 0
+    if db and db.activado then Medidor.PedirEspec() end
+end)
 
 -----------------------------------
 -- Arranque
