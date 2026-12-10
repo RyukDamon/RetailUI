@@ -841,6 +841,7 @@ function AplicarTodo()
         Aplicar(e)
         if e.botones then Editor.OrdenarBotones(e) end
     end
+    if Editor.SinEncimar then Editor.SinEncimar() end
 end
 
 -- arrastrado: se acaba de soltar, así que se busca a quién quedó tocando.
@@ -2061,6 +2062,59 @@ function Editor.PosturaYMascota()
         Colocar(mascota, x, my)
         Guardar(mascota)
     end
+end
+
+-- Barras del juego: las posturas, la de poderes (tótems del chamán o control de un
+-- enemigo) y la de mascota nunca quedan una encima de otra. La de poderes va en el
+-- lugar de las posturas; si la mascota toca a alguna, sube justo por encima.
+function Editor.SinEncimar()
+    if not db or not (RetailUI_Apagada and RetailUI_Apagada('Barras')) then return end
+    if InCombatLockdown() then return end
+    local postura, mascota = PorClave.stance, PorClave.pet
+    if not postura or not mascota or not Marco(postura) or not Marco(mascota) then return end
+    -- Una sola vez: también cuando el juego acomoda sus barras o aparece alguna
+    if not Editor.sinEncimarEnganchado then
+        Editor.sinEncimarEnganchado = true
+        if UIParent_ManageFramePositions then hooksecurefunc('UIParent_ManageFramePositions', Editor.SinEncimar) end
+        for _, nombre in ipairs({ 'PetActionBarFrame', 'ShapeshiftBarFrame', 'MultiCastActionBarFrame', 'PossessBarFrame' }) do
+            local f = _G[nombre]
+            if f and f.HookScript then
+                f:HookScript('OnShow', Editor.SinEncimar)
+                f:HookScript('OnHide', Editor.SinEncimar)
+            end
+        end
+    end
+    local sl, sb = RectRegion(postura)
+    local ocupado = {}
+    if Marco(postura):IsShown() and sl then
+        local l, b, w, h = RectRegion(postura)
+        ocupado[#ocupado + 1] = { l, b, w, h }
+    end
+    for _, nombre in ipairs({ 'MultiCastActionBarFrame', 'PossessBarFrame' }) do
+        local f = _G[nombre]
+        if f and sl then
+            local k = UIParent:GetEffectiveScale() / f:GetEffectiveScale()
+            aplicando = true
+            Real(f, 'ClearAllPoints')
+            Real(f, 'SetPoint', 'BOTTOMLEFT', UIParent, 'BOTTOMLEFT', sl * k, sb * k)
+            aplicando = false
+            if f:IsShown() then
+                local e = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+                ocupado[#ocupado + 1] = { sl, sb, f:GetWidth() * e, f:GetHeight() * e }
+            end
+        end
+    end
+    if not Marco(mascota):IsShown() then return end
+    local pl, pb, pw, ph = RectRegion(mascota)
+    if not pl then return end
+    local subir
+    for _, o in ipairs(ocupado) do
+        local l, b, w, h = o[1], o[2], o[3], o[4]
+        if pl < l + w and l < pl + pw and pb < b + h and b < pb + ph then
+            subir = math.max(subir or 0, b + h + 6)
+        end
+    end
+    if subir then Colocar(mascota, pl, subir) end
 end
 
 local function CrearMover(e)
@@ -3680,5 +3734,6 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
                 if e.botones then Editor.OrdenarBotones(e) end
             end
         end
+        Editor.SinEncimar()
     end
 end)
