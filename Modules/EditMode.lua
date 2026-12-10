@@ -1672,8 +1672,36 @@ local function TerminarArrastre()
     redimension = nil
 end
 
+-- Dónde está cada uno de los demás elementos antes de restablecer uno
+local function FotoDeLosDemas(e)
+    local foto = {}
+    for _, o in ipairs(ELEMENTOS) do
+        if o ~= e and Marco(o) and Disponible(o) and not Bloqueado(o) then
+            local l, b, w, h = RectRegion(o)
+            if l then foto[o] = { l, b, w, h, Redondear(EscalaActual(o), 2) } end
+        end
+    end
+    return foto
+end
+
+-- Los que se movieron sin que se tocaran vuelven a donde estaban (quedan libres ahí)
+local function DevolverLosDemas(foto)
+    local movidos = false
+    for o, r in pairs(foto) do
+        local l, b = RectRegion(o)
+        if l and (math.abs(l - r[1]) > 1 or math.abs(b - r[2]) > 1) then
+            local punto, x, y = Anclaje(r[1], r[2], r[3], r[4])
+            db.marcos[o.clave] = { punto = punto, x = x, y = y, escala = r[5] }
+            movidos = true
+        end
+    end
+    if movidos then AplicarTodo() end
+end
+
 local function RestablecerUno(e)
-    -- Vuelve al diseño predeterminado; si no tiene uno, a como lo deja RetailUI
+    -- Vuelve al diseño predeterminado; si no tiene uno, a como lo deja RetailUI.
+    -- Solo se mueve este: los demás se quedan donde estaban.
+    local foto = FotoDeLosDemas(e)
     local pred = PREDETERMINADO.marcos[e.clave]
     db.marcos[e.clave] = pred and Copiar(pred) or nil
     if e.clave == 'quests' then
@@ -1699,6 +1727,7 @@ local function RestablecerUno(e)
     RestaurarOriginal(e)
     if pred then Editor.ConvertirUno(e) end
     AplicarTodo()
+    DevolverLosDemas(foto)
     ActualizarTextos()
 end
 
