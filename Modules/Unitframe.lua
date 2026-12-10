@@ -1436,6 +1436,14 @@ function Module.HookDrag()
     end
 end
 
+-- Vuelve a pintar la barra de vida de jugador, objetivo y foco (al cambiar el color de clase en el menú)
+function Module.ColorearVida()
+    for _, barra in ipairs({ PlayerFrameHealthBar, TargetFrameHealthBar, FocusFrameHealthBar }) do
+        local alCambiar = barra and barra:GetScript('OnValueChanged')
+        if alCambiar then pcall(alCambiar, barra, barra:GetValue()) end
+    end
+end
+
 function Module.HookVertexColor()
     PlayerFrameHealthBar:HookScript(
         'OnValueChanged',

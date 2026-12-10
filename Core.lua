@@ -102,7 +102,10 @@ function DF:ShowStartMessage()
 end
 
 function DF:GetClassColor(class, alpha)
-    local r, g, b, hex = GetClassColor(class)
+    -- GetClassColor no existe en el cliente 3.3.5: se usa la tabla de colores de clase del juego
+    local c = class and ((CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[class]) or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]))
+    local r, g, b = 1, 1, 1
+    if c then r, g, b = c.r, c.g, c.b end
     if alpha then
         return r, g, b, alpha
     else

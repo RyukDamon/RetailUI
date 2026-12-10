@@ -649,7 +649,12 @@ local function ColorDeClase(unidad, texto, orden)
         get = function() local p = Perfil('Unitframe'); return p and p[unidad] and p[unidad].classcolor end,
         set = function(_, v)
             local p = Perfil('Unitframe')
-            if p and p[unidad] then p[unidad].classcolor = v and true or false; Aplicar('Unitframe') end
+            if p and p[unidad] then
+                p[unidad].classcolor = v and true or false
+                -- Solo se repinta la barra (ApplySettings movería los marcos del modo edición)
+                local m = Modulo('Unitframe')
+                if m and m.ColorearVida then m.ColorearVida() end
+            end
         end,
     }
 end
@@ -684,14 +689,15 @@ options.args.unidades = {
             name = 'Decimales del tiempo restante',
             disabled = function() return not Perfil('Castbar') end,
             get = function() local p = Perfil('Castbar'); return p and p.preci or 1 end,
-            set = function(_, v) local p = Perfil('Castbar'); if p then p.preci = v; Aplicar('Castbar') end end,
+            -- La barra lo lee al lanzar (ApplySettings la movería del lugar del modo edición)
+            set = function(_, v) local p = Perfil('Castbar'); if p then p.preci = v end end,
         },
         decimalesTotal = {
             type = 'range', order = 3.3, min = 0, max = 3, step = 1,
             name = 'Decimales del tiempo total',
             disabled = function() return not Perfil('Castbar') end,
             get = function() local p = Perfil('Castbar'); return p and p.preciMax or 1 end,
-            set = function(_, v) local p = Perfil('Castbar'); if p then p.preciMax = v; Aplicar('Castbar') end end,
+            set = function(_, v) local p = Perfil('Castbar'); if p then p.preciMax = v end end,
         },
     },
 }
