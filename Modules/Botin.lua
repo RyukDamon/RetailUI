@@ -202,6 +202,20 @@ local function JefePara(enlace)
     return JefeDeObjeto(enlace) or Lugar()
 end
 
+-- Con maestro despojador el objeto se reparte a mano: eso sí se anota aunque no haya
+-- tirada. Con botín de grupo, lo que llega sin necesidad / codicia / pasar (como los
+-- distintivos que el servidor entrega a cada jugador) no va al historial.
+local function Maestro()
+    return GetLootMethod and GetLootMethod() == 'master'
+end
+Botin.Maestro = Maestro
+
+-- Entradas que se ven en la ventana: las de tirada, dados o maestro despojador
+local function Visible(e)
+    return (e.modo ~= 'botin' or e.maestro) and true or false
+end
+Botin.Visible = Visible
+
 local function Nueva(enlace, modo)
     local e = {
         hora = time(), zona = GetRealZoneText and GetRealZoneText() or '', jefe = JefePara(enlace),
@@ -274,8 +288,9 @@ function Botin.Mensaje(texto)
             if not e.ganador then e.ganador = d.jugador end
             if e.modo ~= 'dados' then e.cerrado = true end
         else
-            if (GetNumRaidMembers() > 0 or GetNumPartyMembers() > 0) and Botin.Importa(d.objeto) then
+            if (GetNumRaidMembers() > 0 or GetNumPartyMembers() > 0) and Maestro() and Botin.Importa(d.objeto) then
                 e = Nueva(d.objeto, 'botin')
+                e.maestro = true
                 e.ganador = d.jugador
                 e.cerrado = true
             end
@@ -299,6 +314,8 @@ end
 -- agregan las copias que falten (dos objetos iguales sí son dos entradas)
 local vistos = {}
 function Botin.Cadaver()
+    -- Sin maestro despojador lo que importa sale en su tirada; lo demás llega solo
+    if not Maestro() then return end
     local cadaver = UnitGUID and UnitGUID('target') or 'sin objetivo'
     local cuantos, enlaces = {}, {}
     for i = 1, GetNumLootItems() do
@@ -312,7 +329,7 @@ function Botin.Cadaver()
     for id, n in pairs(cuantos) do
         local clave = cadaver .. ':' .. id
         local ya = math.max(vistos[clave] or 0, Abiertas(id))
-        for _ = ya + 1, n do Nueva(enlaces[id], 'botin') end
+        for _ = ya + 1, n do Nueva(enlaces[id], 'botin').maestro = true end
         vistos[clave] = math.max(vistos[clave] or 0, n)
     end
     Refrescar()
@@ -431,7 +448,7 @@ local function Encuentros()
     local lista, vistos = {}, {}
     for _, e in ipairs(historial) do
         local k = Clave(e)
-        if not vistos[k] then
+        if Visible(e) and not vistos[k] then
             vistos[k] = true
             lista[#lista + 1] = { clave = k, jefe = e.jefe or '?', hora = e.hora }
         end
@@ -469,7 +486,7 @@ local function Filas()
     local clave = encuentro or (lista[1] and lista[1].clave)
     local normales, pasados = {}, {}
     for _, e in ipairs(historial) do
-        if Clave(e) == clave then
+        if Visible(e) and Clave(e) == clave then
             if e.todosPasaron then pasados[#pasados + 1] = { entrada = e } else normales[#normales + 1] = { entrada = e } end
         end
     end
