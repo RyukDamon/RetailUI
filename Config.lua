@@ -144,6 +144,18 @@ local options = {
                     end,
                     set = function(_, v) DF.Mochila.Cambiar('nivel', v and true or false) end,
                 },
+                boe = {
+                    type = 'toggle',
+                    name = 'Marcar BOE',
+                    desc = 'Escribe BOE sobre los objetos que se ligan al equiparse y todavía no están ligados: se pueden pasar o vender.',
+                    order = 1.21,
+                    disabled = function() return not Mochila() end,
+                    get = function()
+                        local m = Mochila()
+                        return m and m.boe
+                    end,
+                    set = function(_, v) DF.Mochila.Cambiar('boe', v and true or false) end,
+                },
                 fijar = {
                     type = 'toggle',
                     name = 'Fijar la mochila',

@@ -24,6 +24,7 @@ local PREDETERMINADO = {
     espacio = 4,
     aspecto = 'blizzard', -- 'blizzard' (marcos del juego) u 'oscuro' (plano, como ElvUI)
     nivel = true,         -- nivel de objeto sobre el equipo
+    boe = true,           -- la marca BOE en lo que se liga al equiparse y aún no está ligado
     fijar = true,         -- que la mochila no se pueda arrastrar
     fijarBanco = true,    -- lo mismo para el banco
     brillo = 60,          -- intensidad del brillo de calidad (%)
@@ -325,9 +326,9 @@ local function AplicarTexto(b)
     local fuente = FUENTES[db.fuente] or FUENTES.ARIALN
     local tam = db.textoTamano or 14
     local cantidad = _G[b:GetName() .. 'Count']
-    for _, t in ipairs({ cantidad or false, b.nivel or false }) do
+    for _, t in ipairs({ cantidad or false, b.nivel or false, b.boe or false }) do
         if t then
-            t:SetFont(fuente, t == b.nivel and math.max(8, tam - 2) or tam, db.contorno or '')
+            t:SetFont(fuente, (t == b.nivel or t == b.boe) and math.max(8, tam - 2) or tam, db.contorno or '')
             if db.sombra then
                 t:SetShadowColor(0, 0, 0, 1)
                 t:SetShadowOffset(1, -1)
@@ -338,6 +339,34 @@ local function AplicarTexto(b)
     end
     if cantidad then cantidad:SetTextColor(c.r, c.g, c.b) end
 end
+
+-- ¿Se liga al equiparse y aún no está ligado? Se lee del texto del objeto,
+-- con un tooltip oculto; se recuerda por ranura mientras el objeto no cambie.
+local escaner
+local TEXTO_BOE = ITEM_BIND_ON_EQUIP or 'Binds when equipped'
+local TEXTO_LIGADO = ITEM_SOULBOUND or 'Soulbound'
+local function EsBOE(bolsa, ranura, enlace)
+    if not escaner then
+        escaner = CreateFrame('GameTooltip', 'DFMochilaEscaner', nil, 'GameTooltipTemplate')
+    end
+    escaner:SetOwner(WorldFrame or UIParent, 'ANCHOR_NONE')
+    escaner:ClearLines()
+    if bolsa == BANCO_GENERAL then
+        escaner:SetInventoryItem('player', BankButtonIDToInvSlotID(ranura))
+    else
+        escaner:SetBagItem(bolsa, ranura)
+    end
+    local boe = false
+    for i = 2, math.min(6, escaner:NumLines() or 0) do
+        local linea = _G['DFMochilaEscanerTextLeft' .. i]
+        local t = linea and linea:GetText()
+        if t == TEXTO_LIGADO then boe = false break end
+        if t == TEXTO_BOE then boe = true break end
+    end
+    escaner:Hide()
+    return boe
+end
+Mochila.EsBOE = EsBOE
 
 local function Estilizar(b)
     local n = b:GetName()
@@ -355,6 +384,10 @@ local function Estilizar(b)
     -- Nivel de objeto (arriba a la izquierda)
     b.nivel = b:CreateFontString(nil, 'OVERLAY', 'NumberFontNormalSmall')
     b.nivel:SetPoint('TOPLEFT', 2, -2)
+    -- BOE: se liga al equiparse y todavía se puede pasar (abajo a la izquierda)
+    b.boe = b:CreateFontString(nil, 'OVERLAY', 'NumberFontNormalSmall')
+    b.boe:SetPoint('BOTTOMLEFT', 2, 2)
+    b.boe:SetTextColor(0.3, 1, 0.3)
     local enfriamiento = _G[n .. 'Cooldown']
     if enfriamiento then
         enfriamiento:ClearAllPoints()
@@ -484,6 +517,20 @@ local function ActualizarBoton(v, b)
         end
     end
     b.nivel:SetText(texto)
+    -- Marca BOE solo en lo que se equipa (armas, armaduras, bolsas)
+    local boe = false
+    if db.boe and enlace and calidad and calidad >= 1 then
+        local ranuraEquipo = select(9, GetItemInfo(enlace))
+        if ranuraEquipo and ranuraEquipo ~= '' then
+            if b.boeEnlace == enlace and b.boeRanura == bolsa .. ':' .. ranura then
+                boe = b.boeSi
+            else
+                boe = EsBOE(bolsa, ranura, enlace)
+                b.boeEnlace, b.boeRanura, b.boeSi = enlace, bolsa .. ':' .. ranura, boe
+            end
+        end
+    end
+    b.boe:SetText(boe and 'BOE' or '')
     if calidad == 0 then b.chatarra:Show() else b.chatarra:Hide() end
 
     local enfriamiento = _G[b:GetName() .. 'Cooldown']
@@ -938,7 +985,7 @@ local function CrearAjustes(v)
     -- cambiar las columnas y el deslizador se escaparía del ratón
     local p = CreateFrame('Frame', 'DFMochilaAjustes', UIParent)
     p:SetWidth(230)
-    p:SetHeight(474)
+    p:SetHeight(498)
     p:SetPoint('CENTER', UIParent, 'CENTER', 0, 60)
     p:SetFrameStrata('DIALOG')
     p:SetToplevel(true)
@@ -982,8 +1029,9 @@ local function CrearAjustes(v)
     end
     p.aspecto = Casilla('DFMochilaAspecto', 'Aspecto de Blizzard', -52, function(si) db.aspecto = si and 'blizzard' or 'oscuro' end)
     p.nivel = Casilla('DFMochilaNivel', 'Nivel de objeto en el equipo', -76, function(si) db.nivel = si end)
-    p.fijar = Casilla('DFMochilaFijar', 'Fijar la mochila (no se arrastra)', -100, function(si) db.fijar = si end)
-    p.fijarBanco = Casilla('DFMochilaFijarBanco', 'Fijar el banco (no se arrastra)', -124, function(si) db.fijarBanco = si end)
+    p.boe = Casilla('DFMochilaBOE', 'Marcar BOE (se liga al equiparse, aún sin ligar)', -100, function(si) db.boe = si end)
+    p.fijar = Casilla('DFMochilaFijar', 'Fijar la mochila (no se arrastra)', -124, function(si) db.fijar = si end)
+    p.fijarBanco = Casilla('DFMochilaFijarBanco', 'Fijar el banco (no se arrastra)', -148, function(si) db.fijarBanco = si end)
 
     p.deslizadores = {
         Deslizador('DFMochilaColumnas', p, 'Columnas', 6, 24, 'columnas'),
@@ -993,7 +1041,7 @@ local function CrearAjustes(v)
         Deslizador('DFMochilaBrillo', p, 'Brillo de la calidad (%)', 0, 100, 'brillo'),
     }
     -- 54 de separación: título y caja arriba, mínimo y máximo abajo, sin encimarse
-    for i, s in ipairs(p.deslizadores) do s:SetPoint('TOP', 0, -114 - i * 54) end
+    for i, s in ipairs(p.deslizadores) do s:SetPoint('TOP', 0, -138 - i * 54) end
 
     local restablecer = CreateFrame('Button', nil, p, 'UIPanelButtonTemplate')
     restablecer:SetWidth(120)
@@ -1016,6 +1064,7 @@ local function CrearAjustes(v)
         self.unica:SetChecked(db.activado)
         self.aspecto:SetChecked(db.aspecto == 'blizzard')
         self.nivel:SetChecked(db.nivel)
+        self.boe:SetChecked(db.boe)
         self.fijar:SetChecked(db.fijar)
         self.fijarBanco:SetChecked(db.fijarBanco)
         for _, s in ipairs(self.deslizadores) do s:SetValue(db[s.campo]) end
