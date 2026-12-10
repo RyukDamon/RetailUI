@@ -1,0 +1,88 @@
+# Retail UI by Ryuk
+
+Interfaz al estilo del WoW actual (Retail) para el cliente **3.3.5a (Wrath of the Lich King)**, totalmente en español.
+
+- YouTube: [@Dryuk](https://www.youtube.com/@Dryuk)
+- GitHub: [RyukDamon](https://github.com/RyukDamon)
+
+> Proyecto en pruebas. Si encuentras un error, avísame (más abajo explico cómo).
+
+---
+
+## Instalación
+
+1. Descarga el archivo `.zip` desde la sección **Releases** del repositorio (o el botón verde **Code → Download ZIP**).
+2. Descomprímelo.
+3. **La carpeta debe llamarse exactamente `DragonflightUI`.**
+   Si descargaste con *Download ZIP*, la carpeta se llamará algo como `RetailUI-main`: cámbiale el nombre a `DragonflightUI`.
+4. Cópiala en `World of Warcraft\Interface\AddOns\`.
+   Debe quedar así: `Interface\AddOns\DragonflightUI\DragonflightUI.toc`
+5. Entra al juego y, en la pantalla de personajes, revisa en **AddOns** que esté activado **Retail UI by Ryuk**.
+
+Para actualizar: borra la carpeta `DragonflightUI` vieja y pon la nueva. Tus ajustes se guardan aparte (en la carpeta `WTF`), no se pierden.
+
+---
+
+## Qué incluye
+
+- **Barras de acción, minimapa, marcos de unidad, barra de lanzamiento, micromenú y bolsas** al estilo Retail.
+- **Marcos de grupo y banda** al estilo Retail.
+- **Mochila unificada** con buscador, monedas, llavero, brillo por calidad y nivel de objeto.
+- **Mapa en ventana** con la lista de misiones integrada.
+- **Seguimiento de misiones** al estilo Retail.
+- **Ventana de botín** moderna, **barras de tirada** y **historial de botín** por jefe (con base de datos de jefes y objetos).
+- **Medidor de combate** (daño, sanación, interrupciones y disipaciones), con combates guardados, total, detalle por hechizo y compartir en el chat.
+- **Talentos** con los tres árboles juntos, glifos, doble especialización y **códigos para importar/exportar** (formato de la calculadora de Wowhead).
+- **Profesiones** con lista de recetas, búsqueda, filtros y materiales.
+- **Botón en el minimapa** con las **bandas guardadas de todos tus personajes** (como SavedInstances) y accesos rápidos.
+- **Modo edición** para mover las piezas de la interfaz y **escala** general.
+- Aspecto **negro** (usa los marcos de piedra del parche del cliente si lo tienes) o **dorado**.
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `/df` | Abre las opciones |
+| `/editar` | Modo edición (mover piezas) |
+| `/escala` | Tamaño de la interfaz |
+| `/loot` o `/botin` | Historial de botín |
+| `/medidor` | Medidor de combate (`/medidor reiniciar` lo borra) |
+| `/talentos` | Ventana de talentos (también con la tecla **N**) |
+| `/bandas` o `/rui` | Bandas guardadas de todos tus personajes y accesos |
+| `/mochila` | Activa o desactiva la mochila unificada |
+
+---
+
+## Para testers: cómo avisar de un error
+
+1. Activa los errores de Lua: escribe en el chat `/console scriptErrors 1` y luego `/reload`.
+2. Cuando aparezca el error, **haz una captura** (tecla Impr Pant) o copia el texto.
+3. Abre un aviso en GitHub: pestaña **Issues → New issue** del repositorio, y cuenta:
+   - Qué estabas haciendo cuando pasó.
+   - El texto del error o la captura.
+   - Si usas otros addons que cambien lo mismo (por ejemplo ElvUI, Bagnon, Recount, Skada).
+   - Si tu cliente tiene parches extra en la carpeta `Data` (por ejemplo `patch-F.mpq`).
+4. Si es algo visual (algo que se ve mal o encimado), con la captura basta.
+
+Si algo se rompe del todo, puedes desactivar una parte desde `/df` o, como último recurso, borrar los ajustes:
+`WTF\Account\<TU CUENTA>\SavedVariables\DragonflightUI.lua` (con el juego cerrado).
+
+---
+
+## Créditos
+
+Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas partes es suyo:
+
+- **DragonflightUI / Chromie Dragonflight**, de [TheLinuxITGuy](https://github.com/TheLinuxITGuy): la base del addon (barras, minimapa, marcos de unidad, barra de lanzamiento, micromenú).
+- **[s0h2x](https://github.com/s0h2x)**: código usado por la base original (pretty_actionbar, pretty_minimap y utilidades de marcos).
+- **[yuritsuki](https://github.com/yuritsuki/WoW-DragonflightUI)**: código usado por la base original.
+- **CompactRaidFrame**, de **RomanSpector**: marcos de grupo y banda estilo Retail (carpeta `Bandas`).
+- **Ace3** (equipo de WowAce): AceAddon, AceDB, AceConfig, AceGUI, AceEvent, AceTimer y demás librerías en `Libs` y `Bandas\Libs`, junto con **LibStub** y **CallbackHandler**.
+- **LibHealComm-4.0, LibResComm-1.0, LibGroupTalents-1.0, LibTalentQuery-1.0, AbsorbsMonitor-1.0, LibCUFAuras-1.0, LibBetterBlizzOptions-1.0**: librerías incluidas por CompactRaidFrame, de sus respectivos autores.
+- **AtlasLoot Enhanced** y **Deadly Boss Mods (DBM)**: de sus datos se generó la base de jefes y objetos del historial de botín (`Modules\BaseBotin.lua`).
+- **Wowhead**: el formato de los códigos de talentos es el de su calculadora de WotLK.
+- **Blizzard Entertainment**: texturas e iconos del juego.
+
+Todo lo demás (ventana de botín, historial, medidor, talentos, profesiones, mochila, mapa, seguimiento, bandas guardadas, aspecto, modo edición, escala y la traducción al español) es trabajo de **Ryuk**.
+
+World of Warcraft y sus texturas son marcas y propiedad de Blizzard Entertainment. Este es un proyecto de fans, sin fines de lucro.

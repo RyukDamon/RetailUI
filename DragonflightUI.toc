@@ -1,0 +1,90 @@
+## Interface: 30300
+## Title: |cff1784d1Retail UI|r by Ryuk
+## Author: Ryuk
+## X-Website: https://github.com/RyukDamon
+## X-YouTube: https://www.youtube.com/@Dryuk
+## Notes: Interfaz al estilo Retail para WoW 3.3.5.
+## Version: 1.0
+## DefaultState: enabled
+## SavedVariables: DragonflightUIDB, CompactRaidFrameDB
+## OptionalDeps: Ace3
+
+# Reloj de Blizzard primero (para que se guarden los ajustes)
+CargarReloj.lua
+
+# Libs
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+Libs\AceAddon-3.0\AceAddon-3.0.xml
+Libs\AceEvent-3.0\AceEvent-3.0.xml
+Libs\AceDB-3.0\AceDB-3.0.xml
+Libs\AceDBOptions-3.0\AceDBOptions-3.0.xml
+Libs\AceConsole-3.0\AceConsole-3.0.xml
+Libs\AceGUI-3.0\AceGUI-3.0.xml
+Libs\AceConfig-3.0\AceConfig-3.0.xml
+
+Core.lua
+Config.lua
+
+# Escala automática de la interfaz según la pantalla
+Modules\Escala.lua
+
+# Modules
+Modules\Castbar.lua
+Modules\Chat.lua
+Modules\Unitframe.lua
+
+# Minimap
+
+configMM.lua
+atlas.lua
+coreMM.lua
+map.lua
+time.lua
+auras.lua
+init.lua
+
+# Actionbars
+
+pretty_actionbar.xml
+
+# Textos de vida y poder (como AbbreviatedStatus)
+Modules\Textos.lua
+
+# Modo edicion
+Modules\EditMode.lua
+
+# Mochila única y banco
+Modules\Bolsas.lua
+
+# Nivel de objeto y GearScore en el personaje y la inspección
+Modules\NivelObjeto.lua
+
+# Mapa del mundo en ventana (como ElvUI)
+Modules\Mapa.lua
+
+# Chat corto (canal con número y nombres con color de clase)
+Modules\ChatCorto.lua
+Modules\Herramientas.lua
+Modules\BaseBotin.lua
+Modules\Botin.lua
+Modules\Despojo.lua
+Modules\Medidor.lua
+Modules\Centro.lua
+Modules\Talentos.lua
+Modules\Profesiones.lua
+Modules\Seguimiento.lua
+
+# Marcos de banda estilo Retail (créditos en README.md)
+Bandas\embeds.xml
+Bandas\locales.xml
+Bandas\Dependence\load.xml
+Bandas\Templates\load.xml
+Bandas\CUFProfiles\CompactUnitFrameProfiles.xml
+Bandas\FlowContainer.lua
+Bandas\CompactUnitFrame.xml
+Bandas\CompactRaidGroup.xml
+Bandas\CompactPartyFrame.xml
+Bandas\CompactRaidFrames\CompactRaidFrameReservationManager.lua
+Bandas\CompactRaidFrames\CompactRaidFrameContainer.xml
+Bandas\CompactRaidFrames\CompactRaidFrameManager.xml

@@ -1,0 +1,656 @@
+local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+
+local moduleOptions = {}
+
+-- Ayudas para las opciones de la mochila y de los textos (pueden no estar si su módulo falló)
+local function Mochila()
+    return DF.Mochila and DF.Mochila.Ajustes and DF.Mochila.Ajustes()
+end
+
+local function DeslizadorMochila(campo, nombre, minimo, maximo, orden)
+    return {
+        type = 'range',
+        name = nombre,
+        min = minimo,
+        max = maximo,
+        step = 1,
+        order = orden,
+        disabled = function() return not Mochila() end,
+        get = function()
+            local m = Mochila()
+            return m and m[campo] or minimo
+        end,
+        set = function(_, v) DF.Mochila.Cambiar(campo, v) end,
+    }
+end
+
+local function Mapa()
+    return DF.Mapa and DF.Mapa.Ajustes and DF.Mapa.Ajustes()
+end
+
+local function OpcionMapa(tipo, campo, nombre, desc, orden, minimo, maximo)
+    local o = {
+        type = tipo,
+        name = nombre,
+        desc = desc,
+        order = orden,
+        disabled = function() return not Mapa() or (campo ~= 'activado' and DF.Mapa.desactivadoPor ~= nil) end,
+        get = function()
+            local m = Mapa()
+            if not m then return tipo == 'range' and minimo or false end
+            return m[campo]
+        end,
+        set = function(_, v) DF.Mapa.Cambiar(campo, v) end,
+    }
+    if tipo == 'range' then
+        o.min, o.max, o.step = minimo, maximo, 1
+    end
+    return o
+end
+
+local options = {
+    type = 'group',
+    args = {
+        general = {
+            type = 'group',
+            inline = true,
+            name = 'General',
+            order = 1,
+            args = {
+                escalaAuto = {
+                    type = 'toggle',
+                    name = 'Escala automática',
+                    desc = 'El addon ajusta el tamaño de toda la interfaz según tu pantalla, sin tocar la escala del juego. Si lo quitas, se usa la escala del juego.',
+                    order = 0.1,
+                    get = function()
+                        local e = DF.Escala and DF.Escala.Ajustes()
+                        return e and e.auto
+                    end,
+                    set = function(_, v) DF.Escala.Cambiar('auto', v and true or false) end,
+                },
+                escalaAjuste = {
+                    type = 'execute',
+                    name = 'Cambiar tamaño...',
+                    desc = 'Abre una ventana para agrandar o achicar toda la interfaz y ver el cambio al momento.'..'\n'..'También con /escala',
+                    order = 0.2,
+                    disabled = function() return not DF.Escala end,
+                    func = function() DF.Escala.AbrirVentana() end,
+                },
+                seguimiento = {
+                    type = 'toggle',
+                    name = 'Seguimiento de misiones estilo Retail',
+                    desc = 'Cabecera "Todos los objetivos" y barras por sección (Logros, Misiones). Para quitarlo o ponerlo hace falta /reload.',
+                    width = 'full',
+                    order = 0.3,
+                    get = function() local s = DF.Seguimiento and DF.Seguimiento.Ajustes(); return s and s.activado end,
+                    set = function(_, v) DF.Seguimiento.Cambiar('activado', v and true or false) end,
+                },
+                editar = {
+                    type = 'execute',
+                    name = 'Editar interfaz',
+                    desc = 'Abre la pantalla de edición para mover y cambiar el tamaño de los marcos.\nTambién con /editar',
+                    func = function()
+                        DF.EditMode:Abrir()
+                    end,
+                    order = 1
+                },
+                nota = {
+                    type = 'description',
+                    name = '\nLa posición, el tamaño y el aspecto de cada parte de la interfaz se cambian en el modo edición. Aquí quedan solo las opciones que no están allí.',
+                    order = 2
+                }
+            }
+        },
+        mochila = {
+            type = 'group',
+            inline = true,
+            name = 'Mochila',
+            order = 2,
+            args = {
+                unica = {
+                    type = 'toggle',
+                    name = 'Mochila única',
+                    desc = 'Todas las bolsas en una sola ventana con buscador, botón de ordenar, oro y monedas. Si la quitas, vuelven las bolsas separadas del juego.\nTambién con /mochila',
+                    width = 'full',
+                    order = 1,
+                    disabled = function() return not Mochila() end,
+                    get = function()
+                        local m = Mochila()
+                        return m and m.activado
+                    end,
+                    set = function(_, v) DF.Mochila.Activar(v and true or false) end,
+                },
+                aspecto = {
+                    type = 'toggle',
+                    name = 'Aspecto de Blizzard',
+                    desc = 'Fondo y marcos dorados del juego, con brillo del color de la calidad. Si lo quitas, queda oscuro y plano.',
+                    order = 1.1,
+                    disabled = function() return not Mochila() end,
+                    get = function()
+                        local m = Mochila()
+                        return m and m.aspecto == 'blizzard'
+                    end,
+                    set = function(_, v) DF.Mochila.Cambiar('aspecto', v and 'blizzard' or 'oscuro') end,
+                },
+                nivel = {
+                    type = 'toggle',
+                    name = 'Nivel de objeto',
+                    desc = 'Muestra el nivel de las armas y armaduras sobre su icono.',
+                    order = 1.2,
+                    disabled = function() return not Mochila() end,
+                    get = function()
+                        local m = Mochila()
+                        return m and m.nivel
+                    end,
+                    set = function(_, v) DF.Mochila.Cambiar('nivel', v and true or false) end,
+                },
+                fijar = {
+                    type = 'toggle',
+                    name = 'Fijar la mochila',
+                    desc = 'La mochila no se puede arrastrar.',
+                    order = 1.3,
+                    disabled = function() return not Mochila() end,
+                    get = function()
+                        local m = Mochila()
+                        return m and m.fijar
+                    end,
+                    set = function(_, v) DF.Mochila.Cambiar('fijar', v and true or false) end,
+                },
+                fijarBanco = {
+                    type = 'toggle',
+                    name = 'Fijar el banco',
+                    desc = 'El banco no se puede arrastrar.',
+                    order = 1.4,
+                    disabled = function() return not Mochila() end,
+                    get = function()
+                        local m = Mochila()
+                        return m and m.fijarBanco
+                    end,
+                    set = function(_, v) DF.Mochila.Cambiar('fijarBanco', v and true or false) end,
+                },
+                huecos = {
+                    type = 'toggle',
+                    name = 'Huecos libres en la bolsa',
+                    desc = 'Muestra en amarillo cuántos huecos libres te quedan, sobre el botón de la mochila de la barra.',
+                    order = 1.5,
+                    disabled = function() return not Mochila() end,
+                    get = function()
+                        local m = Mochila()
+                        return m and m.huecos
+                    end,
+                    set = function(_, v) DF.Mochila.Cambiar('huecos', v and true or false) end,
+                },
+                columnas = DeslizadorMochila('columnas', 'Columnas de la mochila', 6, 24, 2),
+                monedas = DeslizadorMochila('monedas', 'Monedas a mostrar en la mochila', 0, 30, 2.5),
+                columnasBanco = DeslizadorMochila('columnasBanco', 'Columnas del banco', 6, 28, 3),
+                tamano = DeslizadorMochila('tamano', 'Tamaño de los iconos', 24, 48, 4),
+                espacio = DeslizadorMochila('espacio', 'Espacio entre iconos', 0, 10, 5),
+                brillo = DeslizadorMochila('brillo', 'Brillo de la calidad (%)', 0, 100, 5.5),
+                textoTitulo = { type = 'header', name = 'Texto de los objetos (cantidad y nivel)', order = 5.6 },
+                fuente = {
+                    type = 'select',
+                    name = 'Fuente',
+                    order = 5.61,
+                    values = { ARIALN = 'Arial Narrow (la del juego)', FRIZQT = 'Friz Quadrata', MORPHEUS = 'Morpheus', SKURRI = 'Skurri' },
+                    disabled = function() return not Mochila() end,
+                    get = function() local m = Mochila(); return m and m.fuente end,
+                    set = function(_, v) DF.Mochila.Cambiar('fuente', v) end,
+                },
+                textoTamano = DeslizadorMochila('textoTamano', 'Tamaño del texto', 8, 24, 5.62),
+                contorno = {
+                    type = 'select',
+                    name = 'Contorno (grosor del sombreado)',
+                    order = 5.63,
+                    values = { [''] = 'Sin contorno', OUTLINE = 'Fino', THICKOUTLINE = 'Grueso' },
+                    disabled = function() return not Mochila() end,
+                    get = function() local m = Mochila(); return m and m.contorno end,
+                    set = function(_, v) DF.Mochila.Cambiar('contorno', v) end,
+                },
+                sombra = {
+                    type = 'toggle',
+                    name = 'Sombra',
+                    desc = 'Una sombra negra detrás del texto.',
+                    order = 5.64,
+                    disabled = function() return not Mochila() end,
+                    get = function() local m = Mochila(); return m and m.sombra end,
+                    set = function(_, v) DF.Mochila.Cambiar('sombra', v and true or false) end,
+                },
+                colorTexto = {
+                    type = 'color',
+                    name = 'Color del texto',
+                    order = 5.65,
+                    disabled = function() return not Mochila() end,
+                    get = function()
+                        local m = Mochila()
+                        local c = m and m.colorTexto or { r = 1, g = 1, b = 1 }
+                        return c.r, c.g, c.b
+                    end,
+                    set = function(_, r, g, b) DF.Mochila.Cambiar('colorTexto', { r = r, g = g, b = b }) end,
+                },
+                nivelCalidad = {
+                    type = 'toggle',
+                    name = 'Nivel en color de calidad',
+                    desc = 'El nivel de objeto sale en el color de la calidad (azul, morado...). Si lo quitas, usa el color del texto.',
+                    order = 5.66,
+                    disabled = function() return not Mochila() end,
+                    get = function() local m = Mochila(); return m and m.nivelCalidad end,
+                    set = function(_, v) DF.Mochila.Cambiar('nivelCalidad', v and true or false) end,
+                },
+                restablecer = {
+                    type = 'execute',
+                    name = 'Restablecer',
+                    desc = 'Vuelve la mochila y el banco a su tamaño y lugar de siempre.',
+                    order = 6,
+                    disabled = function() return not Mochila() end,
+                    func = function() DF.Mochila.Restablecer() end,
+                },
+            }
+        },
+        mapa = {
+            type = 'group',
+            inline = true,
+            name = 'Mapa del mundo',
+            order = 2.5,
+            args = {
+                activado = OpcionMapa('toggle', 'activado', 'Mapa en ventana',
+                    'El mapa grande ya no tapa la pantalla ni te impide moverte, y el pequeño se puede arrastrar. Para quitarlo o ponerlo hace falta /reload.', 1),
+                objetivos = OpcionMapa('toggle', 'objetivos', 'Lista de misiones',
+                    'Muestra los objetivos en el mapa y, en el mapa grande, la lista de misiones de la zona a su lado.', 2),
+                coordenadas = OpcionMapa('toggle', 'coordenadas', 'Coordenadas', 'Las tuyas y las del cursor, abajo a la izquierda del mapa.', 3),
+                escala = OpcionMapa('range', 'escala', 'Tamaño del mapa grande (%)', nil, 4, 50, 100),
+                transparencia = OpcionMapa('toggle', 'transparencia', 'Transparente al moverte', 'El mapa se vuelve medio transparente mientras caminas, para ver lo que tienes delante.', 4.5),
+                opacidad = OpcionMapa('range', 'opacidad', 'Opacidad al moverte (%)', 'Qué tan visible queda el mapa mientras caminas (si está activado lo de arriba).', 5, 20, 100),
+                texto = OpcionMapa('range', 'texto', 'Tamaño de los textos del mapa (%)', 'Lista de misiones, coordenadas y la descripción de la misión debajo del mapa.', 5.5, 60, 150),
+                aviso = {
+                    type = 'description',
+                    order = 6,
+                    name = function()
+                        local otro = DF.Mapa and DF.Mapa.desactivadoPor
+                        return otro and ('|cffff5555Tienes activado ' .. otro .. ', que ya cambia el mapa: el nuestro queda apagado.|r') or ''
+                    end,
+                },
+            },
+        },
+        chat = {
+            type = 'group',
+            inline = true,
+            name = 'Chat',
+            order = 2.7,
+            args = {
+                corto = {
+                    type = 'toggle',
+                    name = 'Chat corto',
+                    desc = 'Los canales salen solo con su número (7.) o su letra (H. hermandad, G. grupo, B. banda) y los nombres sin corchetes, en el color de su clase.',
+                    width = 'full',
+                    disabled = function() return not (DF.ChatCorto and DF.ChatCorto.Ajustes()) end,
+                    get = function()
+                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
+                        return c and c.activado
+                    end,
+                    set = function(_, v) DF.ChatCorto.Cambiar('activado', v and true or false) end,
+                },
+            },
+        },
+        acerca = {
+            type = 'group',
+            inline = true,
+            name = 'Acerca de Retail UI',
+            order = 0.1,
+            args = {
+                texto = {
+                    type = 'description',
+                    name = '|cff1784d1Retail UI|r by Ryuk. Selecciona un enlace y cópialo con Ctrl+C.',
+                    fontSize = 'medium',
+                    order = 1,
+                },
+                youtube = {
+                    type = 'input',
+                    name = 'YouTube',
+                    width = 'double',
+                    order = 2,
+                    get = function() return 'https://www.youtube.com/@Dryuk' end,
+                    set = function() end,
+                },
+                github = {
+                    type = 'input',
+                    name = 'GitHub (descargas y avisos de errores)',
+                    width = 'double',
+                    order = 3,
+                    get = function() return 'https://github.com/RyukDamon' end,
+                    set = function() end,
+                },
+            },
+        },
+        apariencia = {
+            type = 'group',
+            inline = true,
+            name = 'Aspecto de las ventanas',
+            order = 2.735,
+            args = {
+                piel = {
+                    type = 'select',
+                    name = 'Aspecto',
+                    desc = 'Negro: el marco de piedra y metal del parche de tu cliente (como personaje o amigos), con retrato redondo e interiores de mármol. Sin ese parche se ve negro liso. Dorado: piedra dorada con interiores café. Necesita /reload.',
+                    values = { negro = 'Negro (piedra del juego)', dorado = 'Dorado' },
+                    order = 0,
+                    get = function() local a = DF.Herramientas.Ajustes(); return a and a.piel or 'negro' end,
+                    set = function(_, v) local a = DF.Herramientas.Ajustes(); if a then a.piel = v end; ReloadUI() end,
+                },
+                interior = {
+                    type = 'select',
+                    name = 'Interior de los paneles (aspecto dorado)',
+                    desc = 'Fondo de las listas y recuadros de las ventanas de Retail UI (profesiones, glifos...). El marco exterior siempre es oscuro y sin transparencia.',
+                    values = { cafe = 'Pergamino café', oscuro = 'Oscuro' },
+                    order = 1,
+                    get = function() local a = DF.Herramientas.Ajustes(); return a and a.interior or 'cafe' end,
+                    set = function(_, v) DF.Herramientas.CambiarInterior(v) end,
+                },
+            },
+        },
+        centro = {
+            type = 'group',
+            inline = true,
+            name = 'Botón del minimapa',
+            order = 2.74,
+            args = {
+                boton = {
+                    type = 'toggle',
+                    name = 'Mostrar el botón de Retail UI en el minimapa',
+                    desc = 'Clic: menú rápido. Clic derecho: bandas y mazmorras guardadas de todos tus personajes, y accesos al botín, el medidor, el modo edición, la escala y las opciones. También con /bandas.',
+                    width = 'full',
+                    order = 1,
+                    get = function() local c = DF.Centro and DF.Centro.Ajustes(); return c and c.boton end,
+                    set = function(_, v) DF.Centro.MostrarBoton(v and true or false) end,
+                },
+            },
+        },
+        profesiones = {
+            type = 'group',
+            inline = true,
+            name = 'Profesiones',
+            order = 2.745,
+            args = {
+                activado = {
+                    type = 'toggle',
+                    name = 'Usar la ventana de profesiones de Retail UI',
+                    desc = 'Lista de recetas con categorías, búsqueda, filtros y detalle con materiales. Desactívalo para volver a la ventana original del juego.',
+                    width = 'full',
+                    order = 1,
+                    get = function() local t = DF.Profesiones and DF.Profesiones.Ajustes(); return t and t.activado end,
+                    set = function(_, v) DF.Profesiones.Cambiar('activado', v and true or false) end,
+                },
+                escala = {
+                    type = 'range',
+                    name = 'Tamaño de la ventana',
+                    min = 0.6, max = 1.3, step = 0.05, isPercent = true,
+                    order = 2,
+                    get = function() local t = DF.Profesiones and DF.Profesiones.Ajustes(); return t and t.escala or 1 end,
+                    set = function(_, v) DF.Profesiones.Cambiar('escala', v) end,
+                },
+            },
+        },
+        talentos = {
+            type = 'group',
+            inline = true,
+            name = 'Talentos',
+            order = 2.75,
+            args = {
+                activado = {
+                    type = 'toggle',
+                    name = 'Usar la ventana de talentos de Retail UI',
+                    desc = 'Los tres árboles juntos, glifos, y códigos para importar, exportar, compartir y copiar talentos de otros personajes. Desactívalo para volver a la ventana original del juego. También con /talentos.',
+                    width = 'full',
+                    order = 1,
+                    get = function() local t = DF.Talentos and DF.Talentos.Ajustes(); return t and t.activado end,
+                    set = function(_, v) DF.Talentos.Cambiar('activado', v and true or false) end,
+                },
+                escala = {
+                    type = 'range',
+                    name = 'Tamaño de la ventana',
+                    min = 0.6, max = 1.3, step = 0.05, isPercent = true,
+                    order = 2,
+                    get = function() local t = DF.Talentos and DF.Talentos.Ajustes(); return t and t.escala or 0.9 end,
+                    set = function(_, v) DF.Talentos.Cambiar('escala', v) end,
+                },
+            },
+        },
+        medidor = {
+            type = 'group',
+            inline = true,
+            name = 'Medidor de combate',
+            order = 2.76,
+            args = {
+                medidor = {
+                    type = 'toggle',
+                    name = 'Medidor de combate',
+                    desc = 'Ventana pequeña con el daño hecho, la sanación, las interrupciones y las disipaciones de tu grupo o banda. Clic en el título para cambiar lo que mide; clic derecho para ver el último combate o el total. También con /medidor.',
+                    width = 'full',
+                    order = 2.3,
+                    get = function() local m = DF.Medidor and DF.Medidor.Ajustes(); return m and m.activado end,
+                    set = function(_, v)
+                        DF.Medidor.Cambiar('activado', v and true or false)
+                        if v then DF.Medidor.Mostrar(true) end
+                    end,
+                },
+                soloJefes = {
+                    type = 'toggle',
+                    name = 'Guardar solo combates de jefes',
+                    desc = 'Si está activado, el medidor solo guarda (y suma al total) los combates contra jefes.',
+                    width = 'full',
+                    order = 2.31,
+                    get = function() local m = DF.Medidor and DF.Medidor.Ajustes(); return m and m.soloJefes end,
+                    set = function(_, v) DF.Medidor.Cambiar('soloJefes', v and true or false) end,
+                },
+            },
+        },
+        botin = {
+            type = 'group',
+            inline = true,
+            name = 'Historial de botín',
+            order = 2.75,
+            args = {
+                activado = {
+                    type = 'toggle',
+                    name = 'Guardar el botín y las tiradas',
+                    desc = 'Anota cada objeto que sale, quién eligió necesidad, codicia, desencantar o pasó, los dados (/roll) y quién lo ganó, por jefe.',
+                    order = 1,
+                    get = function() local b = DF.Botin and DF.Botin.Ajustes(); return b and b.activado end,
+                    set = function(_, v) DF.Botin.Cambiar('activado', v and true or false) end,
+                },
+                abrirAlTirar = {
+                    type = 'toggle',
+                    name = 'Abrir sola cuando cae un objeto',
+                    order = 2,
+                    get = function() local b = DF.Botin and DF.Botin.Ajustes(); return b and b.abrirAlTirar end,
+                    set = function(_, v) DF.Botin.Cambiar('abrirAlTirar', v and true or false) end,
+                },
+                alfa = {
+                    type = 'range',
+                    name = 'Visibilidad sin el ratón encima (%)',
+                    desc = 'La ventana de tiradas se vuelve transparente cuando no la estás mirando. 100 = no cambia.',
+                    order = 2.05, min = 0, max = 100, step = 5,
+                    get = function() local b = DF.Botin and DF.Botin.Ajustes(); return b and b.alfa or 35 end,
+                    set = function(_, v) DF.Botin.Cambiar('alfa', v) end,
+                },
+                cierre = {
+                    type = 'range',
+                    name = 'Ocultar tras (segundos sin usarla)',
+                    desc = 'Cuando se abrió sola. 0 = no se oculta.',
+                    order = 2.06, min = 0, max = 120, step = 5,
+                    get = function() local b = DF.Botin and DF.Botin.Ajustes(); return b and b.cierre or 30 end,
+                    set = function(_, v) DF.Botin.Cambiar('cierre', v) end,
+                },
+                ventanaDespojo = {
+                    type = 'toggle',
+                    name = 'Ventana de botín moderna (necesita /reload)',
+                    desc = 'Cambia la ventana del juego al despojar por una lista con iconos grandes y nombres en el color de su calidad. Se mueve arrastrándola.',
+                    width = 'full',
+                    order = 2.1,
+                    get = function() local d = DF.Despojo and DF.Despojo.Ajustes(); return d and d.ventana end,
+                    set = function(_, v) DF.Despojo.Cambiar('ventana', v and true or false) end,
+                },
+                barrasTirada = {
+                    type = 'toggle',
+                    name = 'Barras de tirada modernas (necesita /reload)',
+                    desc = 'Necesidad, codicia, desencantar y pasar en una barra con el tiempo y cuántos eligieron cada cosa. Se mueven arrastrándolas.',
+                    width = 'full',
+                    order = 2.2,
+                    get = function() local d = DF.Despojo and DF.Despojo.Ajustes(); return d and d.tiradas end,
+                    set = function(_, v) DF.Despojo.Cambiar('tiradas', v and true or false) end,
+                },
+                abrir = {
+                    type = 'execute',
+                    name = 'Ver historial',
+                    desc = 'También con /loot o /botin',
+                    order = 3,
+                    disabled = function() return not DF.Botin end,
+                    func = function() DF.Botin.Abrir(true) end,
+                },
+            },
+        },
+        textos = {
+            type = 'group',
+            inline = true,
+            name = 'Textos de vida y poder',
+            order = 3,
+            args = {
+                abreviar = {
+                    type = 'toggle',
+                    name = 'Abreviar números (24,5 K en vez de 24512)',
+                    width = 'full',
+                    order = 1,
+                    get = function() return DF.Textos and DF.Textos.Ajustes().abreviar end,
+                    set = function(_, v)
+                        if not DF.Textos then return end
+                        DF.Textos.Ajustes().abreviar = v
+                        DF.Textos.ActualizarTodo()
+                    end,
+                },
+                nota = {
+                    type = 'description',
+                    name = 'Qué se muestra en cada marco (valor, porcentaje o ambos) se elige en el modo edición al seleccionar el marco.',
+                    order = 2
+                }
+            }
+        }
+    }
+}
+
+-- Las opciones de los módulos traían posición y tamaño, que ahora se manejan en el
+-- modo edición: se quitan para no tener dos lugares que se pisan. El resto, en español.
+local QUITAR = {
+    scale = true, x = true, y = true, sizeX = true, sizeY = true,
+    override = true, anchor = true, anchorParent = true, configSize = true, configPos = true,
+}
+local TRADUCIR = {
+    ['Enable'] = 'Activar',
+    ['Defaults'] = 'Valores predeterminados',
+    ['class color'] = 'Color de clase',
+    ['Player'] = 'Jugador',
+    ['Target'] = 'Objetivo',
+    ['Focus'] = 'Foco',
+    ['Config - Player'] = 'Barra del jugador',
+    ['Precision (time left)'] = 'Decimales del tiempo restante',
+    ['Precision (time max)'] = 'Decimales del tiempo total',
+    ['reloads UI'] = 'Recarga la interfaz',
+    ['Sets Config to default values'] = 'Vuelve todo a los valores predeterminados',
+    ['Enable classcolors for the healthbar'] = 'Pinta la barra de vida del color de la clase',
+    ['PlayerframeDesc'] = 'Marco del jugador',
+}
+local NOMBRES = { Castbar = 'Barra de lanzamiento', Unitframe = 'Marcos de unidad', Chat = 'Chat' }
+
+local function Traducir(texto)
+    if type(texto) ~= 'string' then return texto end
+    local modulo = texto:match('^DragonflightUI %- (.+)$')
+    if modulo then return 'DragonflightUI - ' .. (NOMBRES[modulo] or modulo) end
+    if TRADUCIR[texto] then return TRADUCIR[texto] end
+    -- Descripciones con el valor predeterminado agregado al final
+    for ingles, espanol in pairs(TRADUCIR) do
+        if texto:sub(1, #ingles) == ingles then return espanol .. texto:sub(#ingles + 1) end
+    end
+    return texto
+end
+
+local function Limpiar(t)
+    t.name = Traducir(t.name)
+    t.desc = Traducir(t.desc)
+    if not t.args then return end
+    local quitados = false
+    for clave, opcion in pairs(t.args) do
+        if QUITAR[clave] then
+            t.args[clave] = nil
+            quitados = true
+        elseif type(opcion) == 'table' then
+            Limpiar(opcion)
+        end
+    end
+    -- Un título sin nada debajo sobra
+    local hayOpciones = false
+    for _, opcion in pairs(t.args) do
+        if opcion.type ~= 'header' and opcion.type ~= 'execute' and opcion.type ~= 'description'
+            and (opcion.order or 0) >= 100 then
+            hayOpciones = true
+        end
+    end
+    if not hayOpciones and t.args.config and t.args.config.type == 'header' then t.args.config = nil end
+    if quitados then
+        t.args.notaEdicion = {
+            type = 'description',
+            name = '\nLa posición y el tamaño se cambian en el modo edición (/editar).',
+            order = 99
+        }
+    end
+end
+
+function DF:SetupOptions()
+    self.optFrames = {}
+    LibStub('AceConfigRegistry-3.0'):RegisterOptionsTable('DragonflightUI', options)
+    self.optFrames['DragonflightUI'] =
+        LibStub('AceConfigDialog-3.0'):AddToBlizOptions('DragonflightUI', 'Retail UI by Ryuk')
+
+    local profiles = LibStub('AceDBOptions-3.0'):GetOptionsTable(self.db)
+    profiles.order = 666
+    LibStub('AceConfig-3.0'):RegisterOptionsTable('DragonflightUI_Profiles', profiles)
+    LibStub('AceConfigDialog-3.0'):AddToBlizOptions('DragonflightUI_Profiles', 'Perfiles', 'Retail UI by Ryuk')
+end
+
+function DF:RegisterModuleOptions(name, options)
+    --self:Print('RegisterModuleOptions()', name, options)
+    Limpiar(options)
+    moduleOptions[name] = options
+    -- function AceConfigDialog:AddToBlizOptions(appName, name, parent, ...)
+    -- Todo en un solo menú: las opciones del módulo van dentro del menú principal
+    local opciones = options
+    local ACTIVAR = { Castbar = 'Usar la barra de lanzamiento del addon', Unitframe = 'Usar los marcos de unidad del addon', Chat = 'Usar el chat del addon' }
+    local ORDEN = { Unitframe = 2.8, Castbar = 2.9 }
+    local propias = moduleOptions[name]
+    if propias.args.toggle then
+        propias.args.toggle.name = (ACTIVAR[name] or 'Activar') .. ' (necesita /reload)'
+        propias.args.toggle.width = 'full'
+    end
+    local destino = opciones.args[name:lower()]
+    if destino and destino.args then
+        for clave, valor in pairs(propias.args) do
+            valor.order = (valor.order or 0) + 10
+            destino.args['modulo_' .. clave] = valor
+        end
+    else
+        opciones.args['modulo' .. name] = {
+            type = 'group', inline = true, name = NOMBRES[name] or name,
+            order = ORDEN[name] or 3.5, args = propias.args,
+        }
+    end
+    local registro = LibStub('AceConfigRegistry-3.0')
+    if registro.NotifyChange then registro:NotifyChange('DragonflightUI') end
+end
+
+function DF:RegisterSlashCommands()
+    self:RegisterChatCommand('df', 'SlashCommand')
+    self:RegisterChatCommand('dragonflight', 'SlashCommand')
+end
+
+function DF:SlashCommand(msg)
+    --self:Print('Slash: ' .. msg)
+    InterfaceOptionsFrame_OpenToCategory(self.optFrames['DragonflightUI'])
+    InterfaceOptionsFrame_OpenToCategory(self.optFrames['DragonflightUI'])
+end
