@@ -1663,6 +1663,11 @@ end
 
 local function Seleccionar(e)
     seleccionado = e
+    -- Solo el seleccionado muestra su cruz para moverlo
+    for _, o in ipairs(ELEMENTOS) do
+        local c = o.mover and o.mover.cruz
+        if c then if o == e then c:Show() else c:Hide() end end
+    end
     -- Con algo seleccionado, las flechas lo mueven de a 1 píxel
     controlador:EnableKeyboard(e ~= nil)
     if e and e.auras then panelAuras:Cargar(e) else panelAuras:Hide() end
@@ -1886,16 +1891,14 @@ local function CrearMover(e)
             RestablecerUno(e)
             return
         end
+        -- El clic solo lo selecciona: para moverlo se arrastra la cruz del centro
+        -- (así nada se mueve por accidente)
         Seleccionar(e)
-        local l, b, w, h = RectRegion(e)
-        if not l then return end
-        local cx, cy = Cursor()
-        local xs, ys = Candidatos(e)
-        arrastre = { e = e, cx = cx, cy = cy, l = l, b = b, w = w, h = h, xs = xs, ys = ys }
     end)
     m:SetScript('OnMouseUp', TerminarArrastre)
     m:SetScript('OnMouseWheel', function(_, delta)
-        Seleccionar(e)
+        -- La rueda cambia el tamaño solo del que está seleccionado
+        if seleccionado ~= e then Seleccionar(e) return end
         local paso = IsShiftKeyDown() and 0.01 or 0.05
         CambiarEscala(e, EscalaActual(e) + delta * paso)
     end)
@@ -1908,13 +1911,39 @@ local function CrearMover(e)
     esquina:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up')
     esquina:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight')
     esquina:SetScript('OnMouseDown', function()
-        Seleccionar(e)
+        if seleccionado ~= e then Seleccionar(e) return end
         local l, b, w, h = RectRegion(e)
         if not l then return end
         local cx, cy = Cursor()
         redimension = { e = e, cx = cx, cy = cy, l = l, b = b, w = w, h = h, escala = EscalaActual(e) }
     end)
     esquina:SetScript('OnMouseUp', TerminarArrastre)
+
+    -- Cruz para mover: aparece en el centro del seleccionado
+    local cruz = CreateFrame('Button', nil, m)
+    cruz:SetWidth(26)
+    cruz:SetHeight(26)
+    cruz:SetPoint('CENTER')
+    cruz:SetFrameLevel((m:GetFrameLevel() or 1) + 12)
+    cruz:SetNormalTexture('Interface\\Cursor\\UI-Cursor-Move')
+    cruz:SetHighlightTexture('Interface\\Cursor\\UI-Cursor-Move', 'ADD')
+    cruz:Hide()
+    cruz:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_TOP')
+        GameTooltip:SetText('Arrastra para mover')
+        GameTooltip:Show()
+    end)
+    cruz:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    cruz:SetScript('OnMouseDown', function(_, boton)
+        if boton ~= 'LeftButton' then return end
+        local l, b, w, h = RectRegion(e)
+        if not l then return end
+        local cx, cy = Cursor()
+        local xs, ys = Candidatos(e)
+        arrastre = { e = e, cx = cx, cy = cy, l = l, b = b, w = w, h = h, xs = xs, ys = ys }
+    end)
+    cruz:SetScript('OnMouseUp', TerminarArrastre)
+    m.cruz = cruz
 
     e.mover = m
 end
@@ -2921,7 +2950,7 @@ local function CrearPantalla()
 
     local ayuda = barra:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
     ayuda:SetPoint('BOTTOM', 0, 12)
-    ayuda:SetText('Arrastra para mover · Rueda o esquina: tamaño · Mayús: sin imán y deja encimar · Flechas: 1 px · Clic derecho: restablecer\nPegados (naranja) se mueven juntos solo mientras editas: al guardar todo queda libre (azul), menos los beneficios con el minimapa')
+    ayuda:SetText('Clic: seleccionar · Arrastra la cruz del centro para mover · Rueda o esquina: tamaño · Mayús: sin imán y deja encimar · Flechas: 1 px · Clic derecho: restablecer\nPegados (naranja) se mueven juntos solo mientras editas: al guardar todo queda libre (azul), menos los beneficios con el minimapa')
 
     CrearPanelAuras()
     CrearPanelBarras()
