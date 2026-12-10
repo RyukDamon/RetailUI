@@ -68,7 +68,8 @@ local ELEMENTOS = {
         soloRaton = true },
     { clave = 'castbar', nombre = 'Barra de lanzamiento', marco = 'ImprovedUICastBar' },
 
-    { clave = 'quests', nombre = 'Misiones', marco = 'WatchFrame', libre = true, mantenerTamano = true },
+    -- margen: lo que dibuja fuera de su marco (las barras del seguimiento Retail salen 30 a la izquierda)
+    { clave = 'quests', nombre = 'Misiones', marco = 'WatchFrame', libre = true, mantenerTamano = true, margen = { 30, 4, 2, 0 } },
     { clave = 'vehicle', nombre = 'Asientos del vehículo', marco = 'VehicleSeatIndicator', libre = true },
     { clave = 'durability', nombre = 'Armadura dañada', marco = 'DurabilityFrame', libre = true },
     { clave = 'salirvehiculo', nombre = 'Bajar del vehículo', marco = 'VehicleMenuBarLeaveButton', libre = true },
@@ -256,6 +257,12 @@ local function RectRegion(e)
                 r, t = math.max(r or fl + fw, fl + fw), math.max(t or fb + fh, fb + fh)
             end
         end
+    end
+    if l and e.margen then
+        -- izquierda, derecha, arriba, abajo, en unidades del marco
+        local k = Factor(Marco(e))
+        l, r = l - e.margen[1] * k, r + e.margen[2] * k
+        t, b = t + e.margen[3] * k, b - e.margen[4] * k
     end
     if l then return l, b, r - l, t - b end
 end
@@ -2360,7 +2367,7 @@ local function CrearPanelMisiones()
         return function(v)
             local e = PorClave.quests
             if not db.misiones.ancho then
-                local _, _, w, h = RectRegion(e)
+                local _, _, w, h = Rect(Marco(e)) -- el marco, sin el margen de las barras
                 db.misiones.ancho, db.misiones.alto = Redondear(w), Redondear(h)
             end
             db.misiones[campo] = v
@@ -2377,7 +2384,7 @@ local function CrearPanelMisiones()
         local e = PorClave.quests
         -- Se agranda la letra sin cambiar el espacio que ocupan
         if not db.misiones.ancho then
-            local _, _, w, h = RectRegion(e)
+            local _, _, w, h = Rect(Marco(e))
             db.misiones.ancho, db.misiones.alto = Redondear(w), Redondear(h)
         end
         if not db.marcos.quests then Guardar(e) end
@@ -2402,7 +2409,7 @@ local function CrearPanelMisiones()
 
     function p:Cargar(e)
         self.raton:SetChecked(db.misiones.raton)
-        local _, _, w, h = RectRegion(e)
+        local _, _, w, h = Rect(Marco(e))
         self.tipo = nil
         self.cargando = true
         self.elemento = e

@@ -1,5 +1,5 @@
 -- Botón del minimapa de Retail UI. Abre una ventana con:
---  * accesos a lo que se abre con comandos (botín, medidor, modo edición, escala, opciones);
+--  * accesos a lo que se abre con comandos (botín, medidor, modo edición, escala, opciones), en el menú del botón;
 --  * las bandas y mazmorras guardadas (con su ID) de todos los personajes de la cuenta,
 --    como el addon SavedInstances.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -143,53 +143,28 @@ local function CrearVentana()
     pie:SetPoint('BOTTOMLEFT', 14, 8)
     pie:SetText('YouTube: @Dryuk   ·   GitHub: RyukDamon')
 
-    -- Accesos en dos filas de botones del juego
+    -- Los accesos están en el menú del botón del minimapa (clic izquierdo); aquí solo las bandas
     v.accesos = {}
-    for i, a in ipairs(ACCESOS) do
-        local b = CreateFrame('Button', 'DFCentroAcceso' .. i, v, 'UIPanelButtonTemplate')
-        b:SetHeight(22)
-        b:SetText(a[1])
-        b:SetScript('OnClick', function() a[3]() end)
-        b:SetScript('OnEnter', function(self)
-            GameTooltip:SetOwner(self, 'ANCHOR_TOP')
-            GameTooltip:SetText(a[1], 1, 1, 1)
-            GameTooltip:AddLine('También con ' .. a[2], 0.7, 0.7, 0.7)
-            GameTooltip:Show()
-        end)
-        b:SetScript('OnLeave', function() GameTooltip:Hide() end)
-        v.accesos[i] = b
-    end
-    local function Acomodar()
-        local ancho = v:GetWidth()
-        if type(ancho) ~= 'number' then ancho = db.ancho or 440 end
-        local porFila = 3
-        local w = (ancho - 24 - (porFila - 1) * 4) / porFila
-        for i, b in ipairs(v.accesos) do
-            local col, fila = (i - 1) % porFila, math.floor((i - 1) / porFila)
-            b:SetWidth(w)
-            b:ClearAllPoints()
-            b:SetPoint('TOPLEFT', 12 + col * (w + 4), -32 - fila * 26)
-        end
-    end
+    local function Acomodar() end
     v.Acomodar = Acomodar
 
     -- Bandas guardadas
     v.seccion = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    v.seccion:SetPoint('TOPLEFT', 14, -92)
+    v.seccion:SetPoint('TOPLEFT', 14, -36)
     v.seccion:SetText('Bandas y mazmorras guardadas')
     v.linea = v:CreateTexture(nil, 'ARTWORK')
     v.linea:SetTexture(1, 0.82, 0, 0.3)
     v.linea:SetHeight(1)
-    v.linea:SetPoint('TOPLEFT', 12, -108)
-    v.linea:SetPoint('TOPRIGHT', -12, -108)
+    v.linea:SetPoint('TOPLEFT', 12, -52)
+    v.linea:SetPoint('TOPRIGHT', -12, -52)
     local actualizar = H.Boton(v, 'Interface\\Buttons\\UI-RefreshButton', 'Volver a leer las bandas de este personaje', function()
         if RequestRaidInfo then RequestRaidInfo() end
         Centro.Leer()
     end)
-    actualizar:SetPoint('TOPRIGHT', -14, -89)
+    actualizar:SetPoint('TOPRIGHT', -14, -33)
 
     v.desplazar = CreateFrame('ScrollFrame', 'DFCentroDesplazar', v, 'FauxScrollFrameTemplate')
-    v.desplazar:SetPoint('TOPLEFT', 12, -112)
+    v.desplazar:SetPoint('TOPLEFT', 12, -56)
     v.desplazar:SetPoint('BOTTOMRIGHT', -32, 22)
     H.FondoBarra(v.desplazar)
     v.desplazar:SetScript('OnVerticalScroll', function(self, x)
@@ -203,7 +178,7 @@ local function CrearVentana()
     for i = 1, 60 do
         local f = CreateFrame('Frame', nil, v)
         f:SetHeight(ALTO_LINEA)
-        f:SetPoint('TOPLEFT', 14, -114 - (i - 1) * ALTO_LINEA)
+        f:SetPoint('TOPLEFT', 14, -58 - (i - 1) * ALTO_LINEA)
         f:SetPoint('RIGHT', v, 'RIGHT', -34, 0)
         f.izq = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
         f.izq:SetPoint('LEFT')
@@ -222,7 +197,7 @@ local function CrearVentana()
         local lineas = Centro.Lineas()
         local alto = self:GetHeight()
         if type(alto) ~= 'number' then alto = db.alto or 380 end
-        local visibles = math.max(1, math.min(#self.filas, math.floor((alto - 136) / ALTO_LINEA)))
+        local visibles = math.max(1, math.min(#self.filas, math.floor((alto - 80) / ALTO_LINEA)))
         FauxScrollFrame_Update(self.desplazar, #lineas, visibles, ALTO_LINEA)
         local desde = FauxScrollFrame_GetOffset(self.desplazar)
         for i, f in ipairs(self.filas) do
@@ -337,7 +312,7 @@ local function CrearBoton()
         if n == 0 then GameTooltip:AddLine('Sin bandas guardadas', 0.6, 0.6, 0.6) end
         GameTooltip:AddLine(' ')
         GameTooltip:AddLine('Clic: menú rápido', 0.7, 0.7, 0.7)
-        GameTooltip:AddLine('Clic derecho: bandas de todos tus personajes y accesos', 0.7, 0.7, 0.7)
+        GameTooltip:AddLine('Clic derecho: bandas de todos tus personajes', 0.7, 0.7, 0.7)
         GameTooltip:AddLine('Arrastrar: mover alrededor del minimapa', 0.7, 0.7, 0.7)
         GameTooltip:Show()
     end)
