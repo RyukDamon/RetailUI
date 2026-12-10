@@ -1,5 +1,5 @@
 local addon = select(2,...);
-addon._dir = [[Interface\AddOns\DragonflightUI\assets\]];
+addon._dir = [[Interface\AddOns\RetailUI\assets\]];
 addon.config = {
 	map = {
 	-- @desc: main map settings

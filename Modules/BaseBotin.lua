@@ -1,5 +1,5 @@
 -- Base de jefes y botín de WotLK (generada desde AtlasLoot y DBM; no editar a mano)
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 DF.BaseBotin = {
     -- Nombres de los jefes
     jefes = {

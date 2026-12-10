@@ -4,7 +4,7 @@
 --    confirman con «Aprender».
 --  * Los códigos son los de la calculadora de Wowhead (WotLK): se pueden pegar
 --    allí o traer de allí. Al importar, los puntos se colocan solos en vista previa.
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Talentos = {}
 DF.Talentos = Talentos

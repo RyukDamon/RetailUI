@@ -74,11 +74,11 @@
         end
       </OnLeave>
     </Scripts>
-    <NormalTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\Buttons\UI-CheckBox-Up"/>
-    <PushedTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\Buttons\UI-CheckBox-Down"/>
-    <HighlightTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\Buttons\UI-CheckBox-Highlight" alphaMode="ADD"/>
-    <CheckedTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\Buttons\UI-CheckBox-Check"/>
-    <DisabledCheckedTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\Buttons\UI-CheckBox-Check-Disabled"/>
+    <NormalTexture file="Interface\AddOns\RetailUI\Bandas\Media\Buttons\UI-CheckBox-Up"/>
+    <PushedTexture file="Interface\AddOns\RetailUI\Bandas\Media\Buttons\UI-CheckBox-Down"/>
+    <HighlightTexture file="Interface\AddOns\RetailUI\Bandas\Media\Buttons\UI-CheckBox-Highlight" alphaMode="ADD"/>
+    <CheckedTexture file="Interface\AddOns\RetailUI\Bandas\Media\Buttons\UI-CheckBox-Check"/>
+    <DisabledCheckedTexture file="Interface\AddOns\RetailUI\Bandas\Media\Buttons\UI-CheckBox-Check-Disabled"/>
   </CheckButton>
   <Slider name="CompactUnitFrameProfilesSliderTemplate" inherits="HorizontalSliderTemplate" virtual="true">
     <Size x="144" y="17"/>
@@ -263,7 +263,7 @@
             </Anchors>
             <Layers>
               <Layer level="BACKGROUND">
-                <Texture name="$parentLeft" file="Interface\AddOns\DragonflightUI\Bandas\Media\ChatFrame\UI-ChatInputBorder-Left2">
+                <Texture name="$parentLeft" file="Interface\AddOns\RetailUI\Bandas\Media\ChatFrame\UI-ChatInputBorder-Left2">
                   <Size>
                     <AbsDimension x="32" y="32"/>
                   </Size>
@@ -271,7 +271,7 @@
                     <Anchor point="LEFT" x="-10" y="0"/>
                   </Anchors>
                 </Texture>
-                <Texture name="$parentRight" file="Interface\AddOns\DragonflightUI\Bandas\Media\ChatFrame\UI-ChatInputBorder-Right2">
+                <Texture name="$parentRight" file="Interface\AddOns\RetailUI\Bandas\Media\ChatFrame\UI-ChatInputBorder-Right2">
                   <Size>
                     <AbsDimension x="32" y="32"/>
                   </Size>
@@ -279,7 +279,7 @@
                     <Anchor point="RIGHT" x="10" y="0"/>
                   </Anchors>
                 </Texture>
-                <Texture name="$parentMid" file="Interface\AddOns\DragonflightUI\Bandas\Media\ChatFrame\UI-ChatInputBorder-Mid2" horizTile="true">
+                <Texture name="$parentMid" file="Interface\AddOns\RetailUI\Bandas\Media\ChatFrame\UI-ChatInputBorder-Mid2" horizTile="true">
                   <Size>
                     <AbsDimension x="0" y="32"/>
                   </Size>

@@ -2,7 +2,7 @@
 --  * accesos a lo que se abre con comandos (botín, medidor, modo edición, escala, opciones);
 --  * las bandas y mazmorras guardadas (con su ID) de todos los personajes de la cuenta,
 --    como el addon SavedInstances.
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Centro = {}
 DF.Centro = Centro

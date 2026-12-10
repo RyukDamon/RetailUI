@@ -1,4 +1,4 @@
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local mName = 'Unitframe'
 local Module = DF:NewModule(mName, 'AceConsole-3.0')
 
@@ -433,7 +433,7 @@ local optionsFocus = {
 
 local options = {
     type = 'group',
-    name = 'DragonflightUI - ' .. mName,
+    name = 'RetailUI - ' .. mName,
     get = getOption,
     set = setOption,
     args = {
@@ -634,7 +634,7 @@ function Module.MovePlayerTargetPreset(name)
     end
 end
 
-local frame = CreateFrame('FRAME', 'DragonflightUIUnitframeFrame', UIParent)
+local frame = CreateFrame('FRAME', 'RetailUIUnitframeFrame', UIParent)
 
 function Module.GetCoords(key)
     local uiunitframe = {
@@ -1328,13 +1328,13 @@ function Module.GetCoords(key)
 end
 
 function Module.CreatePlayerFrameTextures()
-    local base = 'Interface\\Addons\\DragonflightUI\\Textures\\uiunitframe'
+    local base = 'Interface\\Addons\\RetailUI\\Textures\\uiunitframe'
 
     if not frame.PlayerFrameBackground then
-        local background = PlayerFrame:CreateTexture('DragonflightUIPlayerFrameBackground')
+        local background = PlayerFrame:CreateTexture('RetailUIPlayerFrameBackground')
         background:SetDrawLayer('BACKGROUND', 2)
         background:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-Player-PortraitOn-BACKGROUND'
+            'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-Player-PortraitOn-BACKGROUND'
         )
         background:SetPoint('LEFT', PlayerFrameHealthBar, 'LEFT', -67, -28.5)
 
@@ -1346,16 +1346,16 @@ function Module.CreatePlayerFrameTextures()
     end
 
     if not frame.PlayerFrameBorder then
-        local border = PlayerFrameHealthBar:CreateTexture('DragonflightUIPlayerFrameBorder')
+        local border = PlayerFrameHealthBar:CreateTexture('RetailUIPlayerFrameBorder')
         border:SetDrawLayer('ARTWORK', 2)
-        border:SetTexture('Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-Player-PortraitOn-BORDER')
+        border:SetTexture('Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-Player-PortraitOn-BORDER')
         border:SetPoint('LEFT', PlayerFrameHealthBar, 'LEFT', -67, -28.5)
         border:SetDrawLayer('OVERLAY', 5)
         frame.PlayerFrameBorder = border
     end
 
     if not frame.PlayerFrameDeco then
-        local textureSmall = PlayerFrame:CreateTexture('DragonflightUIPlayerFrameDeco')
+        local textureSmall = PlayerFrame:CreateTexture('RetailUIPlayerFrameDeco')
         textureSmall:SetDrawLayer('OVERLAY', 5)
         textureSmall:SetTexture(base)
         textureSmall:SetTexCoord(Module.GetCoords('UI-HUD-UnitFrame-Player-PortraitOn-CornerEmbellishment'))
@@ -1368,7 +1368,7 @@ function Module.CreatePlayerFrameTextures()
 end
 
 function Module.ChangeStatusIcons()
-    local base = 'Interface\\Addons\\DragonflightUI\\Textures\\uiunitframe'
+    local base = 'Interface\\Addons\\RetailUI\\Textures\\uiunitframe'
 
     PlayerAttackIcon:SetTexture(base)
     PlayerAttackIcon:SetTexCoord(Module.GetCoords('UI-HUD-UnitFrame-Player-CombatIcon'))
@@ -1442,14 +1442,14 @@ function Module.HookVertexColor()
         function(self)
             if Module.db.profile.player.classcolor then
                 PlayerFrameHealthBar:GetStatusBarTexture():SetTexture(
-                    'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health-Status'
+                    'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health-Status'
                 )
 
                 local localizedClass, englishClass, classIndex = UnitClass('player')
                 PlayerFrameHealthBar:SetStatusBarColor(DF:GetClassColor(englishClass, 1))
             else
                 PlayerFrameHealthBar:GetStatusBarTexture():SetTexture(
-                    'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health'
+                    'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health'
                 )
                 PlayerFrameHealthBar:SetStatusBarColor(1, 1, 1, 1)
             end
@@ -1461,13 +1461,13 @@ function Module.HookVertexColor()
         function(self)
             if Module.db.profile.target.classcolor and UnitIsPlayer('target') then
                 TargetFrameHealthBar:GetStatusBarTexture():SetTexture(
-                    'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Status'
+                    'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Status'
                 )
                 local localizedClass, englishClass, classIndex = UnitClass('target')
                 TargetFrameHealthBar:SetStatusBarColor(DF:GetClassColor(englishClass, 1))
             else
                 TargetFrameHealthBar:GetStatusBarTexture():SetTexture(
-                    'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
+                    'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
                 )
                 TargetFrameHealthBar:SetStatusBarColor(1, 1, 1, 1)
             end
@@ -1480,13 +1480,13 @@ function Module.HookVertexColor()
             function(self)
                 if Module.db.profile.focus.classcolor and UnitIsPlayer('focus') then
                     FocusFrameHealthBar:GetStatusBarTexture():SetTexture(
-                        'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Status'
+                        'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Status'
                     )
                     local localizedClass, englishClass, classIndex = UnitClass('focus')
                     FocusFrameHealthBar:SetStatusBarColor(DF:GetClassColor(englishClass, 1))
                 else
                     FocusFrameHealthBar:GetStatusBarTexture():SetTexture(
-                        'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
+                        'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
                     )
                     FocusFrameHealthBar:SetStatusBarColor(1, 1, 1, 1)
                 end
@@ -1496,7 +1496,7 @@ function Module.HookVertexColor()
 end
 
 function Module.ChangePlayerframe()
-    local base = 'Interface\\Addons\\DragonflightUI\\Textures\\uiunitframe'
+    local base = 'Interface\\Addons\\RetailUI\\Textures\\uiunitframe'
 
     PlayerFrameTexture:Hide()
     PlayerFrameBackground:Hide()
@@ -1521,14 +1521,14 @@ function Module.ChangePlayerframe()
 
     if Module.db.profile.player.classcolor then
         PlayerFrameHealthBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health-Status'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health-Status'
         )
 
         local localizedClass, englishClass, classIndex = UnitClass('player')
         PlayerFrameHealthBar:SetStatusBarColor(DF:GetClassColor(englishClass, 1))
     else
         PlayerFrameHealthBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health'
         )
         PlayerFrameHealthBar:SetStatusBarColor(1, 1, 1, 1)
     end
@@ -1552,23 +1552,23 @@ function Module.ChangePlayerframe()
 
     if powerTypeString == 'MANA' then
         PlayerFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana'
         )
     elseif powerTypeString == 'RAGE' then
         PlayerFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Rage'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Rage'
         )
     elseif powerTypeString == 'FOCUS' then
         PlayerFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Focus'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Focus'
         )
     elseif powerTypeString == 'ENERGY' then
         PlayerFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Energy'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-Energy'
         )
     elseif powerTypeString == 'RUNIC_POWER' then
         PlayerFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-RunicPower'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOn-Bar-RunicPower'
         )
     end
 
@@ -1657,25 +1657,25 @@ function Module.MovePlayerFrame(anchor, anchorOther, dx, dy)
 end
 
 function Module.ChangeTargetFrame()
-    local base = 'Interface\\Addons\\DragonflightUI\\Textures\\uiunitframe'
+    local base = 'Interface\\Addons\\RetailUI\\Textures\\uiunitframe'
 
     TargetFrameTextureFrameTexture:Hide()
     TargetFrameBackground:Hide()
 
     if not frame.TargetFrameBackground then
-        local background = TargetFrame:CreateTexture('DragonflightUITargetFrameBackground')
+        local background = TargetFrame:CreateTexture('RetailUITargetFrameBackground')
         background:SetDrawLayer('BACKGROUND', 2)
         background:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-Target-PortraitOn-BACKGROUND'
+            'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-Target-PortraitOn-BACKGROUND'
         )
         background:SetPoint('LEFT', TargetFrame, 'LEFT', 0, -32.5 + 10)
         frame.TargetFrameBackground = background
     end
 
     if not frame.TargetFrameBorder then
-        local border = TargetFrame:CreateTexture('DragonflightUITargetFrameBorder')
+        local border = TargetFrame:CreateTexture('RetailUITargetFrameBorder')
         border:SetDrawLayer('ARTWORK', 2)
-        border:SetTexture('Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-Target-PortraitOn-BORDER')
+        border:SetTexture('Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-Target-PortraitOn-BORDER')
         border:SetPoint('LEFT', TargetFrame, 'LEFT', 0, -32.5 + 10)
         border:SetDrawLayer('OVERLAY', 5)
         frame.TargetFrameBorder = border
@@ -1701,7 +1701,7 @@ function Module.ChangeTargetFrame()
     TargetFrameHealthBar:SetSize(125, 20)
     TargetFrameHealthBar:SetPoint('RIGHT', TargetFramePortrait, 'LEFT', -1, 0)
     --[[     TargetFrameHealthBar:GetStatusBarTexture():SetTexture(
-        'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
+        'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
     )
     TargetFrameHealthBar:SetStatusBarColor(1, 1, 1, 1) ]]
     -- Mana 119,12
@@ -1734,10 +1734,10 @@ function Module.ChangeTargetFrame()
         TargetFrameFlash:SetTexture('')
 
         if not frame.TargetFrameFlash then
-            local flash = TargetFrame:CreateTexture('DragonflightUITargetFrameFlash')
+            local flash = TargetFrame:CreateTexture('RetailUITargetFrameFlash')
             flash:SetDrawLayer('BACKGROUND', 2)
             flash:SetTexture(
-                'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-InCombat'
+                'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-InCombat'
             )
             flash:SetPoint('CENTER', TargetFrame, 'CENTER', 20 + CorrectionX, -20 + CorrectionY)
             flash:SetSize(256, 128)
@@ -1778,8 +1778,8 @@ function Module.ChangeTargetFrame()
     end
 
     if not frame.PortraitExtra then
-        local extra = TargetFrame:CreateTexture('DragonflightUITargetFramePortraitExtra')
-        extra:SetTexture('Interface\\Addons\\DragonflightUI\\Textures\\uiunitframeboss2x')
+        local extra = TargetFrame:CreateTexture('RetailUITargetFramePortraitExtra')
+        extra:SetTexture('Interface\\Addons\\RetailUI\\Textures\\uiunitframeboss2x')
         extra:SetTexCoord(0.001953125, 0.314453125, 0.322265625, 0.630859375)
         extra:SetSize(80, 79)
         extra:SetDrawLayer('OVERLAY', 3)
@@ -1823,13 +1823,13 @@ end
 function Module.ReApplyTargetFrame()
     if Module.db.profile.target.classcolor and UnitIsPlayer('target') then
         TargetFrameHealthBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Status'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Status'
         )
         local localizedClass, englishClass, classIndex = UnitClass('target')
         TargetFrameHealthBar:SetStatusBarColor(DF:GetClassColor(englishClass, 1))
     else
         TargetFrameHealthBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
         )
         TargetFrameHealthBar:SetStatusBarColor(1, 1, 1, 1)
     end
@@ -1838,23 +1838,23 @@ function Module.ReApplyTargetFrame()
 
     if powerTypeString == 'MANA' then
         TargetFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana'
         )
     elseif powerTypeString == 'FOCUS' then
         TargetFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Focus'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Focus'
         )
     elseif powerTypeString == 'RAGE' then
         TargetFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Rage'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Rage'
         )
     elseif powerTypeString == 'ENERGY' then
         TargetFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Energy'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Energy'
         )
     elseif powerTypeString == 'RUNIC_POWER' then
         TargetFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-RunicPower'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-RunicPower'
         )
     end
 
@@ -1887,20 +1887,20 @@ function Module.ChangeToT()
         -- En el marco base y no en el de texturas: así queda debajo del retrato
         -- (antes lo tapaba y el retrato se veía oscuro)
         if TargetFrameToTBackground then TargetFrameToTBackground:Hide() end
-        local background = TargetFrameToT:CreateTexture('DragonflightUITargetFrameToTBackground')
+        local background = TargetFrameToT:CreateTexture('RetailUITargetFrameToTBackground')
         background:SetDrawLayer('BACKGROUND', 1)
         background:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BACKGROUND'
+            'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BACKGROUND'
         )
         background:SetPoint('LEFT', TargetFrameToTPortrait, 'CENTER', -25 + 1, -10)
         frame.TargetFrameToTBackground = background
     end
 
     if not frame.TargetFrameToTBorder then
-        local border = TargetFrameToTHealthBar:CreateTexture('DragonflightUITargetFrameToTBorder')
+        local border = TargetFrameToTHealthBar:CreateTexture('RetailUITargetFrameToTBorder')
         border:SetDrawLayer('OVERLAY', 2)
         border:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BORDER'
+            'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BORDER'
         )
         border:SetPoint('LEFT', TargetFrameToTPortrait, 'CENTER', -25 + 1, -10)
         frame.TargetFrameToTBorder = border
@@ -1918,12 +1918,12 @@ function Module.ChangeToT()
     TargetFrameToTManaBar:Hide()
 
     if not frame.ToTManaBar then
-        local f = CreateFrame('StatusBar', 'DragonflightUIToTManaBar', TargetFrameToT)
+        local f = CreateFrame('StatusBar', 'RetailUIToTManaBar', TargetFrameToT)
         f:SetSize(74, 7.5)
         f:SetPoint('LEFT', TargetFrameToTPortrait, 'RIGHT', 1 - 2 - 1.5 + 1, 2 - 10 - 1)
         f:SetFrameLevel(10)
         f:SetStatusBarTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana'
         )
         f:SetStatusBarColor(1, 1, 1, 1)
 
@@ -1942,23 +1942,23 @@ function Module.ChangeToT()
 
             if powerTypeString == 'MANA' then
                 frame.ToTManaBar:GetStatusBarTexture():SetTexture(
-                    'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana'
+                    'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana'
                 )
             elseif powerTypeString == 'FOCUS' then
                 frame.ToTManaBar:GetStatusBarTexture():SetTexture(
-                    'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Focus'
+                    'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Focus'
                 )
             elseif powerTypeString == 'RAGE' then
                 frame.ToTManaBar:GetStatusBarTexture():SetTexture(
-                    'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Rage'
+                    'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Rage'
                 )
             elseif powerTypeString == 'ENERGY' then
                 frame.ToTManaBar:GetStatusBarTexture():SetTexture(
-                    'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Energy'
+                    'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Energy'
                 )
             elseif powerTypeString == 'RUNIC_POWER' then
                 frame.ToTManaBar:GetStatusBarTexture():SetTexture(
-                    'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-RunicPower'
+                    'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-RunicPower'
                 )
             end
 
@@ -2004,7 +2004,7 @@ function Module.ReApplyToT()
         --frame.ToTManaBar:Show()
 
         TargetFrameToTHealthBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Health'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Health'
         )
 
         TargetFrameToTHealthBar:SetStatusBarColor(1, 1, 1, 1)
@@ -2019,25 +2019,25 @@ function Module.ReApplyToT()
 end
 
 function Module.ChangeFocusFrame()
-    local base = 'Interface\\Addons\\DragonflightUI\\Textures\\uiunitframe'
+    local base = 'Interface\\Addons\\RetailUI\\Textures\\uiunitframe'
 
     FocusFrameTextureFrameTexture:Hide()
     FocusFrameBackground:Hide()
 
     if not frame.FocusFrameBackground then
-        local background = FocusFrame:CreateTexture('DragonflightUITargetFrameBackground')
+        local background = FocusFrame:CreateTexture('RetailUITargetFrameBackground')
         background:SetDrawLayer('BACKGROUND', 2)
         background:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-Target-PortraitOn-BACKGROUND'
+            'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-Target-PortraitOn-BACKGROUND'
         )
         background:SetPoint('LEFT', FocusFrame, 'LEFT', 0, -32.5 + 10)
         frame.FocusFrameBackground = background
     end
 
     if not frame.FocusFrameBorder then
-        local border = FocusFrame:CreateTexture('DragonflightUITargetFrameBorder')
+        local border = FocusFrame:CreateTexture('RetailUITargetFrameBorder')
         border:SetDrawLayer('ARTWORK', 2)
-        border:SetTexture('Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-Target-PortraitOn-BORDER')
+        border:SetTexture('Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-Target-PortraitOn-BORDER')
         border:SetPoint('LEFT', FocusFrame, 'LEFT', 0, -32.5 + 10)
         border:SetDrawLayer('OVERLAY', 5)
         frame.FocusFrameBorder = border
@@ -2082,7 +2082,7 @@ function Module.ChangeFocusFrame()
     FocusFrameHealthBar:SetSize(125, 20)
     FocusFrameHealthBar:SetPoint('RIGHT', FocusFramePortrait, 'LEFT', -1, 0)
     --[[    FocusFrameHealthBar:GetStatusBarTexture():SetTexture(
-        'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOff-Bar-Health'
+        'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Player-PortraitOff-Bar-Health'
     )
     FocusFrameHealthBar:SetStatusBarColor(1, 1, 1, 1) ]]
     -- Mana 119,12
@@ -2090,7 +2090,7 @@ function Module.ChangeFocusFrame()
     FocusFrameManaBar:SetPoint('RIGHT', FocusFramePortrait, 'LEFT', -1 + 8 - 0.5, -18 + 1 + 0.5)
     FocusFrameManaBar:SetSize(132, 9)
     FocusFrameManaBar:GetStatusBarTexture():SetTexture(
-        'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana'
+        'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana'
     )
     FocusFrameManaBar:SetStatusBarColor(1, 1, 1, 1)
 
@@ -2175,10 +2175,10 @@ function Module.ChangeFocusFrame()
     FocusFrameFlash:SetTexture('')
 
     if not frame.FocusFrameFlash then
-        local flash = FocusFrame:CreateTexture('DragonflightUIFocusFrameFlash')
+        local flash = FocusFrame:CreateTexture('RetailUIFocusFrameFlash')
         flash:SetDrawLayer('BACKGROUND', 2)
         flash:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-InCombat'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-InCombat'
         )
         flash:SetPoint('CENTER', FocusFrame, 'CENTER', 20 + CorrectionX, -20 + CorrectionY)
         flash:SetSize(256, 128)
@@ -2218,8 +2218,8 @@ function Module.ChangeFocusFrame()
     )
 
     if not frame.FocusExtra then
-        local extra = FocusFrame:CreateTexture('DragonflightUIFocusFramePortraitExtra')
-        extra:SetTexture('Interface\\Addons\\DragonflightUI\\Textures\\uiunitframeboss2x')
+        local extra = FocusFrame:CreateTexture('RetailUIFocusFramePortraitExtra')
+        extra:SetTexture('Interface\\Addons\\RetailUI\\Textures\\uiunitframeboss2x')
         extra:SetTexCoord(0.001953125, 0.314453125, 0.322265625, 0.630859375)
         extra:SetSize(80, 79)
         extra:SetDrawLayer('ARTWORK', 3)
@@ -2272,13 +2272,13 @@ end
 function Module.ReApplyFocusFrame()
     if Module.db.profile.focus.classcolor and UnitIsPlayer('focus') then
         FocusFrameHealthBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Status'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Status'
         )
         local localizedClass, englishClass, classIndex = UnitClass('focus')
         FocusFrameHealthBar:SetStatusBarColor(DF:GetClassColor(englishClass, 1))
     else
         FocusFrameHealthBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health'
         )
         FocusFrameHealthBar:SetStatusBarColor(1, 1, 1, 1)
     end
@@ -2287,23 +2287,23 @@ function Module.ReApplyFocusFrame()
 
     if powerTypeString == 'MANA' then
         FocusFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana'
         )
     elseif powerTypeString == 'FOCUS' then
         FocusFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Focus'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Focus'
         )
     elseif powerTypeString == 'RAGE' then
         FocusFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Rage'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Rage'
         )
     elseif powerTypeString == 'ENERGY' then
         FocusFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Energy'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-Energy'
         )
     elseif powerTypeString == 'RUNIC_POWER' then
         FocusFrameManaBar:GetStatusBarTexture():SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-RunicPower'
+            'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-Target-PortraitOn-Bar-RunicPower'
         )
     end
 
@@ -2326,20 +2326,20 @@ function Module.ChangeFocusToT()
         -- En el marco base y no en el de texturas: así queda debajo del retrato
         -- (antes lo tapaba y el retrato se veía oscuro)
         if FocusFrameToTBackground then FocusFrameToTBackground:Hide() end
-        local background = FocusFrameToT:CreateTexture('DragonflightUIFocusFrameToTBackground')
+        local background = FocusFrameToT:CreateTexture('RetailUIFocusFrameToTBackground')
         background:SetDrawLayer('BACKGROUND', 1)
         background:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BACKGROUND'
+            'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BACKGROUND'
         )
         background:SetPoint('LEFT', FocusFrameToTPortrait, 'CENTER', -25 + 1, -10 + 1)
         frame.FocusFrameToTBackground = background
     end
 
     if not frame.FocusFrameToTBorder then
-        local border = FocusFrameToTHealthBar:CreateTexture('DragonflightUIFocusFrameToTBorder')
+        local border = FocusFrameToTHealthBar:CreateTexture('RetailUIFocusFrameToTBorder')
         border:SetDrawLayer('ARTWORK', 2)
         border:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BORDER'
+            'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BORDER'
         )
         border:SetPoint('LEFT', FocusFrameToTPortrait, 'CENTER', -25 + 1, -10 + 1)
         frame.FocusFrameToTBorder = border
@@ -2390,27 +2390,27 @@ function Module.HookFunctions()
 end
 
 function Module.ChangePetFrame()
-    local base = 'Interface\\Addons\\DragonflightUI\\Textures\\uiunitframe'
+    local base = 'Interface\\Addons\\RetailUI\\Textures\\uiunitframe'
 
     PetFrame:SetPoint('TOPLEFT', PlayerFrame, 'TOPLEFT', 100, -70)
     PetFrameTexture:SetTexture('')
     PetFrameTexture:Hide()
 
     if not frame.PetFrameBackground then
-        local background = PetFrame:CreateTexture('DragonflightUIPetFrameBackground')
+        local background = PetFrame:CreateTexture('RetailUIPetFrameBackground')
         background:SetDrawLayer('BACKGROUND', 1)
         background:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BACKGROUND'
+            'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BACKGROUND'
         )
         background:SetPoint('LEFT', PetPortrait, 'CENTER', -25 + 1, -10)
         frame.PetFrameBackground = background
     end
 
     if not frame.PetFrameBorder then
-        local border = PetFrameHealthBar:CreateTexture('DragonflightUIPetFrameBorder')
+        local border = PetFrameHealthBar:CreateTexture('RetailUIPetFrameBorder')
         border:SetDrawLayer('OVERLAY', 2)
         border:SetTexture(
-            'Interface\\Addons\\DragonflightUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BORDER'
+            'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-BORDER'
         )
         border:SetPoint('LEFT', PetPortrait, 'CENTER', -25 + 1, -10)
         frame.PetFrameBorder = border
@@ -2420,7 +2420,7 @@ function Module.ChangePetFrame()
     PetFrameHealthBar:SetPoint('LEFT', PetPortrait, 'RIGHT', 1 + 1 - 2 + 0.5, 0)
     PetFrameHealthBar:SetSize(70.5, 10)
     PetFrameHealthBar:GetStatusBarTexture():SetTexture(
-        'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Health'
+        'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Health'
     )
     PetFrameHealthBar:SetStatusBarColor(1, 1, 1, 1)
     PetFrameHealthBar.SetStatusBarColor = noop
@@ -2431,7 +2431,7 @@ function Module.ChangePetFrame()
     PetFrameManaBar:SetPoint('LEFT', PetPortrait, 'RIGHT', 1 - 2 - 1.5 + 1 - 2 + 0.5, 2 - 10 - 1)
     PetFrameManaBar:SetSize(74, 7.5)
     PetFrameManaBar:GetStatusBarTexture():SetTexture(
-        'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana'
+        'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana'
     )
     PetFrameManaBar:GetStatusBarTexture():SetVertexColor(1, 1, 1, 1)
 
@@ -2440,23 +2440,23 @@ function Module.ChangePetFrame()
 
         if powerTypeString == 'MANA' then
             PetFrameManaBar:GetStatusBarTexture():SetTexture(
-                'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana'
+                'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana'
             )
         elseif powerTypeString == 'FOCUS' then
             PetFrameManaBar:GetStatusBarTexture():SetTexture(
-                'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Focus'
+                'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Focus'
             )
         elseif powerTypeString == 'RAGE' then
             PetFrameManaBar:GetStatusBarTexture():SetTexture(
-                'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Rage'
+                'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Rage'
             )
         elseif powerTypeString == 'ENERGY' then
             PetFrameManaBar:GetStatusBarTexture():SetTexture(
-                'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Energy'
+                'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Energy'
             )
         elseif powerTypeString == 'RUNIC_POWER' then
             PetFrameManaBar:GetStatusBarTexture():SetTexture(
-                'Interface\\Addons\\DragonflightUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-RunicPower'
+                'Interface\\Addons\\RetailUI\\Textures\\Unitframe\\UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-RunicPower'
             )
         end
 
@@ -2500,14 +2500,14 @@ end
 function Module.CreateRestFlipbook()
     if not frame.RestIcon then
         if DF.Wrath then
-            local rest = CreateFrame('Frame', 'DragonflightUIRestFlipbook')
+            local rest = CreateFrame('Frame', 'RetailUIRestFlipbook')
             rest:SetSize(20, 20)
             rest:SetPoint('CENTER', PlayerPortrait, 'TOPRIGHT', 0, 0)
 
-            local restTexture = rest:CreateTexture('DragonflightUIRestFlipbookTexture')
+            local restTexture = rest:CreateTexture('RetailUIRestFlipbookTexture')
             restTexture:SetAllPoints()
             restTexture:SetTexture(1, 1, 1, 1)
-            restTexture:SetTexture('Interface\\Addons\\DragonflightUI\\Textures\\uiunitframerestingflipbook')
+            restTexture:SetTexture('Interface\\Addons\\RetailUI\\Textures\\uiunitframerestingflipbook')
 
             local animationGroup = restTexture:CreateAnimationGroup()
             local animation = animationGroup:CreateAnimation('Flipbook', 'RestFlipbookAnimation')
@@ -2525,14 +2525,14 @@ function Module.CreateRestFlipbook()
 
             PlayerFrame_UpdateStatus()
         else
-            local rest = CreateFrame('Frame', 'DragonflightUIRestFlipbook')
+            local rest = CreateFrame('Frame', 'RetailUIRestFlipbook')
             rest:SetSize(20, 20)
             rest:SetPoint('CENTER', PlayerPortrait, 'TOPRIGHT', 0, 0)
 
-            local restTexture = rest:CreateTexture('DragonflightUIRestFlipbookTexture')
+            local restTexture = rest:CreateTexture('RetailUIRestFlipbookTexture')
             restTexture:SetAllPoints()
             restTexture:SetTexture(1, 1, 1, 1)
-            restTexture:SetTexture('Interface\\Addons\\DragonflightUI\\Textures\\uiunitframerestingflipbook')
+            restTexture:SetTexture('Interface\\Addons\\RetailUI\\Textures\\uiunitframerestingflipbook')
             restTexture:SetTexCoord(128 / 1024, 192 / 1024, 0, 64 / 128)
 
             local animationGroup = restTexture:CreateAnimationGroup()

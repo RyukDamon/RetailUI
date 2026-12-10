@@ -1,12 +1,12 @@
 -- Textos de vida y poder de los marcos de unidad (por Ryuk)
--- Hace lo mismo que el addon AbbreviatedStatus, pero dentro de DragonflightUI:
+-- Hace lo mismo que el addon AbbreviatedStatus, pero dentro de RetailUI:
 -- en cada marco (jugador, objetivo, foco, mascota, grupo) se elige qué mostrar
 -- en la barra de vida y en la de poder (maná, energía, ira o poder rúnico):
 -- el valor, el valor y el máximo, el porcentaje o el valor y el porcentaje,
 -- con los números abreviados (24,5 K en vez de 24512).
 -- Se elige desde el modo edición, al seleccionar el marco.
 
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Textos = {}
 DF.Textos = Textos

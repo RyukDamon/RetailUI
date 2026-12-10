@@ -3,7 +3,7 @@
 --    de su calidad, título con el nombre del enemigo. Se mueve arrastrándola.
 --  * Barras de tirada: icono, nombre, barra de tiempo del color de la calidad y
 --    botones de necesidad, codicia, desencantar y pasar con cuántos eligieron cada uno.
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Despojo = {}
 DF.Despojo = Despojo

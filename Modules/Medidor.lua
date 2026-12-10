@@ -3,7 +3,7 @@
 --  * Guarda cada combate (o solo los de jefes) y un total de toda la sesión.
 --  * Clic en un jugador: qué hechizos le dieron esos números.
 --  * Se puede compartir en banda, grupo, decir o hermandad, y cambiar de tamaño.
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Medidor = {}
 DF.Medidor = Medidor

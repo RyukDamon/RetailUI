@@ -1,4 +1,4 @@
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local moduleOptions = {}
 
@@ -561,8 +561,8 @@ local NOMBRES = { Castbar = 'Barra de lanzamiento', Unitframe = 'Marcos de unida
 
 local function Traducir(texto)
     if type(texto) ~= 'string' then return texto end
-    local modulo = texto:match('^DragonflightUI %- (.+)$')
-    if modulo then return 'DragonflightUI - ' .. (NOMBRES[modulo] or modulo) end
+    local modulo = texto:match('^RetailUI %- (.+)$')
+    if modulo then return 'RetailUI - ' .. (NOMBRES[modulo] or modulo) end
     if TRADUCIR[texto] then return TRADUCIR[texto] end
     -- Descripciones con el valor predeterminado agregado al final
     for ingles, espanol in pairs(TRADUCIR) do
@@ -604,14 +604,14 @@ end
 
 function DF:SetupOptions()
     self.optFrames = {}
-    LibStub('AceConfigRegistry-3.0'):RegisterOptionsTable('DragonflightUI', options)
-    self.optFrames['DragonflightUI'] =
-        LibStub('AceConfigDialog-3.0'):AddToBlizOptions('DragonflightUI', 'Retail UI by Ryuk')
+    LibStub('AceConfigRegistry-3.0'):RegisterOptionsTable('RetailUI', options)
+    self.optFrames['RetailUI'] =
+        LibStub('AceConfigDialog-3.0'):AddToBlizOptions('RetailUI', 'Retail UI by Ryuk')
 
     local profiles = LibStub('AceDBOptions-3.0'):GetOptionsTable(self.db)
     profiles.order = 666
-    LibStub('AceConfig-3.0'):RegisterOptionsTable('DragonflightUI_Profiles', profiles)
-    LibStub('AceConfigDialog-3.0'):AddToBlizOptions('DragonflightUI_Profiles', 'Perfiles', 'Retail UI by Ryuk')
+    LibStub('AceConfig-3.0'):RegisterOptionsTable('RetailUI_Profiles', profiles)
+    LibStub('AceConfigDialog-3.0'):AddToBlizOptions('RetailUI_Profiles', 'Perfiles', 'Retail UI by Ryuk')
 end
 
 function DF:RegisterModuleOptions(name, options)
@@ -641,16 +641,16 @@ function DF:RegisterModuleOptions(name, options)
         }
     end
     local registro = LibStub('AceConfigRegistry-3.0')
-    if registro.NotifyChange then registro:NotifyChange('DragonflightUI') end
+    if registro.NotifyChange then registro:NotifyChange('RetailUI') end
 end
 
 function DF:RegisterSlashCommands()
     self:RegisterChatCommand('df', 'SlashCommand')
-    self:RegisterChatCommand('dragonflight', 'SlashCommand')
+    self:RegisterChatCommand('retailui', 'SlashCommand')
 end
 
 function DF:SlashCommand(msg)
     --self:Print('Slash: ' .. msg)
-    InterfaceOptionsFrame_OpenToCategory(self.optFrames['DragonflightUI'])
-    InterfaceOptionsFrame_OpenToCategory(self.optFrames['DragonflightUI'])
+    InterfaceOptionsFrame_OpenToCategory(self.optFrames['RetailUI'])
+    InterfaceOptionsFrame_OpenToCategory(self.optFrames['RetailUI'])
 end

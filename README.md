@@ -13,13 +13,15 @@ Interfaz al estilo del WoW actual (Retail) para el cliente **3.3.5a (Wrath of th
 
 1. Descarga el archivo `.zip` desde la sección **Releases** del repositorio (o el botón verde **Code → Download ZIP**).
 2. Descomprímelo.
-3. **La carpeta debe llamarse exactamente `DragonflightUI`.**
-   Si descargaste con *Download ZIP*, la carpeta se llamará algo como `RetailUI-main`: cámbiale el nombre a `DragonflightUI`.
+3. **La carpeta debe llamarse exactamente `RetailUI`.**
+   Si descargaste con *Download ZIP*, la carpeta se llamará algo como `RetailUI-main`: cámbiale el nombre a `RetailUI`.
 4. Cópiala en `World of Warcraft\Interface\AddOns\`.
-   Debe quedar así: `Interface\AddOns\DragonflightUI\DragonflightUI.toc`
+   Debe quedar así: `Interface\AddOns\RetailUI\RetailUI.toc`
 5. Entra al juego y, en la pantalla de personajes, revisa en **AddOns** que esté activado **Retail UI by Ryuk**.
 
-Para actualizar: borra la carpeta `DragonflightUI` vieja y pon la nueva. Tus ajustes se guardan aparte (en la carpeta `WTF`), no se pierden.
+Para actualizar: borra la carpeta `RetailUI` vieja y pon la nueva. Tus ajustes se guardan aparte (en la carpeta `WTF`), no se pierden.
+
+Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórrala: si quedan las dos, chocan entre sí.
 
 ---
 
@@ -65,7 +67,7 @@ Para actualizar: borra la carpeta `DragonflightUI` vieja y pon la nueva. Tus aju
 4. Si es algo visual (algo que se ve mal o encimado), con la captura basta.
 
 Si algo se rompe del todo, puedes desactivar una parte desde `/df` o, como último recurso, borrar los ajustes:
-`WTF\Account\<TU CUENTA>\SavedVariables\DragonflightUI.lua` (con el juego cerrado).
+`WTF\Account\<TU CUENTA>\SavedVariables\RetailUI.lua` (con el juego cerrado).
 
 ---
 

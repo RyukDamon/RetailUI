@@ -950,7 +950,7 @@ function CompactUnitFrame_UpdateCenterStatusIcon(frame)
 			frame.centerStatusIcon.tooltip = PARTY_IN_PUBLIC_GROUP_MESSAGE;
 			frame.centerStatusIcon:Show();
 		elseif ( frame.optionTable.displayIncomingResurrect and UnitHasIncomingResurrection(frame.unit) ) then
-			frame.centerStatusIcon.texture:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-Icon-Rez");
+			frame.centerStatusIcon.texture:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-Icon-Rez");
 			frame.centerStatusIcon.texture:SetTexCoord(0, 1, 0, 1);
 			frame.centerStatusIcon.border:Hide();
 			frame.centerStatusIcon.tooltip = nil;
@@ -1334,7 +1334,7 @@ end
 
 function CompactUnitFrame_UtilSetDispelDebuff(dispellDebuffFrame, debuffType, index)
     dispellDebuffFrame:Show();
-    dispellDebuffFrame.icon:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-Icon-Debuff"..debuffType);
+    dispellDebuffFrame.icon:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-Icon-Debuff"..debuffType);
     dispellDebuffFrame:SetID(index);
 end
 --Dropdown
@@ -1447,13 +1447,13 @@ function DefaultCompactUnitFrameSetup(frame)
 
     frame.overHealAbsorbGlow = frame.overlay.overHealAbsorbGlow;
 
-    frame.background:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Hp-Bg");
+    frame.background:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Hp-Bg");
     frame.background:SetTexCoord(0, 1, 0, 0.53125);
     frame.healthBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1);
 
     frame.healthBar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1 + powerBarUsedHeight);
 
-    frame.healthBar:SetStatusBarTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Hp-Fill", "BORDER");
+    frame.healthBar:SetStatusBarTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Hp-Fill", "BORDER");
     frame.healthBar:SetFrameLevel(frame:GetFrameLevel());
     if ( frame.powerBar ) then
         if ( options.displayPowerBar ) then
@@ -1463,8 +1463,8 @@ function DefaultCompactUnitFrameSetup(frame)
                 frame.powerBar:SetPoint("TOPLEFT", frame.healthBar, "BOTTOMLEFT", 0, 0);
             end
             frame.powerBar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1);
-            frame.powerBar:SetStatusBarTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Resource-Fill", "BORDER");
-            frame.powerBar.background:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Resource-Background");
+            frame.powerBar:SetStatusBarTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Resource-Fill", "BORDER");
+            frame.powerBar.background:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Resource-Background");
             frame.powerBar:Show();
             frame.powerBar:SetParent(frame.healthBar);
         else
@@ -1476,26 +1476,26 @@ function DefaultCompactUnitFrameSetup(frame)
     frame.myHealPrediction:SetTexture(1,1,1);
     frame.myHealPrediction:SetGradient("VERTICAL", 8/255, 93/255, 72/255, 11/255, 136/255, 105/255);
     frame.myHealAbsorb:ClearAllPoints();
-    frame.myHealAbsorb:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Absorb-Fill", true, true);
+    frame.myHealAbsorb:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Absorb-Fill", true, true);
     frame.myHealAbsorbLeftShadow:ClearAllPoints();
     frame.myHealAbsorbRightShadow:ClearAllPoints();
     frame.otherHealPrediction:ClearAllPoints();
     frame.otherHealPrediction:SetTexture(1,1,1);
     frame.otherHealPrediction:SetGradient("VERTICAL", 11/255, 53/255, 43/255, 21/255, 89/255, 72/255);
     frame.totalAbsorb:ClearAllPoints();
-    frame.totalAbsorb:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Shield-Fill");
+    frame.totalAbsorb:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Shield-Fill");
     frame.totalAbsorb.overlay = frame.totalAbsorbOverlay;
-    frame.totalAbsorbOverlay:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Shield-Overlay", true, true);    --Tile both vertically and horizontally
+    frame.totalAbsorbOverlay:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Shield-Overlay", true, true);    --Tile both vertically and horizontally
     frame.totalAbsorbOverlay:SetAllPoints(frame.totalAbsorb);
     frame.totalAbsorbOverlay.tileSize = 32;
     frame.overAbsorbGlow:ClearAllPoints();
-    frame.overAbsorbGlow:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Shield-Overshield");
+    frame.overAbsorbGlow:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Shield-Overshield");
     frame.overAbsorbGlow:SetBlendMode("ADD");
     frame.overAbsorbGlow:SetPoint("BOTTOMLEFT", frame.healthBar, "BOTTOMRIGHT", -7, 0);
     frame.overAbsorbGlow:SetPoint("TOPLEFT", frame.healthBar, "TOPRIGHT", -7, 0);
     frame.overAbsorbGlow:SetWidth(16);
     frame.overHealAbsorbGlow:ClearAllPoints();
-    frame.overHealAbsorbGlow:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Absorb-Overabsorb");
+    frame.overHealAbsorbGlow:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Absorb-Overabsorb");
     frame.overHealAbsorbGlow:SetBlendMode("ADD");
     frame.overHealAbsorbGlow:SetPoint("BOTTOMRIGHT", frame.healthBar, "BOTTOMLEFT", 7, 0);
     frame.overHealAbsorbGlow:SetPoint("TOPRIGHT", frame.healthBar, "TOPLEFT", 7, 0);
@@ -1563,11 +1563,11 @@ function DefaultCompactUnitFrameSetup(frame)
         frame.dispelDebuffFrames[i]:SetParent(frame.healthBar);
     end
 
-    frame.ignoreParentAlpha.selectionHighlight:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-FrameHighlights");
+    frame.ignoreParentAlpha.selectionHighlight:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-FrameHighlights");
     frame.ignoreParentAlpha.selectionHighlight:SetTexCoord(unpack(texCoords["Raid-TargetFrame"]));
     frame.ignoreParentAlpha.selectionHighlight:SetAllPoints(frame);
 
-    frame.aggroHighlight:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-FrameHighlights");
+    frame.aggroHighlight:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-FrameHighlights");
     frame.aggroHighlight:SetTexCoord(unpack(texCoords["Raid-AggroFrame"]));
     frame.aggroHighlight:SetAllPoints(frame);
     
@@ -1580,32 +1580,32 @@ function DefaultCompactUnitFrameSetup(frame)
         frame.horizTopBorder:ClearAllPoints();
         frame.horizTopBorder:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -7);
         frame.horizTopBorder:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -7);
-        frame.horizTopBorder:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
+        frame.horizTopBorder:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
         frame.horizTopBorder:SetHeight(8);
         frame.horizTopBorder:Show();
         frame.horizBottomBorder:ClearAllPoints();
         frame.horizBottomBorder:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, 1);
         frame.horizBottomBorder:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, 1);
-        frame.horizBottomBorder:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
+        frame.horizBottomBorder:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
         frame.horizBottomBorder:SetHeight(8);
         frame.horizBottomBorder:Show();
         frame.vertLeftBorder:ClearAllPoints();
         frame.vertLeftBorder:SetPoint("TOPRIGHT", frame, "TOPLEFT", 7, 0);
         frame.vertLeftBorder:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", 7, 0);
-        frame.vertLeftBorder:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-VSeparator");
+        frame.vertLeftBorder:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-VSeparator");
         frame.vertLeftBorder:SetWidth(8);
         frame.vertLeftBorder:Show();
         frame.vertRightBorder:ClearAllPoints();
         frame.vertRightBorder:SetPoint("TOPLEFT", frame, "TOPRIGHT", -1, 0);
         frame.vertRightBorder:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -1, 0);
-        frame.vertRightBorder:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-VSeparator");
+        frame.vertRightBorder:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-VSeparator");
         frame.vertRightBorder:SetWidth(8);
         frame.vertRightBorder:Show();
         if ( options.displayPowerBar ) then
             frame.horizDivider:ClearAllPoints();
             frame.horizDivider:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, 1 + powerBarUsedHeight);
             frame.horizDivider:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, 1 + powerBarUsedHeight);
-            frame.horizDivider:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
+            frame.horizDivider:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
             frame.horizDivider:SetHeight(8);
             frame.horizDivider:Show();
         else
@@ -1663,37 +1663,37 @@ function DefaultCompactMiniFrameSetup(frame)
 
     frame.overHealAbsorbGlow = frame.overlay.overHealAbsorbGlow;
 
-    frame.background:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Hp-Bg");
+    frame.background:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Hp-Bg");
     frame.background:SetTexCoord(0, 1, 0, 0.53125);
     frame.healthBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1);
     frame.healthBar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1);
-    frame.healthBar:SetStatusBarTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Hp-Fill", "BORDER");
+    frame.healthBar:SetStatusBarTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-Bar-Hp-Fill", "BORDER");
     frame.healthBar:SetFrameLevel(frame:GetFrameLevel());
     
     frame.myHealPrediction:ClearAllPoints();
     frame.myHealPrediction:SetTexture(1,1,1);
     frame.myHealPrediction:SetGradient("VERTICAL", 8/255, 93/255, 72/255, 11/255, 136/255, 105/255);
     frame.myHealAbsorb:ClearAllPoints();
-    frame.myHealAbsorb:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Absorb-Fill", true, true);
+    frame.myHealAbsorb:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Absorb-Fill", true, true);
     frame.myHealAbsorbLeftShadow:ClearAllPoints();
     frame.myHealAbsorbRightShadow:ClearAllPoints();
     frame.otherHealPrediction:ClearAllPoints();
     frame.otherHealPrediction:SetTexture(1,1,1);
     frame.otherHealPrediction:SetGradient("VERTICAL", 3/255, 72/255, 5/255, 2/255, 101/255, 18/255);
     frame.totalAbsorb:ClearAllPoints();
-    frame.totalAbsorb:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Shield-Fill");
+    frame.totalAbsorb:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Shield-Fill");
     frame.totalAbsorb.overlay = frame.totalAbsorbOverlay;
-    frame.totalAbsorbOverlay:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Shield-Overlay", true, true);    --Tile both vertically and horizontally
+    frame.totalAbsorbOverlay:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Shield-Overlay", true, true);    --Tile both vertically and horizontally
     frame.totalAbsorbOverlay:SetAllPoints(frame.totalAbsorb);
     frame.totalAbsorbOverlay.tileSize = 32;
     frame.overAbsorbGlow:ClearAllPoints();
-    frame.overAbsorbGlow:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Shield-Overshield");
+    frame.overAbsorbGlow:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Shield-Overshield");
     frame.overAbsorbGlow:SetBlendMode("ADD");
     frame.overAbsorbGlow:SetPoint("BOTTOMLEFT", frame.healthBar, "BOTTOMRIGHT", -7, 0);
     frame.overAbsorbGlow:SetPoint("TOPLEFT", frame.healthBar, "TOPRIGHT", -7, 0);
     frame.overAbsorbGlow:SetWidth(16);
     frame.overHealAbsorbGlow:ClearAllPoints();
-    frame.overHealAbsorbGlow:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Absorb-Overabsorb");
+    frame.overHealAbsorbGlow:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Absorb-Overabsorb");
     frame.overHealAbsorbGlow:SetBlendMode("ADD");
     frame.overHealAbsorbGlow:SetPoint("BOTTOMRIGHT", frame.healthBar, "BOTTOMLEFT", 7, 0);
     frame.overHealAbsorbGlow:SetPoint("TOPRIGHT", frame.healthBar, "TOPLEFT", 7, 0);
@@ -1704,11 +1704,11 @@ function DefaultCompactMiniFrameSetup(frame)
     frame.name:SetHeight(12);
     frame.name:SetJustifyH("LEFT");
 
-    frame.ignoreParentAlpha.selectionHighlight:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-FrameHighlights");
+    frame.ignoreParentAlpha.selectionHighlight:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-FrameHighlights");
     frame.ignoreParentAlpha.selectionHighlight:SetTexCoord(unpack(texCoords["Raid-TargetFrame"]));
     frame.ignoreParentAlpha.selectionHighlight:SetAllPoints(frame);
 
-    frame.aggroHighlight:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-FrameHighlights");
+    frame.aggroHighlight:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-FrameHighlights");
     frame.aggroHighlight:SetTexCoord(unpack(texCoords["Raid-AggroFrame"]));
     frame.aggroHighlight:SetAllPoints(frame);
 
@@ -1716,28 +1716,28 @@ function DefaultCompactMiniFrameSetup(frame)
         frame.horizTopBorder:ClearAllPoints();
         frame.horizTopBorder:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -7);
         frame.horizTopBorder:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -7);
-        frame.horizTopBorder:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
+        frame.horizTopBorder:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
         frame.horizTopBorder:SetHeight(8);
         frame.horizTopBorder:Show();
 
         frame.horizBottomBorder:ClearAllPoints();
         frame.horizBottomBorder:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, 1);
         frame.horizBottomBorder:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, 1);
-        frame.horizBottomBorder:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
+        frame.horizBottomBorder:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-HSeparator");
         frame.horizBottomBorder:SetHeight(8);
         frame.horizBottomBorder:Show();
 
         frame.vertLeftBorder:ClearAllPoints();
         frame.vertLeftBorder:SetPoint("TOPRIGHT", frame, "TOPLEFT", 7, 0);
         frame.vertLeftBorder:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", 7, 0);
-        frame.vertLeftBorder:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-VSeparator");
+        frame.vertLeftBorder:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-VSeparator");
         frame.vertLeftBorder:SetWidth(8);
         frame.vertLeftBorder:Show();
 
         frame.vertRightBorder:ClearAllPoints();
         frame.vertRightBorder:SetPoint("TOPLEFT", frame, "TOPRIGHT", -1, 0);
         frame.vertRightBorder:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -1, 0);
-        frame.vertRightBorder:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\RaidFrame\\Raid-VSeparator");
+        frame.vertRightBorder:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\RaidFrame\\Raid-VSeparator");
         frame.vertRightBorder:SetWidth(8);
         frame.vertRightBorder:Show();
     else

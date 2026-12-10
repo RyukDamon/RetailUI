@@ -1,7 +1,7 @@
 -- Escala automática de la interfaz: el addon calcula el tamaño según la
 -- resolución de la pantalla, sin depender de la opción "Escala de la interfaz"
 -- del juego. A 1920x1080 da 0,74 (800 / 1080), que es como se ve bien.
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Escala = {}
 DF.Escala = Escala

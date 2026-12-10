@@ -1,4 +1,4 @@
--- Mochila única de DragonflightUI (por Ryuk)
+-- Mochila única de RetailUI (por Ryuk)
 -- Junta todas las bolsas en una sola ventana, con buscador, botón de ordenar,
 -- oro y monedas, como la mochila combinada del juego actual o la de ElvUI.
 -- El banco también se muestra en una sola ventana.
@@ -6,7 +6,7 @@
 -- de cada objeto cuántos tienes en tus otros personajes (como Bagnon).
 -- Se puede volver a las bolsas separadas con /mochila.
 
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Mochila = {}
 DF.Mochila = Mochila
@@ -1502,7 +1502,7 @@ huecos:SetScript('OnEvent', function()
 end)
 Mochila.huecos = huecos
 
--- Para el menú de opciones del addon (Interfaz > AddOns > DragonflightUI)
+-- Para el menú de opciones del addon (Interfaz > AddOns > RetailUI)
 function Mochila.Ajustes()
     if not Iniciar() then return end
     return db

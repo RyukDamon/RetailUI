@@ -1,7 +1,7 @@
 -- Ventana de profesiones al estilo del juego moderno: lista de recetas a la izquierda,
 -- detalle con materiales a la derecha, barra de nivel, búsqueda y filtros arriba,
 -- y Crear todo / cantidad / Crear / Salir abajo. Reemplaza la ventana del juego.
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Profesiones = {}
 DF.Profesiones = Profesiones

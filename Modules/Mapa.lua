@@ -3,7 +3,7 @@
 --    y se puede achicar; a su lado queda la lista de misiones de la zona.
 --  * El mapa pequeño se puede arrastrar a donde quieras.
 --  * Coordenadas del jugador y del cursor, y transparencia al caminar.
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Mapa = {}
 DF.Mapa = Mapa

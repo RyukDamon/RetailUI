@@ -1,4 +1,4 @@
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local mName = '*Prototype*'
 local Module = DF:NewModule(mName, 'AceConsole-3.0')
 
@@ -16,7 +16,7 @@ local defaults = {
 
 local options = {
     type = 'group',
-    name = 'DragonflightUI - ' .. mName,
+    name = 'RetailUI - ' .. mName,
     args = {
         toggle = {
             type = 'toggle',
@@ -66,7 +66,7 @@ function Module:ApplySettings()
     db = self.db.profile
 end
 
-local frame = CreateFrame('FRAME', 'DragonflightUIPrototypeFrame', UIParent)
+local frame = CreateFrame('FRAME', 'RetailUIPrototypeFrame', UIParent)
 
 function frame:OnEvent(event, arg1)
     --print('event', event)

@@ -6,7 +6,7 @@
   <Button name="CRFManagerFilterButtonTemplate" inherits="UIMenuButtonStretchTemplate" virtual="true">
     <Layers>
       <Layer level="OVERLAY">
-        <Texture name="$parentSelectedHighlight" file="Interface\AddOns\DragonflightUI\Bandas\Media\Buttons\UI-Panel-Button-YellowHighlight" alphaMode="ADD" parentKey="selectedHighlight" alpha="0.7">
+        <Texture name="$parentSelectedHighlight" file="Interface\AddOns\RetailUI\Bandas\Media\Buttons\UI-Panel-Button-YellowHighlight" alphaMode="ADD" parentKey="selectedHighlight" alpha="0.7">
           <TexCoords left="0" right="0.625" top="0" bottom="0.6875"/>
         </Texture>
       </Layer>
@@ -61,7 +61,7 @@
         self:GetNormalTexture():SetPoint("CENTER", self, "CENTER", 0, 0);
       </OnMouseUp>
     </Scripts>
-    <NormalTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\TargetingFrame\UI-RaidTargetingIcons"/>
+    <NormalTexture file="Interface\AddOns\RetailUI\Bandas\Media\TargetingFrame\UI-RaidTargetingIcons"/>
   </Button>
   <Frame name="CompactRaidFrameManager" inherits="SecureHandlerStateTemplate" enableMouse="true" frameStrata="LOW" hidden="true" parent="UIParent">
     <Attributes>
@@ -73,52 +73,52 @@
     </Anchors>
     <Layers>
       <Layer level="ATWORK">
-        <Texture name="$parentBorderTopLeft" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-UpperLeft">
+        <Texture name="$parentBorderTopLeft" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-UpperLeft">
           <Size x="32" y="32"/>
           <Anchors>
             <Anchor point="TOPLEFT" x="-5" y="0"/>
           </Anchors>
         </Texture>
-        <Texture name="$parentBorderTopRight" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-UpperRight">
+        <Texture name="$parentBorderTopRight" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-UpperRight">
           <Size x="32" y="32"/>
           <Anchors>
             <Anchor point="TOPRIGHT"/>
           </Anchors>
         </Texture>
-        <Texture name="$parentBorderBottomLeft" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-BottomLeft">
+        <Texture name="$parentBorderBottomLeft" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-BottomLeft">
           <Size x="32" y="32"/>
           <Anchors>
             <Anchor point="BOTTOMLEFT" x="-5" y="0"/>
           </Anchors>
         </Texture>
-        <Texture name="$parentBorderBottomRight" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-BottomRight">
+        <Texture name="$parentBorderBottomRight" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-BottomRight">
           <Size x="32" y="32"/>
           <Anchors>
             <Anchor point="BOTTOMRIGHT"/>
           </Anchors>
         </Texture>
-        <Texture name="$parentBorderTop" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-UpperMiddle" horizTile="true">
+        <Texture name="$parentBorderTop" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-UpperMiddle" horizTile="true">
           <Size x="0" y="16"/>
           <Anchors>
             <Anchor point="TOPLEFT" relativeTo="$parentBorderTopLeft" relativePoint="TOPRIGHT" x="0" y="1"/>
             <Anchor point="TOPRIGHT" relativeTo="$parentBorderTopRight" relativePoint="TOPLEFT" x="0" y="1"/>
           </Anchors>
         </Texture>
-        <Texture name="$parentBorderBottom" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-BottomMiddle" horizTile="true">
+        <Texture name="$parentBorderBottom" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-BottomMiddle" horizTile="true">
           <Size x="0" y="16"/>
           <Anchors>
             <Anchor point="BOTTOMLEFT" relativeTo="$parentBorderBottomLeft" relativePoint="BOTTOMRIGHT" x="0" y="-4"/>
             <Anchor point="BOTTOMRIGHT" relativeTo="$parentBorderBottomRight" relativePoint="BOTTOMLEFT" x="0" y="-4"/>
           </Anchors>
         </Texture>
-        <!--Texture name="$parentBorderLeft" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-Left" vertTile="true">
+        <!--Texture name="$parentBorderLeft" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-Left" vertTile="true">
           <Size x="16" y="0"/>
           <Anchors>
             <Anchor point="TOPLEFT" relativeTo="$parentBorderTopLeft" relativePoint="BOTTOMLEFT" x="-1" y="0"/>
             <Anchor point="BOTTOMLEFT" relativeTo="$parentBorderBottomLeft" relativePoint="TOPLEFT" x="-1" y="0"/>
           </Anchors>
         </Texture-->
-        <Texture name="$parentBorderRight" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-Right" vertTile="true">
+        <Texture name="$parentBorderRight" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-Right" vertTile="true">
           <Size x="16" y="0"/>
           <Anchors>
             <Anchor point="TOPRIGHT" relativeTo="$parentBorderTopRight" relativePoint="BOTTOMRIGHT" x="2" y="0"/>
@@ -127,7 +127,7 @@
         </Texture>
       </Layer>
       <Layer level="BORDER">
-        <Texture name="$parentBg" file="Interface\AddOns\DragonflightUI\Bandas\Media\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true">
+        <Texture name="$parentBg" file="Interface\AddOns\RetailUI\Bandas\Media\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true">
           <Anchors>
             <Anchor point="TOPLEFT" relativeTo="$parentBorderTopLeft" x="7" y="-6"/>
             <Anchor point="BOTTOMRIGHT" relativeTo="$parentBorderBottomRight" x="-7" y="7"/>
@@ -140,59 +140,59 @@
         <Size x="300" y="200"/>
         <Layers>
           <Layer level="BORDER">
-            <Texture name="$parentBorderTopLeft" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-UpperLeft">
+            <Texture name="$parentBorderTopLeft" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-UpperLeft">
               <Size x="32" y="32"/>
               <Anchors>
                 <Anchor point="TOPLEFT" x="-5" y="0"/>
               </Anchors>
             </Texture>
-            <Texture name="$parentBorderTopRight" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\Raid-Move-TopFade">
+            <Texture name="$parentBorderTopRight" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\Raid-Move-TopFade">
               <Size x="32" y="16"/>
               <Anchors>
                 <Anchor point="TOPRIGHT"/>
               </Anchors>
             </Texture>
-            <Texture name="$parentBorderBottomLeft" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-BottomLeft">
+            <Texture name="$parentBorderBottomLeft" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-BottomLeft">
               <Size x="32" y="32"/>
               <Anchors>
                 <Anchor point="BOTTOMLEFT" x="-5" y="0"/>
               </Anchors>
             </Texture>
-            <Texture name="$parentBorderBottomRight" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\Raid-Move-BottomFade">
+            <Texture name="$parentBorderBottomRight" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\Raid-Move-BottomFade">
               <Size x="32" y="16"/>
               <Anchors>
                 <Anchor point="BOTTOMRIGHT"/>
               </Anchors>
             </Texture>
-            <Texture name="$parentBorderTop" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-UpperMiddle" horizTile="true">
+            <Texture name="$parentBorderTop" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-UpperMiddle" horizTile="true">
               <Size x="0" y="16"/>
               <Anchors>
                 <Anchor point="TOPLEFT" relativeTo="$parentBorderTopLeft" relativePoint="TOPRIGHT" x="0" y="1"/>
                 <Anchor point="TOPRIGHT" relativeTo="$parentBorderTopRight" relativePoint="TOPLEFT" x="0" y="1"/>
               </Anchors>
             </Texture>
-            <Texture name="$parentBorderBottom" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-BottomMiddle" horizTile="true">
+            <Texture name="$parentBorderBottom" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-BottomMiddle" horizTile="true">
               <Size x="0" y="16"/>
               <Anchors>
                 <Anchor point="BOTTOMLEFT" relativeTo="$parentBorderBottomLeft" relativePoint="BOTTOMRIGHT" x="0" y="-4"/>
                 <Anchor point="BOTTOMRIGHT" relativeTo="$parentBorderBottomRight" relativePoint="BOTTOMLEFT" x="0" y="-4"/>
               </Anchors>
             </Texture>
-            <Texture name="$parentBorderLeft" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-Left" vertTile="true">
+            <Texture name="$parentBorderLeft" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-Left" vertTile="true">
               <Size x="16" y="0"/>
               <Anchors>
                 <Anchor point="TOPLEFT" relativeTo="$parentBorderTopLeft" relativePoint="BOTTOMLEFT" x="-1" y="0"/>
                 <Anchor point="BOTTOMLEFT" relativeTo="$parentBorderBottomLeft" relativePoint="TOPLEFT" x="-1" y="0"/>
               </Anchors>
             </Texture>
-            <!--Texture name="$parentBorderRight" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-Right" vertTile="true">
+            <!--Texture name="$parentBorderRight" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-Right" vertTile="true">
               <Size x="16" y="0"/>
               <Anchors>
                 <Anchor point="TOPRIGHT" relativeTo="$parentBorderTopRight" relativePoint="BOTTOMRIGHT" x="2" y="0"/>
                 <Anchor point="BOTTOMRIGHT" relativeTo="$parentBorderBottomRight" relativePoint="TOPRIGHT" x="2" y="0"/>
               </Anchors>
             </Texture-->
-            <!--Texture name="$parentBg" file="Interface\AddOns\DragonflightUI\Bandas\Media\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true">
+            <!--Texture name="$parentBg" file="Interface\AddOns\RetailUI\Bandas\Media\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true">
               <Anchors>
                 <Anchor point="TOPLEFT" relativeTo="$parentBorderTopLeft" x="7" y="-6"/>
                 <Anchor point="BOTTOMRIGHT" relativeTo="$parentBorderBottomRight" x="-7" y="7"/>
@@ -231,7 +231,7 @@
                 self:GetNormalTexture():SetVertexColor(1, 1, 1);
               </OnLeave>
             </Scripts>
-            <NormalTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\Raid-Move-Up"/>
+            <NormalTexture file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\Raid-Move-Up"/>
           </Button>
           <Button name="$parentResizer" parentKey="resizer">
             <Size x="32" y="16"/>
@@ -260,7 +260,7 @@
                 self:GetNormalTexture():SetVertexColor(1, 1, 1);
               </OnLeave>
             </Scripts>
-            <NormalTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\Raid-Move-Down"/>
+            <NormalTexture file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\Raid-Move-Down"/>
           </Button>
         </Frames>
       </Frame>
@@ -288,7 +288,7 @@
             tex:SetAllPoints();
           </OnMouseUp>
         </Scripts>
-        <NormalTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-Toggle">
+        <NormalTexture file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-Toggle">
           <TexCoords left="0" right="0.5" top="0" bottom="1"/>
         </NormalTexture>
       </Button>
@@ -315,7 +315,7 @@
                 <Anchor point="TOPRIGHT" x="-28" y="-8"/>
               </Anchors>
             </FontString>
-            <Texture name="$parentHeaderDelineator" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-UpperMiddle" horizTile="true">
+            <Texture name="$parentHeaderDelineator" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-UpperMiddle" horizTile="true">
               <Size x="0" y="12"/>
               <Anchors>
                 <Anchor point="TOPLEFT" x="0" y="-21"/>
@@ -352,7 +352,7 @@
             <Size x="200" y="85"/>
             <Layers>
               <Layer level="BACKGROUND">
-                <Texture name="$parentFooterDelineator" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\RaidPanel-UpperMiddle" horizTile="true">
+                <Texture name="$parentFooterDelineator" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\RaidPanel-UpperMiddle" horizTile="true">
                   <Size x="0" y="12"/>
                   <Anchors>
                     <Anchor point="BOTTOMLEFT" x="0" y="0"/>
@@ -369,7 +369,7 @@
                 <Scripts>
                   <OnLoad>
                     self.role = "TANK";
-                    self.roleTexture = "|TInterface\\AddOns\\DragonflightUI\\Bandas\\Media\\LFGFrame\\LFGRole:14:14:0:0:64:16:32:48:0:16|t";
+                    self.roleTexture = "|TInterface\\AddOns\\RetailUI\\Bandas\\Media\\LFGFrame\\LFGRole:14:14:0:0:64:16:32:48:0:16|t";
                   </OnLoad>
                 </Scripts>
               </Button>
@@ -380,7 +380,7 @@
                 <Scripts>
                   <OnLoad>
                     self.role = "HEALER";
-                    self.roleTexture = "|TInterface\\AddOns\\DragonflightUI\\Bandas\\Media\\LFGFrame\\LFGRole:14:14:0:0:64:16:48:64:0:16|t";
+                    self.roleTexture = "|TInterface\\AddOns\\RetailUI\\Bandas\\Media\\LFGFrame\\LFGRole:14:14:0:0:64:16:48:64:0:16|t";
                   </OnLoad>
                 </Scripts>
               </Button>
@@ -391,7 +391,7 @@
                 <Scripts>
                   <OnLoad>
                     self.role = "DAMAGER";
-                    self.roleTexture = "|TInterface\\AddOns\\DragonflightUI\\Bandas\\Media\\LFGFrame\\LFGRole:14:14:0:0:64:16:16:32:0:16|t";
+                    self.roleTexture = "|TInterface\\AddOns\\RetailUI\\Bandas\\Media\\LFGFrame\\LFGRole:14:14:0:0:64:16:16:32:0:16|t";
                   </OnLoad>
                 </Scripts>
               </Button>
@@ -525,7 +525,7 @@
                     tex:SetPoint("CENTER", self, "CENTER", 0, 0);
                   </OnLoad>
                 </Scripts>
-                <NormalTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\Buttons\UI-GroupLoot-Pass-Up"/>
+                <NormalTexture file="Interface\AddOns\RetailUI\Bandas\Media\Buttons\UI-GroupLoot-Pass-Up"/>
               </Button>
             </Frames>
           </Frame>
@@ -591,7 +591,7 @@
                     ToggleDropDownMenu(1, nil, self.dropDown, self:GetName(), 0, 0);
                   </OnMouseDown>
                 </Scripts>
-                <NormalTexture parentKey="Icon" file="Interface\AddOns\DragonflightUI\Bandas\Media\RaidFrame\Raid-WorldPing">
+                <NormalTexture parentKey="Icon" file="Interface\AddOns\RetailUI\Bandas\Media\RaidFrame\Raid-WorldPing">
                   <Size x="14" y ="14"/>
                   <Anchors>
                     <Anchor point="CENTER" x="0" y="-1"/>

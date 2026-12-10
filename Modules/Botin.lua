@@ -2,7 +2,7 @@
 -- eligió necesidad, codicia, desencantar o pasó, con qué número y quién lo ganó.
 -- También registra las tiradas de dados (/roll) cuando el líder enlaza un objeto
 -- en banda, como RaidRoll. Todo queda guardado por jefe.
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Botin = {}
 DF.Botin = Botin

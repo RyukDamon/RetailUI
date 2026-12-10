@@ -16,15 +16,15 @@ local DEFAULT_PROFILE = {
 	horizontalGroups = false,
 	sortBy = "group",
 	displayHealPrediction = true,
-	displayPowerBar = true, -- DragonflightUI: barra de poder visible
+	displayPowerBar = true, -- RetailUI: barra de poder visible
 	displayAggroHighlight = true,
-	useClassColors = true, -- DragonflightUI: colores de clase
+	useClassColors = true, -- RetailUI: colores de clase
 	displayPets = false,
 	displayMainTankAndAssist = true,
 	displayBorder = true,
 	displayNonBossDebuffs = true,
 	displayOnlyDispellableDebuffs = false,
-	healthText = "perc", -- DragonflightUI: vida en porcentaje
+	healthText = "perc", -- RetailUI: vida en porcentaje
 	frameWidth = 72,
 	frameHeight = 36,
 	autoActivate2Players = false,
@@ -73,7 +73,7 @@ function CompactRaidFrame:OnInitialize()
 	self.db.char.profile = self.db.char.profile or {};
 	PROFILES = self.db.char.profile;
 	CUF_CONFIG = self.db.char.CUF_CONFIG;
-	-- DragonflightUI: marcos de grupo estilo banda activados de inicio
+	-- RetailUI: marcos de grupo estilo banda activados de inicio
 	if ( CUF_CONFIG.useCompactPartyFrames == nil ) then
 		CUF_CONFIG.useCompactPartyFrames = "1";
 	end

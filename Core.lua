@@ -1,4 +1,4 @@
-local DF = LibStub('AceAddon-3.0'):NewAddon('DragonflightUI', 'AceConsole-3.0')
+local DF = LibStub('AceAddon-3.0'):NewAddon('RetailUI', 'AceConsole-3.0')
 local db
 
 DF.InterfaceVersion = select(4, GetBuildInfo())
@@ -13,7 +13,7 @@ local defaults = {
 }
 
 -- (Ryuk) Arreglo del guardado.
--- A veces DragonflightUI arranca antes de que el juego lea sus ajustes guardados.
+-- A veces RetailUI arranca antes de que el juego lea sus ajustes guardados.
 -- Cuando el juego los lee, reemplaza la tabla con la que trabaja el addon y, al
 -- salir, guarda la vieja sin cambios: nunca se guardaba nada. Al terminar de
 -- cargar se juntan las dos: lo guardado entra en la tabla del addon y esa es la
@@ -32,20 +32,20 @@ end
 local reparo = CreateFrame('Frame')
 reparo:RegisterEvent('ADDON_LOADED')
 reparo:SetScript('OnEvent', function(self, _, nombre)
-    if nombre ~= 'DragonflightUI' then return end
+    if nombre ~= 'RetailUI' then return end
     self:UnregisterEvent('ADDON_LOADED')
     local enUso = DF.db and DF.db.sv
-    local guardado = _G.DragonflightUIDB
+    local guardado = _G.RetailUIDB
     if enUso and guardado ~= enUso then
         if type(guardado) == 'table' then Juntar(enUso, guardado) end
-        _G.DragonflightUIDB = enUso
+        _G.RetailUIDB = enUso
         DF.reparoGuardado = true
     end
 end)
 
 function DF:OnInitialize()
     -- Called when the addon is loaded
-    self.db = LibStub('AceDB-3.0'):New('DragonflightUIDB', defaults, true)
+    self.db = LibStub('AceDB-3.0'):New('RetailUIDB', defaults, true)
     db = self.db.profile
     self:SetupOptions()
     self:RegisterSlashCommands()
@@ -53,7 +53,7 @@ end
 
 function DF:OnEnable()
     -- Called when the addon is enabled
-    --self:Print('DragonflightUI enabled!')
+    --self:Print('RetailUI enabled!')
     self:ShowStartMessage()
 end
 
@@ -90,12 +90,12 @@ function DF:ShowStartMessage()
     local version = ''
 --[[
         if not GetAddOnMetadata then
-        version = C_AddOns.GetAddOnMetadata('DragonflightUI', 'Version')
+        version = C_AddOns.GetAddOnMetadata('RetailUI', 'Version')
     else
-        version = GetAddOnMetadata('DragonflightUI', 'Version')
+        version = GetAddOnMetadata('RetailUI', 'Version')
     end
 
-    self:Print(version .. " loaded! Type '/dragonflight'or '/df' to open the options menu.")
+    self:Print(version .. " loaded! Type '/retailui'or '/df' to open the options menu.")
 ]]
 
     print("|cff1784d1Retail UI|r by Ryuk |cffffffffcargado. ¡Bienvenido, " .. UnitName("player") .. "! Opciones: /df|r  |cff999999YouTube: @Dryuk|r")

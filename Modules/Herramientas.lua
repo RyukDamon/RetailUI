@@ -1,6 +1,6 @@
 -- Piezas comunes de las ventanas del addon: el agarre para cambiar el tamaño
 -- (esquina inferior derecha) y el menú para compartir en el chat
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local H = {}
 DF.Herramientas = H

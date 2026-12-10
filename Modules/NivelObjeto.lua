@@ -1,6 +1,6 @@
 -- Nivel de objeto en cada ranura del personaje y de la inspección,
 -- con el nivel medio y un GearScore pequeño (fórmula de GearScoreLite)
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Nivel = {}
 DF.NivelObjeto = Nivel

@@ -1,10 +1,10 @@
--- Modo edición de DragonflightUI (por Ryuk)
+-- Modo edición de RetailUI (por Ryuk)
 -- Pantalla aparte, como la de ElvUI: se arrastran los elementos sobre una grilla
 -- que sirve de regla, se cambia su tamaño y se pegan a la grilla o a otros marcos.
--- Las posiciones se guardan en el perfil de DragonflightUI (espacio "EditMode").
+-- Las posiciones se guardan en el perfil de RetailUI (espacio "EditMode").
 
 local addon = select(2, ...)
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local UF = DF:GetModule('Unitframe', true)
 
 local Editor = {}
@@ -35,7 +35,7 @@ local BOLSAS = { 'MainMenuBarBackpackButton', 'CharacterBag0Slot', 'CharacterBag
 -- padre:   elemento al que se puede pegar
 -- mostrarSi: solo se edita si devuelve true (por ejemplo, barras desactivadas)
 -- libre:   el juego permite moverlo en combate
--- grupo:   qué función de DragonflightUI lo devuelve a su sitio original
+-- grupo:   qué función de RetailUI lo devuelve a su sitio original
 -- padre:   a quién sigue de fábrica (mientras no se mueva por separado)
 local ELEMENTOS = {
     { clave = 'player', nombre = 'Jugador', marco = 'PlayerFrame', grupo = 'unidades' },
@@ -127,7 +127,7 @@ local FUENTES = {
     { nombre = 'Arial Narrow', ruta = 'Fonts\\ARIALN.TTF' },
     { nombre = 'Skurri', ruta = 'Fonts\\skurri.ttf' },
     { nombre = 'Morpheus', ruta = 'Fonts\\MORPHEUS.ttf' },
-    { nombre = 'Expressway', ruta = 'Interface\\AddOns\\DragonflightUI\\assets\\expressway.ttf' },
+    { nombre = 'Expressway', ruta = 'Interface\\AddOns\\RetailUI\\assets\\expressway.ttf' },
 }
 
 local function RutaFuente(nombre)
@@ -281,7 +281,7 @@ local function Colocar(e, l, b)
     local f = Marco(e)
     local ancho, alto = f:GetWidth(), f:GetHeight()
     if f:GetNumPoints() > 1 and not e.mantenerTamano then
-        -- El juego o DragonflightUI le sumaron un anclaje sin quitar el anterior y el
+        -- El juego o RetailUI le sumaron un anclaje sin quitar el anterior y el
         -- marco quedó estirado: se deja uno solo antes de medirlo
         local punto = { f:GetPoint(1) }
         aplicando = true
@@ -565,7 +565,7 @@ local function AplicarEstado(e)
             local ancho, alto = c.ancho or b.dfBase[1], c.alto or b.dfBase[2]
             Real(b, 'SetWidth', ancho)
             Real(b, 'SetHeight', alto)
-            -- El marco dibujado por DragonflightUI crece en la misma proporción
+            -- El marco dibujado por RetailUI crece en la misma proporción
             local arte = b.status
             if arte and b.dfBase[1] > 0 and b.dfBase[2] > 0 then
                 arte.dfBase = arte.dfBase or { arte:GetWidth(), arte:GetHeight() }
@@ -721,7 +721,7 @@ local function RestaurarOriginal(e)
         Seguidores(e)
         if e.auras then Editor.OrdenarAuras() end
     end
-    -- DragonflightUI vuelve a poner los suyos en su sitio
+    -- RetailUI vuelve a poner los suyos en su sitio
     if UF and DF:GetModuleEnabled('Unitframe') then
         if e.grupo == 'unidades' then UF.ApplySettings() end
         if e.grupo == 'tot' then UF.ChangeToT() end
@@ -729,7 +729,7 @@ local function RestaurarOriginal(e)
     end
 end
 
--- DragonflightUI y el juego vuelven a colocar varios de estos marcos (al entrar
+-- RetailUI y el juego vuelven a colocar varios de estos marcos (al entrar
 -- al mundo, al aparecer la barra de experiencia, al actualizar las misiones...).
 -- Cada vez que pasa, el elemento vuelve a donde lo dejó el jugador.
 local enganchados = {}
@@ -749,7 +749,7 @@ local function Enganchar()
             end
         end
     end
-    -- Si DragonflightUI recoloca a un seguidor, vuelve encima de su elemento
+    -- Si RetailUI recoloca a un seguidor, vuelve encima de su elemento
     for _, e in ipairs(ELEMENTOS) do
         for _, nombre in ipairs(e.seguidores or {}) do
             local o = _G[nombre]
@@ -761,7 +761,7 @@ local function Enganchar()
             end
         end
     end
-    -- El juego y DragonflightUI vuelven a dar tamaño a las ventanas de chat
+    -- El juego y RetailUI vuelven a dar tamaño a las ventanas de chat
     for _, e in ipairs(ELEMENTOS) do
         local f = e.chat and _G[e.marco]
         if f then
@@ -1149,7 +1149,7 @@ local function PonerBarrasBlizzard(estado)
     ActualizarBarrasBlizzard()
 end
 
--- Gárgolas a los lados de la barra principal (igual que el ajuste de DragonflightUI)
+-- Gárgolas a los lados de la barra principal (igual que el ajuste de RetailUI)
 local GARGOLAS = { 'new', 'old', 'flying', 'none' }
 local NOMBRE_GARGOLAS = { new = 'Nuevas', old = 'Clásicas', flying = 'Voladoras', none = 'Ocultas' }
 
@@ -1623,7 +1623,7 @@ local function TerminarArrastre()
 end
 
 local function RestablecerUno(e)
-    -- Vuelve al diseño predeterminado; si no tiene uno, a como lo deja DragonflightUI
+    -- Vuelve al diseño predeterminado; si no tiene uno, a como lo deja RetailUI
     local pred = PREDETERMINADO.marcos[e.clave]
     db.marcos[e.clave] = pred and Copiar(pred) or nil
     if e.clave == 'quests' then

@@ -268,7 +268,7 @@ local function subWithDots(str, maxLen)
     return utf8sub(str, 1, maxLen) .. "..."
 end
 
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local mName = 'Castbar'
 local Module = DF:NewModule(mName, 'AceConsole-3.0')
 
@@ -310,7 +310,7 @@ end
 
 local options = {
     type = 'group',
-    name = 'DragonflightUI - ' .. mName,
+    name = 'RetailUI - ' .. mName,
     get = getOption,
     set = setOption,
     args = {
@@ -443,10 +443,10 @@ function Module.ChangeDefaultCastbar()
 end
 
 function Module.CreateNewCastbar()
-    local standardRef = 'Interface\\AddOns\\DragonflightUI\\Textures\\Castbar\\CastingBarStandard2'
-    local borderRef = 'Interface\\AddOns\\DragonflightUI\\Textures\\Castbar\\CastingBarFrame2'
-    local backgroundRef = 'Interface\\AddOns\\DragonflightUI\\Textures\\Castbar\\CastingBarBackground2'
-    local sparkRef = 'Interface\\AddOns\\DragonflightUI\\Textures\\Castbar\\CastingBarSpark'
+    local standardRef = 'Interface\\AddOns\\RetailUI\\Textures\\Castbar\\CastingBarStandard2'
+    local borderRef = 'Interface\\AddOns\\RetailUI\\Textures\\Castbar\\CastingBarFrame2'
+    local backgroundRef = 'Interface\\AddOns\\RetailUI\\Textures\\Castbar\\CastingBarBackground2'
+    local sparkRef = 'Interface\\AddOns\\RetailUI\\Textures\\Castbar\\CastingBarSpark'
 
     local sizeX = 250
     local sizeY = 15
@@ -516,7 +516,7 @@ function Module.CreateNewCastbar()
 
     local bgTex = bg:CreateTexture('ImprovedUICastbarNameBackground', 'ARTWORK')
     bgTex:ClearAllPoints()
-    bgTex:SetTexture('Interface\\AddOns\\DragonflightUI\\Textures\\MinimapBorder')
+    bgTex:SetTexture('Interface\\AddOns\\RetailUI\\Textures\\MinimapBorder')
     bgTex:SetSize(sizeX, 30)
     bgTex:SetPoint('TOP', f, 'BOTTOM', 2, 2)
 
@@ -582,7 +582,7 @@ function Module.CreateNewCastbar()
 end
 
 function Module.SetBarNormal()
-    local standardRef = 'Interface\\AddOns\\DragonflightUI\\Textures\\Castbar\\CastingBarStandard2'
+    local standardRef = 'Interface\\AddOns\\RetailUI\\Textures\\Castbar\\CastingBarStandard2'
     frame.Castbar.Bar:SetStatusBarTexture(standardRef)
 
     frame.Castbar.bChanneling = false
@@ -629,7 +629,7 @@ function Module.HideAllTicks()
 end
 
 function Module.SetBarChannel()
-    local channelRef = 'Interface\\AddOns\\DragonflightUI\\Textures\\Castbar\\CastingBarChannel'
+    local channelRef = 'Interface\\AddOns\\RetailUI\\Textures\\Castbar\\CastingBarChannel'
     frame.Castbar.Bar:SetStatusBarTexture(channelRef)
 
     frame.Castbar.bChanneling = true
@@ -657,7 +657,7 @@ function Module.SetBarChannel()
 end
 
 function Module.SetBarInterrupted()
-    local interruptedRef = 'Interface\\AddOns\\DragonflightUI\\Textures\\Castbar\\CastingBarInterrupted2'
+    local interruptedRef = 'Interface\\AddOns\\RetailUI\\Textures\\Castbar\\CastingBarInterrupted2'
     frame.Castbar.Bar:SetStatusBarTexture(interruptedRef)
 
     frame.Castbar.Text:SetText('Interrupted')

@@ -41,9 +41,9 @@ hooksecurefunc("UIDropDownMenu_AddButton", function(info, level)
 
 		if ( info.isRadio ) then
 			check:SetTexCoord(0.0, 0.5, 0.5, 1.0);
-			check:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\COMMON\\UI-DropDownRadioChecks");
+			check:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\COMMON\\UI-DropDownRadioChecks");
 			uncheck:SetTexCoord(0.5, 1.0, 0.5, 1.0);
-			uncheck:SetTexture("Interface\\AddOns\\DragonflightUI\\Bandas\\Media\\COMMON\\UI-DropDownRadioChecks");
+			uncheck:SetTexture("Interface\\AddOns\\RetailUI\\Bandas\\Media\\COMMON\\UI-DropDownRadioChecks");
 		else
 			check:SetTexCoord(0, 1, 0, 1);
 			check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check");

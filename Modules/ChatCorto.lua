@@ -1,6 +1,6 @@
 -- Chat más corto: "[7. posada] [Stonely]: hola" pasa a ser "7. Stonely: hola",
 -- con el nombre del personaje en el color de su clase
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local ChatCorto = {}
 DF.ChatCorto = ChatCorto

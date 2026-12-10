@@ -1,7 +1,7 @@
 -- Seguimiento de objetivos al estilo Retail: cabecera "Todos los objetivos" con
 -- su barra, y una barra por sección ("Logros", "Misiones (11/25)") encima de
 -- cada grupo. Los títulos de las misiones van en dorado claro.
-local DF = LibStub('AceAddon-3.0'):GetAddon('DragonflightUI')
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Seguimiento = {}
 DF.Seguimiento = Seguimiento

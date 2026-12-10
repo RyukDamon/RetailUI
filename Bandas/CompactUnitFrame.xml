@@ -40,7 +40,7 @@
   <Button name="CompactDebuffTemplate" inherits="CompactAuraTemplate" virtual="true">
     <Layers>
       <Layer level="OVERLAY">
-        <Texture name="$parentBorder" parentKey="border" file="Interface\AddOns\DragonflightUI\Bandas\Media\Buttons\UI-Debuff-Overlays">
+        <Texture name="$parentBorder" parentKey="border" file="Interface\AddOns\RetailUI\Bandas\Media\Buttons\UI-Debuff-Overlays">
           <Anchors>
             <Anchor point="TOPLEFT">
               <Offset x="-1" y="1"/>
@@ -180,8 +180,8 @@
             <Texture name="$parentAggroHighlight" parentKey="aggroHighlight"/>
             <Texture name="$parentMyHealAbsorb" parentKey="myHealAbsorb"/>
             <Texture name="$parentTotalAbsorbOverlay" parentKey="totalAbsorbOverlay"/>
-            <Texture name="$parentMyHealAbsorbLeftShadow" parentKey="myHealAbsorbLeftShadow" file="Interface\AddOns\DragonflightUI\Bandas\Media\RAIDFRAME\Absorb-Edge"/>
-            <Texture name="$parentMyHealAbsorbRightShadow" parentKey="myHealAbsorbRightShadow" file="Interface\AddOns\DragonflightUI\Bandas\Media\RAIDFRAME\Absorb-Edge">
+            <Texture name="$parentMyHealAbsorbLeftShadow" parentKey="myHealAbsorbLeftShadow" file="Interface\AddOns\RetailUI\Bandas\Media\RAIDFRAME\Absorb-Edge"/>
+            <Texture name="$parentMyHealAbsorbRightShadow" parentKey="myHealAbsorbRightShadow" file="Interface\AddOns\RetailUI\Bandas\Media\RAIDFRAME\Absorb-Edge">
               <TexCoords left="1" right="0" top="0" bottom="1"/>
             </Texture>
           </Layer>
@@ -278,7 +278,7 @@
             <Anchor point="CENTER" x="0" y="0"/>
           </Anchors>
         </FontString>
-        <Texture parentKey="BorderShield" file="Interface\AddOns\DragonflightUI\Bandas\Media\TargetingFrame\NameplateFill" hidden="true">
+        <Texture parentKey="BorderShield" file="Interface\AddOns\RetailUI\Bandas\Media\TargetingFrame\NameplateFill" hidden="true">
           <TexCoords left="0.929688" right="0.984375" top="0.234375" bottom="0.359375"/>
           <Size x="10" y="12" />
           <Anchors>
@@ -287,13 +287,13 @@
         </Texture>
       </Layer>
       <Layer level="OVERLAY">
-        <Texture parentKey="Spark" file="Interface\AddOns\DragonflightUI\Bandas\Media\CastingBar\UI-CastingBar-Spark" alphaMode="ADD">
+        <Texture parentKey="Spark" file="Interface\AddOns\RetailUI\Bandas\Media\CastingBar\UI-CastingBar-Spark" alphaMode="ADD">
           <Size x="16" y="16" />
           <Anchors>
             <Anchor point="CENTER" x="0" y="0"/>
           </Anchors>
         </Texture>
-        <Texture parentKey="Flash" file="Interface\AddOns\DragonflightUI\Bandas\Media\TargetingFrame\UI-TargetingFrame-BarFill" alphaMode="ADD" />
+        <Texture parentKey="Flash" file="Interface\AddOns\RetailUI\Bandas\Media\TargetingFrame\UI-TargetingFrame-BarFill" alphaMode="ADD" />
       </Layer>
     </Layers>
     <Scripts>
@@ -304,7 +304,7 @@
       <OnUpdate function="CastingBarFrame_OnUpdate" />
       <OnShow function="CastingBarFrame_OnShow" />
     </Scripts>
-    <BarTexture file="Interface\AddOns\DragonflightUI\Bandas\Media\TargetingFrame\UI-StatusBar"/>
+    <BarTexture file="Interface\AddOns\RetailUI\Bandas\Media\TargetingFrame\UI-StatusBar"/>
     <BarColor r="1.0" g="0.7" b="0.0"/>
   </StatusBar>
 </Ui>

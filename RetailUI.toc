@@ -6,7 +6,7 @@
 ## Notes: Interfaz al estilo Retail para WoW 3.3.5.
 ## Version: 1.0
 ## DefaultState: enabled
-## SavedVariables: DragonflightUIDB, CompactRaidFrameDB
+## SavedVariables: RetailUIDB, CompactRaidFrameDB
 ## OptionalDeps: Ace3
 
 # Reloj de Blizzard primero (para que se guarden los ajustes)
