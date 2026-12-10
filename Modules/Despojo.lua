@@ -354,9 +354,43 @@ function Despojo.Tirada(id, tiempo)
     for _, b in pairs(f.botones) do b.cuenta:SetText('') end
     table.wipe(f.elecciones)
     f:Show()
+    -- Se anota para recuperarla si se recarga la interfaz antes de que termine
+    if db then
+        db.abiertas = db.abiertas or {}
+        db.abiertas[id] = time() + math.ceil((tiempo or 0) / 1000)
+    end
+end
+
+-- Tras /reload el juego no vuelve a avisar de las tiradas abiertas: se buscan las
+-- anotadas y las que empezaron mientras cargaba (los números de tirada van seguidos).
+function Despojo.Recuperar()
+    if not db then return end
+    local abiertas = db.abiertas or {}
+    db.abiertas = {}
+    local ahora, mayor = time(), 0
+    local revisar = {}
+    for id, fin in pairs(abiertas) do
+        id = tonumber(id)
+        if id then
+            if id > mayor then mayor = id end
+            if fin > ahora then revisar[#revisar + 1] = id end
+        end
+    end
+    if mayor > 0 then
+        for id = mayor + 1, mayor + 20 do revisar[#revisar + 1] = id end
+    end
+    for _, id in ipairs(revisar) do
+        local resta = GetLootRollTimeLeft(id)
+        if GetLootRollItemInfo(id) and resta and resta > 0 then
+            local ya = false
+            for _, f in ipairs(barras) do if f.ocupada == true and f.id == id then ya = true end end
+            if not ya then Despojo.Tirada(id, resta) end
+        end
+    end
 end
 
 function Despojo.Cancelar(id)
+    if db and db.abiertas then db.abiertas[id] = nil end
     for _, f in ipairs(barras) do
         if f.id == id and f.ocupada == true then
             f.id, f.ocupada = nil, false
@@ -428,6 +462,15 @@ eventos:SetScript('OnEvent', function(self, evento, a1, a2)
                 if g then g:UnregisterEvent('CANCEL_LOOT_ROLL') end
             end
             for _, e in ipairs({ 'START_LOOT_ROLL', 'CANCEL_LOOT_ROLL', 'CHAT_MSG_LOOT' }) do self:RegisterEvent(e) end
+            -- Las tiradas que seguían abiertas al recargar vuelven a salir (un momento después)
+            local espera = 1
+            local reloj = CreateFrame('Frame')
+            reloj:SetScript('OnUpdate', function(r, t)
+                espera = espera - t
+                if espera > 0 then return end
+                r:SetScript('OnUpdate', nil)
+                pcall(Despojo.Recuperar)
+            end)
         end
     elseif evento == 'LOOT_OPENED' then
         Despojo.Abrir(a1)
