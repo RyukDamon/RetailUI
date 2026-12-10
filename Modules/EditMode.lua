@@ -241,6 +241,49 @@ local function Marco(e)
     return _G[e.marco]
 end
 
+-- Una pieza dentro de un marco oculto (el dibujo del objetivo cuando no hay objetivo)
+-- no tiene posición: se calcula desde su anclaje, o con lo que midió la última vez.
+local FRACCION = {
+    TOPLEFT = { 0, 1 }, TOP = { 0.5, 1 }, TOPRIGHT = { 1, 1 }, LEFT = { 0, 0.5 }, CENTER = { 0.5, 0.5 },
+    RIGHT = { 1, 0.5 }, BOTTOMLEFT = { 0, 0 }, BOTTOM = { 0.5, 0 }, BOTTOMRIGHT = { 1, 0 },
+}
+local huellas = {}
+local function RectPieza(f, marco)
+    local l, b, w, h = Rect(f)
+    local nombre = f.GetName and f:GetName()
+    local ml, mb, mw, mh
+    if marco then ml, mb, mw, mh = Rect(marco) end
+    local k = marco and Factor(marco) or 1
+    if l and w > 0 and h > 0 then
+        -- Se anota dónde está respecto a su marco, para cuando no se pueda medir
+        if nombre and ml then
+            huellas[nombre] = { (l - ml) / k, (b - mb) / k, w / k, h / k }
+            if db then db.huellas = db.huellas or {}; db.huellas[nombre] = huellas[nombre] end
+        end
+        return l, b, w, h
+    end
+    -- Desde su anclaje (si tiene uno solo y se conoce su tamaño)
+    local s = Factor(f)
+    local fw, fh = f:GetWidth() or 0, f:GetHeight() or 0
+    local guardada = nombre and (huellas[nombre] or (db and db.huellas and db.huellas[nombre]))
+    if (fw <= 0 or fh <= 0) and guardada then fw, fh = guardada[3] * k / s, guardada[4] * k / s end
+    if f.GetNumPoints and f:GetNumPoints() == 1 and fw > 0 and fh > 0 then
+        local punto, rel, puntoRel, x, y = f:GetPoint(1)
+        rel = rel or f:GetParent()
+        local rl, rb, rw, rh
+        if rel then rl, rb, rw, rh = Rect(rel) end
+        local a, c = FRACCION[punto], FRACCION[puntoRel or punto]
+        if rl and a and c then
+            local px = rl + c[1] * rw + (x or 0) * s
+            local py = rb + c[2] * rh + (y or 0) * s
+            return px - a[1] * fw * s, py - a[2] * fh * s, fw * s, fh * s
+        end
+    end
+    if guardada and ml then
+        return ml + guardada[1] * k, mb + guardada[2] * k, guardada[3] * k, guardada[4] * k
+    end
+end
+
 local function Disponible(e)
     if e.chat and e.chat > 1 then
         local pestana = _G['ChatFrame' .. e.chat .. 'Tab']
@@ -266,15 +309,21 @@ local function RectRegion(e)
     -- Si todavía no existe ninguna parte, se mide el marco entero
     if not partes[1] and Marco(e) then partes[1], visibles = Marco(e), true end
     local l, b, r, t
+    -- Si ninguna parte se pudo medir, el marco entero (para que el cuadro aparezca igual)
+    local function Sumar(fl, fb, fw, fh)
+        l, b = math.min(l or fl, fl), math.min(b or fb, fb)
+        r, t = math.max(r or fl + fw, fl + fw), math.max(t or fb + fh, fb + fh)
+    end
     for _, f in ipairs(partes) do
         -- El chat se oculta al apagarse con el ratón: se mide entero aunque no se vea
         if f:IsShown() or not visibles or e.chat then
-            local fl, fb, fw, fh = Rect(f)
-            if fl then
-                l, b = math.min(l or fl, fl), math.min(b or fb, fb)
-                r, t = math.max(r or fl + fw, fl + fw), math.max(t or fb + fh, fb + fh)
-            end
+            local fl, fb, fw, fh = RectPieza(f, Marco(e))
+            if fl then Sumar(fl, fb, fw, fh) end
         end
+    end
+    if not l and Marco(e) then
+        local fl, fb, fw, fh = Rect(Marco(e))
+        if fl then Sumar(fl, fb, fw, fh) end
     end
     if l and e.margen then
         -- izquierda, derecha, arriba, abajo, en unidades del marco
