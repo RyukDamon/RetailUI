@@ -38,15 +38,18 @@ local BOLSAS = { 'MainMenuBarBackpackButton', 'CharacterBag0Slot', 'CharacterBag
 -- grupo:   qué función de RetailUI lo devuelve a su sitio original
 -- padre:   a quién sigue de fábrica (mientras no se mueva por separado)
 local ELEMENTOS = {
-    { clave = 'player', nombre = 'Jugador', marco = 'PlayerFrame', grupo = 'unidades' },
-    { clave = 'target', nombre = 'Objetivo', marco = 'TargetFrame', grupo = 'unidades' },
+    -- Jugador y objetivo: el cuadro es el dibujo del marco, no su área invisible
+    { clave = 'player', nombre = 'Jugador', marco = 'PlayerFrame', grupo = 'unidades', region = { 'RetailUIPlayerFrameBackground' } },
+    { clave = 'target', nombre = 'Objetivo', marco = 'TargetFrame', grupo = 'unidades', region = { 'RetailUITargetFrameBackground' } },
     { clave = 'focus', nombre = 'Foco', marco = 'FocusFrame', grupo = 'unidades' },
     { clave = 'tot', nombre = 'Objetivo del objetivo', marco = 'TargetFrameToT', padre = 'target', grupo = 'tot' },
     { clave = 'tof', nombre = 'Objetivo del foco', marco = 'FocusFrameToT', padre = 'focus', grupo = 'tof' },
     { clave = 'boss', nombre = 'Jefes', marco = 'Boss1TargetFrame',
         region = { 'Boss1TargetFrame', 'Boss2TargetFrame', 'Boss3TargetFrame', 'Boss4TargetFrame' } },
     { clave = 'arena', nombre = 'Arena', marco = 'ArenaEnemyFrames', region = Lista('ArenaEnemyFrame', 5) },
-    { clave = 'minimap', nombre = 'Minimapa', marco = 'MinimapCluster', libre = true },
+    -- Minimapa: el círculo con su borde y la barra de la zona
+    { clave = 'minimap', nombre = 'Minimapa', marco = 'MinimapCluster', libre = true,
+        region = { 'Minimap', function() return Minimap and Minimap.Circle end, function() return Minimap and Minimap.BorderTop end } },
     -- Marcos de grupo y banda: se cambia el tamaño de su ventana, no la escala
     { clave = 'grupo', nombre = 'Marco de grupo', marco = 'DFMarcoGrupo', grupos = 'grupo' },
     { clave = 'banda', nombre = 'Marco de banda', marco = 'DFMarcoBanda', grupos = 'banda' },
@@ -85,12 +88,15 @@ local ELEMENTOS = {
     { clave = 'rep', nombre = 'Barra de reputación', marco = 'ReputationWatchBar', libre = true, estado = 'rep',
         seguidores = { 'ReputationWatchBarOverlayFrame' }, cubrir = true },
 
-    { clave = 'chat', nombre = 'Chat', marco = 'ChatFrame1', libre = true, chat = 1 },
+    -- Chat: la ventana, su pestaña y los botones de la izquierda
+    { clave = 'chat', nombre = 'Chat', marco = 'ChatFrame1', libre = true, chat = 1,
+        region = { 'ChatFrame1', 'ChatFrame1Tab', 'ChatFrame1ButtonFrame', 'ChatFrameMenuButton', 'FriendsMicroButton' } },
 }
 -- Las demás ventanas de chat solo se editan si no están acopladas a la principal
 for i = 2, NUM_CHAT_WINDOWS or 10 do
     ELEMENTOS[#ELEMENTOS + 1] = {
         clave = 'chat' .. i, nombre = 'Chat ' .. i, marco = 'ChatFrame' .. i, libre = true, chat = i,
+        region = { 'ChatFrame' .. i, 'ChatFrame' .. i .. 'Tab', 'ChatFrame' .. i .. 'ButtonFrame' },
         mostrarSi = function()
             local f = _G['ChatFrame' .. i]
             return f and f:IsShown() and not f.isDocked
@@ -214,6 +220,8 @@ end
 -- Geometría: todo se mide en unidades de UIParent, sin importar la escala del marco
 
 local function Factor(f)
+    -- Las texturas no tienen escala propia: usan la de su marco
+    if not f.GetEffectiveScale then f = f:GetParent() end
     return f:GetEffectiveScale() / UIParent:GetEffectiveScale()
 end
 
@@ -242,15 +250,20 @@ end
 local function RectRegion(e)
     local partes, visibles = {}, false
     for _, nombre in ipairs(e.region) do
-        local f = _G[nombre]
+        -- Una parte puede ser el nombre de un marco o una función que lo devuelve
+        local f
+        if type(nombre) == 'function' then f = nombre() else f = _G[nombre] end
         if f then
             partes[#partes + 1] = f
             if f:IsShown() then visibles = true end
         end
     end
+    -- Si todavía no existe ninguna parte, se mide el marco entero
+    if not partes[1] and Marco(e) then partes[1], visibles = Marco(e), true end
     local l, b, r, t
     for _, f in ipairs(partes) do
-        if f:IsShown() or not visibles then
+        -- El chat se oculta al apagarse con el ratón: se mide entero aunque no se vea
+        if f:IsShown() or not visibles or e.chat then
             local fl, fb, fw, fh = Rect(f)
             if fl then
                 l, b = math.min(l or fl, fl), math.min(b or fb, fb)
@@ -1677,6 +1690,7 @@ local function RestablecerUno(e)
         ActualizarAuras()
     end
     RestaurarOriginal(e)
+    if pred then Editor.ConvertirUno(e) end
     AplicarTodo()
     ActualizarTextos()
 end
@@ -2858,6 +2872,7 @@ end
 
 function Editor:RestablecerTodo()
     db.marcos = Copiar(PREDETERMINADO.marcos)
+    db.versionRegiones = nil -- los predeterminados van con la medida vieja: se convierten
     db.barras = {}
     db.gargolas = nil
     db.misiones = Copiar(PREDETERMINADO.misiones)
@@ -2877,6 +2892,7 @@ function Editor:RestablecerTodo()
     PonerAuras(AURAS_PRED)
     if DF.Grupos then DF.Grupos.Restablecer() end
     for _, e in ipairs(ELEMENTOS) do RestaurarOriginal(e) end
+    Editor.MigrarRegiones()
     AplicarTodo()
     ActualizarTextos()
 end
@@ -3070,6 +3086,71 @@ desvanecer:SetScript('OnUpdate', function(_, transcurrido)
 end)
 
 -----------------------------------
+-- Una sola vez: los cuadros de jugador, objetivo, minimapa y chats pasaron a medir
+-- solo lo que se ve. Las posiciones guardadas se pasan a la medida nueva sin que
+-- nada se mueva: se coloca todo con la medida vieja y se vuelve a anotar.
+local function CambioRegion(e)
+    return e.chat or e.clave == 'player' or e.clave == 'target' or e.clave == 'minimap'
+end
+function Editor.MigrarRegiones()
+    if not db or (db.versionRegiones or 0) >= 1 or InCombatLockdown() then return end
+    -- Hace falta que existan las piezas nuevas (se crean al activarse sus módulos)
+    if not _G.RetailUIPlayerFrameBackground or not _G.RetailUITargetFrameBackground or not (Minimap and Minimap.Circle) then return end
+    local nuevas = {}
+    for _, e in ipairs(ELEMENTOS) do
+        if CambioRegion(e) then
+            nuevas[e] = e.region
+            e.region = { e.marco }
+        end
+    end
+    AplicarTodo()
+    for e, r in pairs(nuevas) do e.region = r end
+    local medidas = {}
+    for _, e in ipairs(ELEMENTOS) do
+        local conf = db.marcos[e.clave]
+        if conf and not conf.pegado and Marco(e) then
+            local l, b, w, h = RectRegion(e)
+            if l then medidas[e] = { l, b, w, h } end
+        end
+    end
+    for e, m in pairs(medidas) do
+        local conf = db.marcos[e.clave]
+        if conf.pegadoA then
+            local p = PorClave[conf.pegadoA]
+            local pl, pb
+            if p and medidas[p] then
+                pl, pb = medidas[p][1], medidas[p][2]
+            elseif p and Marco(p) then
+                pl, pb = RectRegion(p)
+            end
+            if pl then conf.dx, conf.dy = Redondear(m[1] - pl), Redondear(m[2] - pb) end
+        else
+            conf.punto, conf.x, conf.y = Anclaje(m[1], m[2], m[3], m[4])
+        end
+    end
+    db.versionRegiones = 1
+end
+
+-- Un predeterminado (anotado con la medida vieja) pasa a la medida nueva
+function Editor.ConvertirUno(e)
+    local conf = db and db.marcos[e.clave]
+    if not conf or conf.pegado or not CambioRegion(e) or InCombatLockdown() then return end
+    local nueva = e.region
+    e.region = { e.marco }
+    Aplicar(e)
+    e.region = nueva
+    local l, b, w, h = RectRegion(e)
+    if not l then return end
+    if conf.pegadoA then
+        local p = PorClave[conf.pegadoA]
+        local pl, pb
+        if p and Marco(p) then pl, pb = RectRegion(p) end
+        if pl then conf.dx, conf.dy = Redondear(l - pl), Redondear(b - pb) end
+    else
+        conf.punto, conf.x, conf.y = Anclaje(l, b, w, h)
+    end
+end
+
 -- Eventos
 
 local eventos = CreateFrame('Frame')
@@ -3084,6 +3165,7 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
         if Iniciar() then
             Enganchar()
             Editor.OrdenarAuras()
+            Editor.MigrarRegiones()
             AplicarTodo()
             if db.gargolas then PonerGargolas() end
             PrepararFlecha()

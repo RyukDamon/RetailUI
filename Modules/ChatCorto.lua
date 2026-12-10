@@ -33,10 +33,17 @@ local TIPOS = { 'SAY', 'YELL', 'EMOTE', 'WHISPER', 'WHISPER_INFORM', 'PARTY', 'P
     'RAID_WARNING', 'GUILD', 'OFFICER', 'BATTLEGROUND', 'BATTLEGROUND_LEADER' }
 
 local function ColoresDeClase()
-    if not SetChatColorNameByClass then return end
-    for _, tipo in ipairs(TIPOS) do pcall(SetChatColorNameByClass, tipo, true) end
-    for i = 1, 10 do pcall(SetChatColorNameByClass, 'CHANNEL' .. i, true) end
+    local tipos = {}
+    for _, tipo in ipairs(TIPOS) do tipos[#tipos + 1] = tipo end
+    for i = 1, 10 do tipos[#tipos + 1] = 'CHANNEL' .. i end
+    for _, tipo in ipairs(tipos) do
+        -- Se guarda en la configuración del chat y además se pone ya, porque el juego
+        -- carga esa configuración después del inicio y podía pisarla
+        if SetChatColorNameByClass then pcall(SetChatColorNameByClass, tipo, true) end
+        if ChatTypeInfo and ChatTypeInfo[tipo] then ChatTypeInfo[tipo].colorNameByClass = true end
+    end
 end
+ChatCorto.ColoresDeClase = ColoresDeClase
 
 local enganchados = {}
 local function Enganchar(marco)
@@ -76,4 +83,11 @@ end
 
 local eventos = CreateFrame('Frame')
 eventos:RegisterEvent('PLAYER_LOGIN')
-eventos:SetScript('OnEvent', function() Iniciar() end)
+-- La configuración del chat llega del servidor después: se vuelve a poner entonces
+eventos:RegisterEvent('PLAYER_ENTERING_WORLD')
+eventos:RegisterEvent('UPDATE_CHAT_WINDOWS')
+eventos:RegisterEvent('CHANNEL_UI_UPDATE')
+eventos:SetScript('OnEvent', function(_, evento)
+    Iniciar()
+    if evento ~= 'PLAYER_LOGIN' and db and db.activado then ColoresDeClase() end
+end)
