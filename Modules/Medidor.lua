@@ -113,6 +113,42 @@ local function JefeDe(guid)
     return n and base.jefes[n]
 end
 
+-- Suma un trozo de combate a otro (por ejemplo, el final de un jefe que se cortó en dos)
+local UNIR_SEGUNDOS = 15
+local function Unir(a, b)
+    for _, m in ipairs(MODOS) do
+        for nombre, j in pairs(b[m.clave] or {}) do
+            a[m.clave] = a[m.clave] or {}
+            local t = a[m.clave][nombre]
+            if not t then
+                t = { total = 0, hechizos = {} }
+                a[m.clave][nombre] = t
+            end
+            t.total = t.total + j.total
+            for h, v in pairs(j.hechizos) do t.hechizos[h] = (t.hechizos[h] or 0) + v end
+        end
+    end
+    for _, clave in ipairs({ 'enemigos', 'caidos' }) do
+        a[clave] = a[clave] or {}
+        for nombre, v in pairs(b[clave] or {}) do a[clave][nombre] = (a[clave][nombre] or 0) + v end
+    end
+    a.duracion = (a.duracion or 0) + (b.duracion or 0)
+    a.fin = b.fin
+    a.jefe = a.jefe or b.jefe
+    a.jefeMuerto = a.jefeMuerto or b.jefeMuerto
+    a.victoria = a.victoria or b.victoria
+end
+
+-- ¿Es la continuación del combate anterior? Empezó pocos segundos después,
+-- contra el mismo jefe o enemigo, y el anterior no había terminado con victoria
+-- (o es la cola del mismo jefe: golpes al cadáver, efectos periódicos)
+local function Continuacion(anterior, c)
+    if not anterior or not anterior.fin or (c.hora - anterior.fin) > UNIR_SEGUNDOS then return false end
+    local mismo = (c.jefe and c.jefe == anterior.jefe) or c.nombre == anterior.nombre
+    if not mismo then return false end
+    return not anterior.victoria or (c.jefe ~= nil and (c.duracion or 0) < 10)
+end
+
 local function Terminar()
     if not actual then return end
     local c = actual
@@ -131,8 +167,15 @@ local function Terminar()
     end
     c.nombre = nombre or 'Combate'
     c.zona = GetRealZoneText and GetRealZoneText() or nil
-    -- Victoria: el jefe (o el enemigo principal) murió en este combate
-    c.victoria = (c.caidos[c.nombre] or 0) > 0
+    c.fin = time()
+    -- Victoria: el jefe murió (se reconoce por su GUID), o cayó el enemigo principal
+    c.victoria = c.jefeMuerto or (c.caidos[c.nombre] or 0) > 0
+    if Continuacion(combates[1], c) then
+        Unir(combates[1], c)
+        Medidor.sucio = true
+        if Medidor.RefrescarHistorial then Medidor.RefrescarHistorial() end
+        return
+    end
     table.insert(combates, 1, c)
     while #combates > MAX_COMBATES do table.remove(combates) end
     Medidor.sucio = true
@@ -184,6 +227,13 @@ function Medidor.Registro(_, suceso, origen, nombre, banderas, destino, nombreDe
         and bit.band(banderasDestino, GRUPO) == 0 then
         actual.caidos = actual.caidos or {}
         actual.caidos[nombreDestino] = (actual.caidos[nombreDestino] or 0) + 1
+        if JefeDe(destino) then actual.jefeMuerto = true end
+    end
+    -- El jefe murió justo después de darse por terminado el combate
+    if suceso == 'UNIT_DIED' and not actual and combates[1] and JefeDe(destino)
+        and JefeDe(destino) == combates[1].jefe and combates[1].fin and time() - combates[1].fin <= UNIR_SEGUNDOS then
+        combates[1].victoria, combates[1].jefeMuerto = true, true
+        Medidor.sucio = true
     end
     if not banderas then return end
     if bit.band(banderas, GRUPO) == 0 then return end
