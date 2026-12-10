@@ -9,7 +9,7 @@ local _G = _G;
 function map:OnEvent(event, ...)
 	if event == 'PLAYER_LOGIN' then
 		-- Con el minimapa de Retail apagado no se toca el minimapa
-		if config.map.skin_button and not RetailUI_Apagada('Minimapa') then
+		if config.map.skin_button and not (RetailUI_Apagada and RetailUI_Apagada('Minimapa')) then
 			for index=1, Minimap:GetNumChildren() do
 				skin(select(index, Minimap:GetChildren()))
 			end

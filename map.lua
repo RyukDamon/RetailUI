@@ -1,5 +1,6 @@
--- Retail UI: se ejecuta al leer los ajustes, solo si 'Minimapa' está activado (ver Diferir.lua)
-RetailUI_Diferir('Minimapa', function(...)
+-- Retail UI: se ejecuta al leer los ajustes, solo si 'Minimapa' está activado (ver CargarReloj.lua)
+-- Si falta el aviso de carga (archivo viejo), corre en el acto como antes
+(RetailUI_Diferir or function(_, fn, ...) fn(...) end)('Minimapa', function(...)
 local addon = select(2,...);
 local config = addon.config;
 local atlas = addon.SetAtlas;
