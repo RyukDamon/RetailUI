@@ -244,6 +244,8 @@ local function PintarPanel(f)
         p.cafe:SetPoint('BOTTOMRIGHT', -3, 3)
         p.cafe:SetTexture(PERGAMINO)
     end
+    -- Al crearse queda visible: solo se muestra con el interior café
+    p.cafe:Hide()
     -- Café solo en la piel dorada; en la negra sin parche, oscuro
     if negros[f] then
         f:SetBackdropColor(0, 0, 0, 1)
