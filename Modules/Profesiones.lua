@@ -15,9 +15,10 @@ local ALTO_FILA = 16
 local FILAS = 25
 local MAX_MATERIALES = 8
 
+-- Colores de dificultad del juego, más claros para leerse bien sobre el fondo negro
 local COLOR = {
-    optimal = { 1, 0.5, 0.25 }, medium = { 1, 1, 0 }, easy = { 0.25, 0.75, 0.25 },
-    trivial = { 0.5, 0.5, 0.5 }, header = { 1, 0.82, 0 },
+    optimal = { 1, 0.6, 0.35 }, medium = { 1, 1, 0.3 }, easy = { 0.45, 0.95, 0.45 },
+    trivial = { 0.82, 0.82, 0.82 }, header = { 1, 0.82, 0 },
 }
 
 local FONDO = {
@@ -449,6 +450,8 @@ local function Crear()
         f.signo:SetHeight(14)
         f.signo:SetPoint('LEFT', 2, 0)
         f.texto = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+        f.texto:SetShadowColor(0, 0, 0, 1)
+        f.texto:SetShadowOffset(1, -1)
         f.texto:SetPoint('LEFT', 22, 0)
         f.texto:SetPoint('RIGHT', -2, 0)
         f.texto:SetJustifyH('LEFT')
