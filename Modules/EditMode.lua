@@ -1997,6 +1997,27 @@ local function RestablecerUno(e)
     ActualizarTextos()
 end
 
+-- Fondo de la barra del juego visible otra vez: lo que va sobre el fondo (barras 2 y 3,
+-- micromenú, bolsas, experiencia y reputación) vuelve a su lugar del juego y a su
+-- tamaño normal. Después se puede mover igual que siempre.
+function Editor.VolverAlFondo()
+    if not db then return end
+    for _, clave in ipairs({ 'bar2', 'bar3', 'micro', 'bags', 'xp', 'rep' }) do
+        local e = PorClave[clave]
+        if e and not Bloqueado(e) then
+            db.marcos[clave] = nil
+            if e.botones then db.barras[clave] = nil end
+            if Marco(e) then
+                if e.estado then RestaurarEstado(e) end
+                if e.botones then RestaurarBotones(e) end
+                RestaurarOriginal(e)
+            end
+        end
+    end
+    AplicarTodo()
+    ActualizarTextos()
+end
+
 local function CrearMover(e)
     local m = CreateFrame('Button', nil, UIParent)
     m:SetFrameStrata('FULLSCREEN_DIALOG')
@@ -2902,9 +2923,11 @@ local function CrearPanelBarras()
         if RetailUI_Apagada and RetailUI_Apagada('Barras') then
             -- Con la barra del juego solo hay dos opciones: fondo visible u oculto
             db.gargolas = EstiloGargolas() == 'none' and 'new' or 'none'
+            PonerGargolas()
             if db.gargolas == 'none' then
-                PonerGargolas()
                 Editor.EstadoSobreBarra()
+            else
+                Editor.VolverAlFondo()
             end
         else
             local actual = 1
