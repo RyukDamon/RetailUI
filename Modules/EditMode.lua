@@ -832,7 +832,38 @@ end
 -- Cada vez que pasa, el elemento vuelve a donde lo dejó el jugador.
 local enganchados = {}
 
+-- Volver a colocar todo un momento después (un solo pedido aunque lleguen varios)
+local Reaplicar
+do
+    local reaplicar = CreateFrame('Frame')
+    reaplicar:Hide()
+    reaplicar:SetScript('OnUpdate', function(self, dt)
+        self.falta = (self.falta or 0) - dt
+        if self.falta > 0 then return end
+        self:Hide()
+        if db and not InCombatLockdown() and not aplicando then AplicarTodo() end
+    end)
+    function Reaplicar(segundos)
+        local falta = segundos or 0.05
+        if not reaplicar:IsShown() or (reaplicar.falta or 0) < falta then reaplicar.falta = falta end
+        reaplicar:Show()
+    end
+end
+Editor.Reaplicar = Reaplicar
+
+-- Los marcos de unidad de RetailUI rehacen su dibujo (retrato, barras) al entrar al
+-- mundo y al cambiar de objetivo o foco: el cuadro se mide con ese dibujo, así que
+-- cuando cambia, todo se vuelve a colocar (si no, cada /reload quedaba corrido)
+Editor.DIBUJO_UNIDADES = { 'ChangePlayerframe', 'ChangeTargetFrame', 'ChangeToT', 'ChangeFocusFrame',
+    'ChangeFocusToT', 'ReApplyTargetFrame', 'ReApplyToT', 'ReApplyFocusFrame', 'ApplySettings' }
+
 local function Enganchar()
+    if UF and not enganchados.unidades then
+        enganchados.unidades = true
+        for _, nombre in ipairs(Editor.DIBUJO_UNIDADES) do
+            if type(UF[nombre]) == 'function' then hooksecurefunc(UF, nombre, function() Reaplicar() end) end
+        end
+    end
     for _, e in ipairs(ELEMENTOS) do
         local vigilar = { { e.marco, 'SetPoint' }, { e.marco, 'SetScale' } }
         for _, n in ipairs(e.escala) do vigilar[#vigilar + 1] = { n, 'SetScale' } end
@@ -3316,6 +3347,8 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
             Editor.OrdenarAuras()
             Editor.MigrarRegiones()
             AplicarTodo()
+            -- Otra vez cuando los demás módulos terminaron de armar sus marcos
+            Reaplicar(1)
             if db.gargolas then PonerGargolas() end
             PrepararFlecha()
         end
