@@ -1,4 +1,11 @@
 if RetailUI_RecountSuelto then return end -- Retail UI: el Recount suelto ya está cargado
+
+-- Retail UI: ¿está abierta ahora mismo esta lista desplegable?
+function RetailUI_MenuAbierto(menu)
+	local abierto = UIDROPDOWNMENU_OPEN_MENU
+	return menu and DropDownList1 and DropDownList1:IsShown()
+		and (abierto == menu or (menu.GetName and abierto == menu:GetName())) and true or false
+end
 local me={}
 local SM = LibStub:GetLibrary("LibSharedMedia-3.0")
 local Events = LibStub("AceEvent-3.0")
@@ -479,8 +486,13 @@ function Recount:CreateMainWindow()
 	theFrame.TitleClick:EnableMouse(true)
 	theFrame.TitleClick:SetScript("OnMouseDown",function(self,button) 
 							if button=="RightButton" then
-								Recount:ModeDropDownOpen(self)
-								ToggleDropDownMenu(1, nil, Recount_ModeDropDownMenu)
+								-- Retail UI: si la lista ya está abierta, el mismo clic la cierra
+								if RetailUI_MenuAbierto(Recount_ModeDropDownMenu) then
+									CloseDropDownMenus()
+								else
+									Recount:ModeDropDownOpen(self)
+									ToggleDropDownMenu(1, nil, Recount_ModeDropDownMenu)
+								end
 							end
 
 							local parent=self:GetParent()
@@ -569,6 +581,10 @@ function Recount:CreateMainWindow()
 	theFrame.FileButton:SetHeight(16)
 	theFrame.FileButton:SetPoint("RIGHT",theFrame.ResetButton,"LEFT",0,0)
 	theFrame.FileButton:SetScript("OnClick",function(self) 
+						if RetailUI_MenuAbierto(Recount_FightDropDownMenu) then
+							CloseDropDownMenus()
+							return
+						end
 						Recount:FightDropDownOpen(self)
 						ToggleDropDownMenu(1, nil, Recount_FightDropDownMenu) 
 						end)
