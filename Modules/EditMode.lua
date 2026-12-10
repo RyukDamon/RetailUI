@@ -319,9 +319,15 @@ local function Colocar(e, l, b)
         Real(f, 'SetPoint', unpack(punto))
         aplicando = false
     end
-    local rl, rb = RectRegion(e)
+    local rl, rb, rw, rh = RectRegion(e)
     local fl, fb = Rect(f)
     if not rl or not fl then return end
+    -- Nada se sale de la pantalla: el cuadro queda entero dentro
+    local W, H = UIParent:GetWidth(), UIParent:GetHeight()
+    if W and H and W > 0 and H > 0 then
+        l = math.max(0, math.min(l, W - rw))
+        b = math.max(0, math.min(b, H - rh))
+    end
     local s = Factor(f)
     aplicando = true
     Real(f, 'ClearAllPoints')
@@ -3128,7 +3134,21 @@ end)
 local function CambioRegion(e)
     return e.chat or e.clave == 'player' or e.clave == 'target' or e.clave == 'minimap'
 end
+-- Versión 2: el foco pisaba el nombre del fondo del objetivo, y el objetivo se medía
+-- (y se guardaba) con el dibujo del foco. Su posición guardada no sirve: vuelve a la de fábrica.
+local function ArreglarObjetivo()
+    local e = PorClave.target
+    local pred = PREDETERMINADO.marcos.target
+    db.marcos.target = pred and Copiar(pred) or nil
+    db.versionRegiones = 2
+    if pred and e then Editor.ConvertirUno(e) end
+end
+
 function Editor.MigrarRegiones()
+    if db and db.versionRegiones == 1 and not InCombatLockdown() and _G.RetailUITargetFrameBackground then
+        ArreglarObjetivo()
+        return
+    end
     if not db or (db.versionRegiones or 0) >= 1 or InCombatLockdown() then return end
     -- Hace falta que existan las piezas nuevas (se crean al activarse sus módulos)
     if not _G.RetailUIPlayerFrameBackground or not _G.RetailUITargetFrameBackground or not (Minimap and Minimap.Circle) then return end
@@ -3164,7 +3184,7 @@ function Editor.MigrarRegiones()
             conf.punto, conf.x, conf.y = Anclaje(m[1], m[2], m[3], m[4])
         end
     end
-    db.versionRegiones = 1
+    db.versionRegiones = 2
 end
 
 -- Un predeterminado (anotado con la medida vieja) pasa a la medida nueva

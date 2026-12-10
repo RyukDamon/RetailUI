@@ -2025,7 +2025,8 @@ function Module.ChangeFocusFrame()
     FocusFrameBackground:Hide()
 
     if not frame.FocusFrameBackground then
-        local background = FocusFrame:CreateTexture('RetailUITargetFrameBackground')
+        -- Nombre propio: antes repetía el del objetivo y lo pisaba (el editor medía mal el objetivo)
+        local background = FocusFrame:CreateTexture('RetailUIFocusFrameBackground')
         background:SetDrawLayer('BACKGROUND', 2)
         background:SetTexture(
             'Interface\\Addons\\RetailUI\\Textures\\UI-HUD-UnitFrame-Target-PortraitOn-BACKGROUND'
