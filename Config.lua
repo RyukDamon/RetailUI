@@ -469,7 +469,7 @@ local options = {
                 medidor = {
                     type = 'toggle',
                     name = 'Medidor de combate',
-                    desc = 'Ventana pequeña con el daño hecho, la sanación, las interrupciones y las disipaciones de tu grupo o banda. Clic en el título para cambiar lo que mide; clic derecho para ver el último combate o el total. También con /medidor.',
+                    desc = 'Ventana pequeña con el daño hecho, la sanación, las interrupciones, las disipaciones, el daño recibido y las muertes de tu grupo o banda. Clic en el título para cambiar lo que mide; clic derecho para ver el último combate o el total. También con /medidor.',
                     width = 'full',
                     order = 2.3,
                     get = function() local m = DF.Medidor and DF.Medidor.Ajustes(); return m and m.activado end,
@@ -477,6 +477,14 @@ local options = {
                         DF.Medidor.Cambiar('activado', v and true or false)
                         if v then DF.Medidor.Mostrar(true) end
                     end,
+                },
+                historial = {
+                    type = 'execute',
+                    name = 'Historial de batallas',
+                    desc = 'Las últimas 30 batallas: contra quién, dónde, cuánto duraron, y el daño, la sanación, el daño recibido, las interrupciones, las disipaciones y las muertes de cada una. También con /medidor historial.',
+                    order = 2.32,
+                    disabled = function() return not (DF.Medidor and DF.Medidor.Historial) end,
+                    func = function() DF.Medidor.Historial(true) end,
                 },
                 soloJefes = {
                     type = 'toggle',

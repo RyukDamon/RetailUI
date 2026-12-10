@@ -11,7 +11,7 @@ DF.Medidor = Medidor
 local PREDETERMINADO = { profile = {
     activado = true, visible = true, modo = 1, tramo = 'actual', soloJefes = false,
     ancho = 230, alto = 190, posicion = nil,
-} }
+}, char = { combates = {} } }
 local db
 
 local MODOS = {
@@ -19,7 +19,10 @@ local MODOS = {
     { clave = 'sana', nombre = 'Sanación' },
     { clave = 'inte', nombre = 'Interrupciones' },
     { clave = 'disi', nombre = 'Disipaciones' },
+    { clave = 'reci', nombre = 'Daño recibido' },
+    { clave = 'muer', nombre = 'Muertes' },
 }
+Medidor.MODOS = MODOS
 local MAX_COMBATES = 30
 
 -----------------------------------
@@ -27,7 +30,8 @@ local MAX_COMBATES = 30
 
 -- Un tramo: un combate o el total. modo -> jugador -> { total, hechizos = { nombre = valor } }
 local function Tramo(nombre)
-    return { nombre = nombre, hora = time(), inicio = GetTime(), dano = {}, sana = {}, inte = {}, disi = {}, enemigos = {} }
+    return { nombre = nombre, hora = time(), inicio = GetTime(), dano = {}, sana = {}, inte = {}, disi = {},
+        reci = {}, muer = {}, enemigos = {}, caidos = {} }
 end
 
 local total = Tramo('Total')
@@ -68,6 +72,7 @@ local function Clase(nombre, guid)
 end
 
 local function Anotar(tramo, modo, nombre, hechizo, valor)
+    tramo[modo] = tramo[modo] or {}
     local j = tramo[modo][nombre]
     if not j then
         j = { total = 0, hechizos = {} }
@@ -80,7 +85,7 @@ end
 -- Resta un combate del total (cuando no se guarda porque no era de jefe)
 local function Restar(tramo)
     for _, m in ipairs(MODOS) do
-        for nombre, j in pairs(tramo[m.clave]) do
+        for nombre, j in pairs(tramo[m.clave] or {}) do
             local t = total[m.clave][nombre]
             if t then
                 t.total = t.total - j.total
@@ -113,7 +118,7 @@ local function Terminar()
     local c = actual
     actual = nil
     c.duracion = GetTime() - c.inicio
-    local hay = next(c.dano) or next(c.sana) or next(c.inte) or next(c.disi)
+    local hay = next(c.dano) or next(c.sana) or next(c.inte) or next(c.disi) or next(c.reci) or next(c.muer)
     if not hay or (db.soloJefes and not c.jefe) then
         if hay then Restar(c) end
         Medidor.sucio = true
@@ -125,10 +130,13 @@ local function Terminar()
         for e, v in pairs(c.enemigos) do if v > mayor then nombre, mayor = e, v end end
     end
     c.nombre = nombre or 'Combate'
-    c.enemigos = nil
+    c.zona = GetRealZoneText and GetRealZoneText() or nil
+    -- Victoria: el jefe (o el enemigo principal) murió en este combate
+    c.victoria = (c.caidos[c.nombre] or 0) > 0
     table.insert(combates, 1, c)
     while #combates > MAX_COMBATES do table.remove(combates) end
     Medidor.sucio = true
+    if Medidor.RefrescarHistorial then Medidor.RefrescarHistorial() end
 end
 Medidor.Terminar = Terminar
 
@@ -137,10 +145,47 @@ local SANA = { SPELL_HEAL = true, SPELL_PERIODIC_HEAL = true }
 local CUERPO = 'Cuerpo a cuerpo'
 
 -- 3.3.5: hora, suceso, origen (guid, nombre, banderas), destino (guid, nombre, banderas), resto
+local ultimoGolpe = {} -- jugador -> lo último que le pegó (para saber de qué murió)
+
 function Medidor.Registro(_, suceso, origen, nombre, banderas, destino, nombreDestino, banderasDestino, a9, a10, a11, a12, a13)
-    if not banderas then return end
     -- Un jefe pelea con el grupo: el combate lleva su nombre
     if actual and not actual.jefe then actual.jefe = JefeDe(destino) or JefeDe(origen) end
+    -- Lo que recibe el grupo (sin mascotas) y sus muertes
+    if banderasDestino and nombreDestino and bit.band(banderasDestino, GRUPO) ~= 0 and bit.band(banderasDestino, MASCOTA) == 0 then
+        local cantidad, golpe
+        if suceso == 'SWING_DAMAGE' then
+            cantidad, golpe = a9, CUERPO
+        elseif DANO[suceso] then
+            cantidad, golpe = a12, a10
+        elseif suceso == 'ENVIRONMENTAL_DAMAGE' then
+            cantidad, golpe = a10, 'Entorno'
+        end
+        local amigo = banderas and bit.band(banderas, AMISTOSO) ~= 0
+        if cantidad and cantidad > 0 and not amigo then
+            -- Una caída o el entorno no empiezan un combate por sí solos
+            if nombre then Empezar() end
+            local de = nombre or 'Entorno'
+            ultimoGolpe[nombreDestino] = (golpe or '?') .. ' (' .. de .. ')'
+            Clase(nombreDestino, destino)
+            if actual then Anotar(actual, 'reci', nombreDestino, de, cantidad) end
+            Anotar(total, 'reci', nombreDestino, de, cantidad)
+            Medidor.sucio = true
+        elseif suceso == 'UNIT_DIED' then
+            local causa = ultimoGolpe[nombreDestino] or 'Desconocido'
+            ultimoGolpe[nombreDestino] = nil
+            Clase(nombreDestino, destino)
+            if actual then Anotar(actual, 'muer', nombreDestino, causa, 1) end
+            Anotar(total, 'muer', nombreDestino, causa, 1)
+            Medidor.sucio = true
+        end
+    end
+    -- Enemigos que cayeron en este combate
+    if suceso == 'UNIT_DIED' and actual and nombreDestino and banderasDestino and bit.band(banderasDestino, AMISTOSO) == 0
+        and bit.band(banderasDestino, GRUPO) == 0 then
+        actual.caidos = actual.caidos or {}
+        actual.caidos[nombreDestino] = (actual.caidos[nombreDestino] or 0) + 1
+    end
+    if not banderas then return end
     if bit.band(banderas, GRUPO) == 0 then return end
     -- Lo que hace una mascota cuenta para su dueño (con el nombre de la mascota delante)
     local prefijo = ''
@@ -202,6 +247,7 @@ end
 
 local ALTO_FILA = 18
 local ventana
+local Iniciar -- se define en el arranque
 local elegido       -- combate guardado elegido en el menú (si no, se usa db.tramo)
 local detalle       -- jugador cuyo detalle de hechizos se está viendo
 
@@ -233,7 +279,7 @@ end
 -- Lo que se ve: jugadores, o los hechizos del jugador elegido
 local function Lista()
     local modo = MODOS[db.modo] or MODOS[1]
-    local datos = Visto()[modo.clave]
+    local datos = Visto()[modo.clave] or {}
     local lista, suma = {}, 0
     if detalle then
         local j = datos[detalle]
@@ -281,6 +327,7 @@ local function Refrescar()
     if not ventana or not ventana:IsShown() then return end
     ventana.titulo:SetText(Titulo())
     if detalle then ventana.atras:Show() else ventana.atras:Hide() end
+    if ventana.libro then if detalle then ventana.libro:Hide() else ventana.libro:Show() end end
     local lista, suma = Lista()
     local maximo = lista[1] and lista[1][2] or 1
     local visibles = Visibles()
@@ -346,6 +393,7 @@ local function Menu(ancla)
             end,
         }
     end
+    opciones[#opciones + 1] = { text = 'Historial de batallas...', notCheckable = true, func = function() Medidor.Historial(true) end }
     opciones[#opciones + 1] = { text = 'Opciones', isTitle = true, notCheckable = true }
     opciones[#opciones + 1] = { text = 'Guardar solo combates de jefes', checked = db.soloJefes, keepShownOnClick = true,
         func = function() db.soloJefes = not db.soloJefes end }
@@ -388,7 +436,7 @@ local function CrearVentana()
     -- Título: abre el menú
     local cabeza = CreateFrame('Button', nil, ventana)
     cabeza:SetPoint('TOPLEFT', 6, -6)
-    cabeza:SetPoint('TOPRIGHT', -84, -6)
+    cabeza:SetPoint('TOPRIGHT', -104, -6)
     cabeza:SetHeight(18)
     cabeza:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
     cabeza:RegisterForDrag('LeftButton')
@@ -438,6 +486,11 @@ local function CrearVentana()
         Refrescar()
     end)
     ventana.atras:SetPoint('RIGHT', compartir, 'LEFT', -2, 0)
+    local libro = H.Boton(ventana, 'Interface\\Buttons\\UI-GuildButton-PublicNote-Up', 'Historial de batallas', function()
+        Medidor.Historial()
+    end)
+    libro:SetPoint('RIGHT', compartir, 'LEFT', -2, 0)
+    ventana.libro = libro
 
     ventana.filas = {}
     for i = 1, 45 do
@@ -512,11 +565,401 @@ function Medidor.Ver(jugador) detalle = jugador; Refrescar() end
 function Medidor.Elegir(c) elegido = c; Refrescar() end
 
 -----------------------------------
+-- Historial de batallas: la lista de combates guardados (contra quién, dónde,
+-- cuánto duró y los totales) y, al elegir uno, el detalle de cada medida.
+
+local historial
+local ALTO_BATALLA = 34
+local PESTANAS = {
+    { clave = 'dano', nombre = 'Daño', porSegundo = true },
+    { clave = 'sana', nombre = 'Sanación', porSegundo = true },
+    { clave = 'reci', nombre = 'Recibido', porSegundo = true },
+    { clave = 'inte', nombre = 'Interrupciones' },
+    { clave = 'disi', nombre = 'Disipaciones' },
+    { clave = 'muer', nombre = 'Muertes' },
+    { clave = 'enemigos', nombre = 'Enemigos' },
+}
+Medidor.PESTANAS = PESTANAS
+
+local function Suma(c, clave)
+    local n = 0
+    for _, j in pairs(c[clave] or {}) do n = n + (type(j) == 'table' and j.total or j) end
+    return n
+end
+Medidor.Suma = Suma
+
+-- Combates que se muestran (todos, o solo los de jefes)
+local function Batallas()
+    local lista = {}
+    for _, c in ipairs(combates) do
+        if not historial.soloJefes or c.jefe then lista[#lista + 1] = c end
+    end
+    return lista
+end
+
+-- Filas del detalle: jugadores, hechizos de un jugador, o enemigos
+local function ListaDetalle(c, clave, jugador)
+    local lista, suma = {}, 0
+    if clave == 'enemigos' then
+        for nombre, v in pairs(c.enemigos or {}) do
+            local caidos = c.caidos and c.caidos[nombre]
+            lista[#lista + 1] = { nombre, v, caidos and caidos > 1 and (nombre .. ' x' .. caidos) or nombre }
+            suma = suma + v
+        end
+    elseif jugador then
+        local j = (c[clave] or {})[jugador]
+        for h, v in pairs(j and j.hechizos or {}) do
+            lista[#lista + 1] = { h, v }
+            suma = suma + v
+        end
+    else
+        for nombre, j in pairs(c[clave] or {}) do
+            lista[#lista + 1] = { nombre, j.total }
+            suma = suma + j.total
+        end
+    end
+    table.sort(lista, function(a, b) return a[2] > b[2] end)
+    return lista, suma
+end
+Medidor.ListaDetalle = ListaDetalle
+
+local function Resumen(c)
+    local d = math.max(1, c.duracion or 1)
+    return string.format('Daño: |cffffffff%s|r (%s/s)   Sanación: |cffffffff%s|r (%s/s)   Recibido: |cffffffff%s|r\nInterrupciones: |cffffffff%d|r   Disipaciones: |cffffffff%d|r   Muertes: |cffffffff%d|r',
+        Numero(Suma(c, 'dano')), Numero(Suma(c, 'dano') / d), Numero(Suma(c, 'sana')), Numero(Suma(c, 'sana') / d),
+        Numero(Suma(c, 'reci')), Suma(c, 'inte'), Suma(c, 'disi'), Suma(c, 'muer'))
+end
+Medidor.Resumen = Resumen
+
+-- Texto para compartir la batalla elegida en el chat
+local function LineasBatalla()
+    local h = historial
+    local c = h and h.elegida
+    if not c then return {} end
+    local p = PESTANAS[h.pestana]
+    local lista = ListaDetalle(c, p.clave, h.jugador)
+    local lineas = { string.format('Retail UI - %s (%s, %s) - %s%s:', c.nombre, date('%d/%m %H:%M', c.hora), Duracion(c.duracion),
+        h.jugador and (h.jugador .. ': ') or '', p.nombre) }
+    for i, e in ipairs(lista) do
+        if i > 10 then break end
+        lineas[#lineas + 1] = string.format('%d. %s  %s', i, e[3] or e[1], Numero(e[2]))
+    end
+    return lineas
+end
+Medidor.LineasBatalla = LineasBatalla
+
+local RefrescarHistorial
+
+local function RefrescarDetalle()
+    local h = historial
+    local c = h.elegida
+    if not c then
+        h.cabeza:SetText('Elige una batalla de la lista')
+        h.resumen:SetText('')
+        for _, f in ipairs(h.barras) do f:Hide() end
+        h.atras:Hide()
+        return
+    end
+    h.cabeza:SetText((c.victoria and '|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t ' or '') .. c.nombre .. (c.jefe and '  |cffffd100(jefe)|r' or ''))
+    h.resumen:SetText(Resumen(c))
+    for i, b in ipairs(h.pestanas) do
+        if i == h.pestana then b:LockHighlight() else b:UnlockHighlight() end
+    end
+    local p = PESTANAS[h.pestana]
+    if h.jugador then h.atras:Show() else h.atras:Hide() end
+    local lista, suma = ListaDetalle(c, p.clave, h.jugador)
+    local maximo = lista[1] and lista[1][2] or 1
+    local d = math.max(1, c.duracion or 1)
+    local alto = h.detalle:GetHeight()
+    if type(alto) ~= 'number' then alto = 300 end
+    local visibles = math.max(1, math.min(#h.barras, math.floor((alto - 8) / (ALTO_FILA + 1))))
+    local desde = math.max(0, math.min(h.desdeDetalle or 0, #lista - visibles))
+    h.desdeDetalle = desde
+    local claseJugador = h.jugador and clases[h.jugador]
+    for i, f in ipairs(h.barras) do
+        local e = i <= visibles and lista[desde + i]
+        if e then
+            local color = RAID_CLASS_COLORS[claseJugador or (p.clave ~= 'enemigos' and clases[e[1]]) or ''] or { r = 0.6, g = 0.25, b = 0.2 }
+            f.clave = (p.clave ~= 'enemigos' and not h.jugador) and e[1] or nil
+            f:SetStatusBarColor(color.r, color.g, color.b, 0.85)
+            f:SetMinMaxValues(0, maximo)
+            f:SetValue(e[2])
+            f.nombre:SetText((desde + i) .. '. ' .. (e[3] or e[1]))
+            local pct = suma > 0 and e[2] * 100 / suma or 0
+            local extra = p.porSegundo and ('  ' .. Numero(e[2] / d) .. '/s') or ''
+            f.valor:SetText(Numero(e[2]) .. extra .. ' |cffbbbbbb(' .. string.format('%.0f', pct) .. '%)|r')
+            f:Show()
+        else
+            f.clave = nil
+            f:Hide()
+        end
+    end
+    if lista[1] then h.vacio:Hide() else h.vacio:Show() end
+end
+
+function RefrescarHistorial()
+    local h = historial
+    if not h or not h:IsShown() then return end
+    local lista = Batallas()
+    local alto = h.lista:GetHeight()
+    if type(alto) ~= 'number' then alto = 330 end
+    local visibles = math.max(1, math.min(#h.filas, math.floor(alto / ALTO_BATALLA)))
+    FauxScrollFrame_Update(h.desplazar, #lista, visibles, ALTO_BATALLA)
+    local desde = FauxScrollFrame_GetOffset(h.desplazar)
+    for i, f in ipairs(h.filas) do
+        local c = i <= visibles and lista[desde + i]
+        if c then
+            f.batalla = c
+            local color = c.jefe and '|cffffd100' or '|cffffffff'
+            f.arriba:SetText((c.victoria and '|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t ' or '|TInterface\\RaidFrame\\ReadyCheck-NotReady:14|t ') .. color .. c.nombre .. '|r')
+            f.abajo:SetText(string.format('%s · %s · %s · %s de daño', c.zona or '?', date('%d/%m %H:%M', c.hora),
+                Duracion(c.duracion), Numero(Suma(c, 'dano'))))
+            if c == h.elegida then f.marca:Show() else f.marca:Hide() end
+            f:Show()
+        else
+            f.batalla = nil
+            f:Hide()
+        end
+    end
+    h.total:SetText(#lista .. (#lista == 1 and ' batalla' or ' batallas'))
+    if lista[1] then h.sinBatallas:Hide() else h.sinBatallas:Show() end
+    RefrescarDetalle()
+end
+Medidor.RefrescarHistorial = function() if RefrescarHistorial then RefrescarHistorial() end end
+
+StaticPopupDialogs['DF_BORRAR_BATALLA'] = {
+    text = '¿Borrar esta batalla del historial?',
+    button1 = 'Borrar', button2 = 'Cancelar',
+    OnAccept = function()
+        local h = historial
+        for i, c in ipairs(combates) do
+            if c == h.elegida then table.remove(combates, i) break end
+        end
+        if elegido == h.elegida then elegido = nil end
+        h.elegida, h.jugador = combates[1] or false, false
+        RefrescarHistorial()
+        Refrescar()
+    end,
+    timeout = 0, whileDead = 1, hideOnEscape = 1,
+}
+
+local function CrearHistorial()
+    local H = DF.Herramientas
+    local h = CreateFrame('Frame', 'DFMedidorHistorial', UIParent)
+    historial = h
+    h.pestana, h.desdeDetalle = 1, 0
+    h.elegida, h.jugador, h.soloJefes = false, false, false
+    h:SetWidth(780)
+    h:SetHeight(470)
+    h:SetPoint('CENTER')
+    h:SetFrameStrata('HIGH')
+    h:SetToplevel(true)
+    h:SetClampedToScreen(true)
+    h:EnableMouse(true)
+    h:SetMovable(true)
+    h:RegisterForDrag('LeftButton')
+    h:SetScript('OnDragStart', h.StartMoving)
+    h:SetScript('OnDragStop', h.StopMovingOrSizing)
+    H.Material(h)
+    tinsert(UISpecialFrames, 'DFMedidorHistorial')
+
+    local titulo = h:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    titulo:SetPoint('TOP', 0, -8)
+    titulo:SetText('Historial de batallas')
+    local cerrar = CreateFrame('Button', nil, h, 'UIPanelCloseButton')
+    cerrar:SetPoint('TOPRIGHT', 0, 0)
+
+    -- Izquierda: la lista de batallas
+    h.lista = CreateFrame('Frame', nil, h)
+    h.lista:SetPoint('TOPLEFT', 12, -56)
+    h.lista:SetPoint('BOTTOMLEFT', 12, 40)
+    h.lista:SetWidth(290)
+    H.Interior(h.lista)
+    h.solo = CreateFrame('CheckButton', 'DFMedidorHistorialJefes', h, 'UICheckButtonTemplate')
+    h.solo:SetWidth(24)
+    h.solo:SetHeight(24)
+    h.solo:SetPoint('TOPLEFT', 10, -28)
+    _G['DFMedidorHistorialJefesText']:SetText('Solo jefes')
+    h.solo:SetScript('OnClick', function(self)
+        h.soloJefes = self:GetChecked() and true or false
+        RefrescarHistorial()
+    end)
+    h.total = h:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+    h.total:SetPoint('TOPRIGHT', h.lista, 'TOPRIGHT', -4, 18)
+    h.desplazar = CreateFrame('ScrollFrame', 'DFMedidorHistorialDesplazar', h.lista, 'FauxScrollFrameTemplate')
+    h.desplazar:SetPoint('TOPLEFT', 0, -4)
+    h.desplazar:SetPoint('BOTTOMRIGHT', -24, 4)
+    H.FondoBarra(h.desplazar)
+    h.desplazar:SetScript('OnVerticalScroll', function(self, x)
+        FauxScrollFrame_OnVerticalScroll(self, x, ALTO_BATALLA, RefrescarHistorial)
+    end)
+    h.filas = {}
+    for i = 1, 16 do
+        local f = CreateFrame('Button', nil, h.lista)
+        f:SetHeight(ALTO_BATALLA - 2)
+        f:SetPoint('TOPLEFT', 4, -4 - (i - 1) * ALTO_BATALLA)
+        f:SetPoint('RIGHT', h.lista, 'RIGHT', -26, 0)
+        f:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+        f.marca = f:CreateTexture(nil, 'BACKGROUND')
+        f.marca:SetAllPoints()
+        f.marca:SetTexture(1, 0.82, 0, 0.15)
+        f.arriba = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+        f.arriba:SetPoint('TOPLEFT', 4, -3)
+        f.arriba:SetPoint('RIGHT', -4, 0)
+        f.arriba:SetJustifyH('LEFT')
+        f.abajo = f:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+        f.abajo:SetPoint('BOTTOMLEFT', 4, 3)
+        f.abajo:SetPoint('RIGHT', -4, 0)
+        f.abajo:SetJustifyH('LEFT')
+        f:SetScript('OnClick', function(self)
+            if not self.batalla then return end
+            h.elegida, h.jugador, h.desdeDetalle = self.batalla, false, 0
+            RefrescarHistorial()
+        end)
+        f:Hide()
+        h.filas[i] = f
+    end
+    h.sinBatallas = h.lista:CreateFontString(nil, 'OVERLAY', 'GameFontDisable')
+    h.sinBatallas:SetPoint('CENTER')
+    h.sinBatallas:SetText('Todavía no hay batallas guardadas')
+
+    -- Derecha: el detalle de la batalla elegida
+    h.cabeza = h:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+    h.cabeza:SetPoint('TOPLEFT', h.lista, 'TOPRIGHT', 14, 22)
+    h.cabeza:SetPoint('RIGHT', -40, 0)
+    h.cabeza:SetJustifyH('LEFT')
+    h.resumen = h:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+    h.resumen:SetPoint('TOPLEFT', h.cabeza, 'BOTTOMLEFT', 0, -6)
+    h.resumen:SetPoint('RIGHT', -16, 0)
+    h.resumen:SetJustifyH('LEFT')
+    h.pestanas = {}
+    local anterior
+    for i, p in ipairs(PESTANAS) do
+        local b = CreateFrame('Button', 'DFMedidorHistorialPestana' .. i, h, 'UIPanelButtonTemplate')
+        b:SetHeight(20)
+        b:SetWidth(i == 4 and 96 or (i == 5 and 86 or 62))
+        b:SetText(p.nombre)
+        if anterior then b:SetPoint('LEFT', anterior, 'RIGHT', 2, 0) else b:SetPoint('TOPLEFT', h.lista, 'TOPRIGHT', 12, -40) end
+        b:SetScript('OnClick', function()
+            h.pestana, h.jugador, h.desdeDetalle = i, false, 0
+            RefrescarDetalle()
+        end)
+        anterior = b
+        h.pestanas[i] = b
+    end
+    h.detalle = CreateFrame('Frame', nil, h)
+    h.detalle:SetPoint('TOPLEFT', h.lista, 'TOPRIGHT', 12, -64)
+    h.detalle:SetPoint('BOTTOMRIGHT', -12, 40)
+    H.Interior(h.detalle)
+    h.detalle:EnableMouseWheel(true)
+    h.detalle:SetScript('OnMouseWheel', function(_, d)
+        h.desdeDetalle = math.max(0, (h.desdeDetalle or 0) - d)
+        RefrescarDetalle()
+    end)
+    h.barras = {}
+    for i = 1, 20 do
+        local f = CreateFrame('StatusBar', nil, h.detalle)
+        f:SetHeight(ALTO_FILA)
+        f:SetPoint('TOPLEFT', 4, -4 - (i - 1) * (ALTO_FILA + 1))
+        f:SetPoint('RIGHT', h.detalle, 'RIGHT', -4, 0)
+        f:SetStatusBarTexture('Interface\\TargetingFrame\\UI-StatusBar')
+        f:EnableMouse(true)
+        f.fondo = f:CreateTexture(nil, 'BACKGROUND')
+        f.fondo:SetAllPoints()
+        f.fondo:SetTexture(0, 0, 0, 0.4)
+        f.nombre = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+        f.nombre:SetPoint('LEFT', 4, 0)
+        f.nombre:SetPoint('RIGHT', -150, 0)
+        f.nombre:SetJustifyH('LEFT')
+        f.valor = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+        f.valor:SetPoint('RIGHT', -4, 0)
+        -- Clic en un jugador: de dónde salieron sus números; clic derecho: volver
+        f:SetScript('OnMouseUp', function(self, boton)
+            if boton == 'RightButton' then
+                h.jugador = false
+            elseif self.clave then
+                h.jugador, h.desdeDetalle = self.clave, 0
+            end
+            RefrescarDetalle()
+        end)
+        f:Hide()
+        h.barras[i] = f
+    end
+    h.vacio = h.detalle:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+    h.vacio:SetPoint('CENTER')
+    h.vacio:SetText('Nada que mostrar en esta batalla')
+
+    -- Botones de abajo
+    h.atras = CreateFrame('Button', nil, h, 'UIPanelButtonTemplate')
+    h.atras:SetWidth(90)
+    h.atras:SetHeight(22)
+    h.atras:SetText('< Volver')
+    h.atras:SetPoint('BOTTOMLEFT', h.detalle, 'TOPRIGHT', -90, 26)
+    h.atras:SetScript('OnClick', function() h.jugador = false; RefrescarDetalle() end)
+    local function BotonAbajo(texto, ancho, alClic)
+        local b = CreateFrame('Button', nil, h, 'UIPanelButtonTemplate')
+        b:SetWidth(ancho)
+        b:SetHeight(22)
+        b:SetText(texto)
+        b:SetScript('OnClick', alClic)
+        return b
+    end
+    h.ver = BotonAbajo('Ver en el medidor', 140, function()
+        if not h.elegida then return end
+        Medidor.Mostrar(true)
+        elegido, detalle = h.elegida, nil
+        local p = PESTANAS[h.pestana]
+        for i, m in ipairs(MODOS) do if m.clave == p.clave then db.modo = i end end
+        Refrescar()
+    end)
+    h.ver:SetPoint('BOTTOMRIGHT', -12, 12)
+    h.compartir = BotonAbajo('Compartir', 100, function(self)
+        if h.elegida then H.MenuCompartir(self, LineasBatalla) end
+    end)
+    h.compartir:SetPoint('RIGHT', h.ver, 'LEFT', -4, 0)
+    h.borrar = BotonAbajo('Borrar batalla', 120, function()
+        if h.elegida then StaticPopup_Show('DF_BORRAR_BATALLA') end
+    end)
+    h.borrar:SetPoint('RIGHT', h.compartir, 'LEFT', -4, 0)
+    local ayuda = h:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+    ayuda:SetPoint('BOTTOMLEFT', 14, 18)
+    ayuda:SetText('|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t ganada   |TInterface\\RaidFrame\\ReadyCheck-NotReady:14|t sin terminar   |cffffd100dorado|r: jefe   ·   Clic en un jugador: sus hechizos')
+
+    h:SetScript('OnShow', RefrescarHistorial)
+    h:Hide()
+end
+
+function Medidor.Historial(mostrar)
+    if not Iniciar() then return end
+    if not historial then CrearHistorial() end
+    if mostrar == nil then mostrar = not historial:IsShown() end
+    if mostrar then
+        if not historial.elegida then historial.elegida = combates[1] or false end
+        historial:Show()
+        RefrescarHistorial()
+    else
+        historial:Hide()
+    end
+end
+
+-----------------------------------
 -- Arranque
 
-local function Iniciar()
+function Iniciar()
     if db or not DF.db then return db end
-    db = DF.db:RegisterNamespace('Medidor', PREDETERMINADO).profile
+    local espacio = DF.db:RegisterNamespace('Medidor', PREDETERMINADO)
+    db = espacio.profile
+    -- El historial de batallas se guarda por personaje entre sesiones
+    if type(espacio.char) == 'table' then
+        local guardados = espacio.char.combates
+        if type(guardados) == 'table' and guardados ~= combates then
+            for i, c in ipairs(guardados) do
+                if i > MAX_COMBATES then break end
+                combates[#combates + 1] = c
+            end
+        end
+        espacio.char.combates = combates
+    end
     return db
 end
 
@@ -542,6 +985,10 @@ end
 SLASH_DFMEDIDOR1 = '/medidor'
 SlashCmdList['DFMEDIDOR'] = function(texto)
     if not Iniciar() then return end
+    if texto == 'historial' then
+        Medidor.Historial()
+        return
+    end
     if texto == 'reiniciar' then
         Medidor.Reiniciar()
         elegido, detalle = nil, nil

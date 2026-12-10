@@ -105,6 +105,7 @@ local ACCESOS = {
     { 'Modo edición', '/editar', function() if SlashCmdList.DFUIEDITAR then SlashCmdList.DFUIEDITAR('') end end },
     { 'Tamaño de la interfaz', '/escala', function() if SlashCmdList.DFESCALA then SlashCmdList.DFESCALA('') end end },
     { 'Opciones de Retail UI', '/df', function() if DF.SlashCommand then DF:SlashCommand('') end end },
+    { 'Historial de batallas', '/medidor historial', function() if DF.Medidor and DF.Medidor.Historial then DF.Medidor.Historial(true) end end },
 }
 Centro.ACCESOS = ACCESOS
 
