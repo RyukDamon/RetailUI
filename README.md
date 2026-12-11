@@ -11,15 +11,16 @@ Interfaz al estilo del WoW actual (Retail) para el cliente **3.3.5a (Wrath of th
 
 ## Instalación
 
-1. Descarga el archivo `.zip` desde la sección **Releases** del repositorio (o el botón verde **Code → Download ZIP**).
-2. Descomprímelo.
-3. **La carpeta debe llamarse exactamente `RetailUI`.**
-   Si descargaste con *Download ZIP*, la carpeta se llamará algo como `RetailUI-main`: cámbiale el nombre a `RetailUI`.
-4. Cópiala en `World of Warcraft\Interface\AddOns\`.
-   Debe quedar así: `Interface\AddOns\RetailUI\RetailUI.toc`
-5. Entra al juego y, en la pantalla de personajes, revisa en **AddOns** que esté activado **Retail UI by Ryuk**.
+1. Descarga el archivo `RetailUI-vX.X.zip` desde la sección **Releases** del repositorio.
+2. Descomprímelo **dentro de** `World of Warcraft\Interface\AddOns\`.
+   Quedan dos carpetas, las dos hacen falta:
+   - `Interface\AddOns\RetailUI\RetailUI.toc`
+   - `Interface\AddOns\RetailUI_Partes\RetailUI_Partes.toc` (guarda qué partes apagas desde el menú, como el minimapa o las barras de Retail)
+3. Entra al juego y, en la pantalla de personajes, revisa en **AddOns** que estén activados **Retail UI by Ryuk** y **Retail UI - Partes**.
 
-Para actualizar: borra la carpeta `RetailUI` vieja y pon la nueva. Tus ajustes se guardan aparte (en la carpeta `WTF`), no se pierden.
+Para actualizar: borra las dos carpetas viejas y descomprime el zip nuevo igual que la primera vez. Tus ajustes se guardan aparte (en la carpeta `WTF`), no se pierden.
+
+> Si en vez del zip de Releases usas el botón verde **Code → Download ZIP**, tendrás que armarlo a mano: la carpeta `RetailUI-main` se renombra a `RetailUI`, y la carpeta `RetailUI\Extras\RetailUI_Partes` se copia aparte en `AddOns`. Es más fácil usar el zip de Releases.
 
 Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórrala: si quedan las dos, chocan entre sí.
 
