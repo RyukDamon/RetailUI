@@ -832,9 +832,9 @@ end
 -- Borde derecho de lo que ocupa el lugar de las posturas: con las barras del juego,
 -- la de tótems o la de control van ahí mismo y pueden ser más anchas
 function Editor.FinPostura(sl, sw)
-    -- Sin posturas (brujo, cazador...) la barra no ocupa lugar: la mascota va ahí mismo
-    local sinFormas = GetNumShapeshiftForms and GetNumShapeshiftForms() == 0
-    local fin = sinFormas and (sl - Editor.Separacion()) or (sl + sw)
+    -- Siempre primero las posturas y a su derecha la mascota (sin posturas, su lugar
+    -- queda reservado igual)
+    local fin = sl + sw
     if RetailUI_Apagada and RetailUI_Apagada('Barras') then
         for _, nombre in ipairs({ 'MultiCastActionBarFrame', 'PossessBarFrame' }) do
             local f = _G[nombre]
@@ -854,10 +854,7 @@ function Editor.SobreBarras(e, conf)
     local ml, techo, mw = Editor.TechoBarras()
     if not ml then return end
     local x = ml + (conf.dx or 0)
-    local sinFormas = GetNumShapeshiftForms and GetNumShapeshiftForms() == 0
-    if conf.trasPostura and sinFormas then
-        x = ml + (conf.dx or 0) -- sin posturas, la mascota va en su lugar
-    elseif conf.trasPostura and PorClave.stance and Marco(PorClave.stance) then
+    if conf.trasPostura and PorClave.stance and Marco(PorClave.stance) then
         local sl, _, sw = RectRegion(PorClave.stance)
         if sl then x = Editor.FinPostura(sl, sw) + Editor.Separacion() + (conf.dx or 0) end
     elseif conf.centro then
@@ -948,7 +945,7 @@ local function Guardar(e, arrastrado)
         if ml and b >= techo - 6 and b <= techo + 60 and l < ml + mw and l + w > ml then
             local tras = e.clave == 'pet'
             local dx = l - ml
-            if tras and not (GetNumShapeshiftForms and GetNumShapeshiftForms() == 0) then
+            if tras then
                 local sl, _, sw = RectRegion(PorClave.stance)
                 dx = l - (Editor.FinPostura(sl or ml, sw or 0) + Editor.Separacion())
             end
