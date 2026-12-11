@@ -72,7 +72,9 @@ local ELEMENTOS = {
         region = Lista('MultiBarLeftButton', 12) },
     { clave = 'pet', nombre = 'Barra de mascota', marco = 'pUiPetBarHolder',
         region = Lista('PetActionButton', 10), escala = { 'pUiPetBar' }, soloRaton = true },
-    { clave = 'stance', nombre = 'Barra de posturas', marco = 'pUiStanceHolder', region = Lista('ShapeshiftButton', 10), soloRaton = true },
+    { clave = 'stance', nombre = 'Barra de posturas', marco = 'pUiStanceHolder', region = Lista('ShapeshiftButton', 10), soloRaton = true,
+        -- Las clases sin posturas (brujo, cazador...) no tienen esta barra
+        mostrarSi = function() return not GetNumShapeshiftForms or GetNumShapeshiftForms() > 0 end },
     { clave = 'micro', nombre = 'Micromenú', marco = 'pUiMicroMenu', region = MICRO, soloRaton = true },
     { clave = 'bags', nombre = 'Bolsas', marco = 'MainMenuBarBackpackButton', region = BOLSAS, escala = BOLSAS, padre = 'micro',
         soloRaton = true },
@@ -805,13 +807,23 @@ function Editor.TechoBarras()
     local ml, mb, mw, mh = RectRegion(principal)
     if not ml then return end
     local techo = mb + mh
-    -- Se mira la barra entera (la del juego), que es la que se oculta desde las opciones
-    for clave, nombre in pairs({ bar2 = 'MultiBarBottomLeft', bar3 = 'MultiBarBottomRight' }) do
-        local e = PorClave[clave]
-        local f = _G[nombre]
+    -- Lo que esté apilado justo encima de la principal: las barras de abajo (se mira la
+    -- barra entera del juego, que es la que se oculta desde las opciones), y también la
+    -- experiencia y la reputación si van pegadas encima
+    local pila = {}
+    for clave, nombre in pairs({ bar2 = 'MultiBarBottomLeft', bar3 = 'MultiBarBottomRight',
+        xp = 'MainMenuExpBar', rep = 'ReputationWatchBar' }) do
+        local e, f = PorClave[clave], _G[nombre]
         if e and Marco(e) and f and f:IsShown() then
             local l, b, w, h = RectRegion(e)
-            if l and b + h > techo then techo = b + h end
+            if l and l < ml + mw and l + w > ml then pila[#pila + 1] = { b, b + h } end
+        end
+    end
+    local cambio = true
+    while cambio do
+        cambio = false
+        for _, p in ipairs(pila) do
+            if p[1] <= techo + 12 and p[2] > techo then techo, cambio = p[2], true end
         end
     end
     return ml, techo, mw
@@ -842,7 +854,10 @@ function Editor.SobreBarras(e, conf)
     local ml, techo, mw = Editor.TechoBarras()
     if not ml then return end
     local x = ml + (conf.dx or 0)
-    if conf.trasPostura and PorClave.stance and Marco(PorClave.stance) then
+    local sinFormas = GetNumShapeshiftForms and GetNumShapeshiftForms() == 0
+    if conf.trasPostura and sinFormas then
+        x = ml + (conf.dx or 0) -- sin posturas, la mascota va en su lugar
+    elseif conf.trasPostura and PorClave.stance and Marco(PorClave.stance) then
         local sl, _, sw = RectRegion(PorClave.stance)
         if sl then x = Editor.FinPostura(sl, sw) + Editor.Separacion() + (conf.dx or 0) end
     elseif conf.centro then
@@ -933,7 +948,7 @@ local function Guardar(e, arrastrado)
         if ml and b >= techo - 6 and b <= techo + 60 and l < ml + mw and l + w > ml then
             local tras = e.clave == 'pet'
             local dx = l - ml
-            if tras then
+            if tras and not (GetNumShapeshiftForms and GetNumShapeshiftForms() == 0) then
                 local sl, _, sw = RectRegion(PorClave.stance)
                 dx = l - (Editor.FinPostura(sl or ml, sw or 0) + Editor.Separacion())
             end
