@@ -2163,6 +2163,9 @@ function Editor.SinEncimar()
     if not Editor.sinEncimarEnganchado then
         Editor.sinEncimarEnganchado = true
         if UIParent_ManageFramePositions then hooksecurefunc('UIParent_ManageFramePositions', Editor.SeguirBarras) end
+        -- Al aprender o perder una postura (forma de las Sombras, presencias...) la barra
+        -- cambia de largo y la mascota se corre para seguir a su derecha
+        if ShapeshiftBar_Update then hooksecurefunc('ShapeshiftBar_Update', Editor.SeguirBarras) end
         for _, nombre in ipairs({ 'PetActionBarFrame', 'ShapeshiftBarFrame', 'MultiCastActionBarFrame', 'PossessBarFrame',
             'MultiBarBottomLeft', 'MultiBarBottomRight' }) do
             local f = _G[nombre]
