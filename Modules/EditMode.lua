@@ -202,7 +202,8 @@ local PREDETERMINADO = {
         bg = { punto = 'TOP', x = -304, y = -274, escala = 1 },
         -- Siempre encima de la última barra que haya sobre la principal (ver Editor.TechoBarras)
         stance = { sobreBarras = true, dx = 0, dy = 8, escala = 1 },
-        pet = { sobreBarras = true, centro = true, dx = 0, dy = 8, escala = 1 },
+        -- La mascota va a la derecha de las posturas, separada por un cuadro de la grilla
+        pet = { sobreBarras = true, trasPostura = true, dx = 0, dy = 8, escala = 1 },
     },
     misiones = { ancho = 249, alto = 501 },
     -- Con las barras de Retail apagadas: lugar de fábrica de las barras del juego (el de Ryuk).
@@ -267,8 +268,8 @@ local function Iniciar()
     end
     db.modoBarras = modo
     -- Una sola vez: posturas y mascota pasan a seguir a las barras de abajo
-    if not db.sobreBarras then
-        db.sobreBarras = true
+    if (db.sobreBarras or 0) < 2 then
+        db.sobreBarras = 2
         for _, clave in ipairs({ 'stance', 'pet' }) do
             local escala = db.marcos[clave] and db.marcos[clave].escala
             db.marcos[clave] = Copiar(PREDETERMINADO.marcos[clave])
@@ -815,11 +816,33 @@ function Editor.TechoBarras()
     return ml, techo, mw
 end
 
+-- Borde derecho de lo que ocupa el lugar de las posturas: con las barras del juego,
+-- la de tótems o la de control van ahí mismo y pueden ser más anchas
+function Editor.FinPostura(sl, sw)
+    local fin = sl + sw
+    if RetailUI_Apagada and RetailUI_Apagada('Barras') then
+        for _, nombre in ipairs({ 'MultiCastActionBarFrame', 'PossessBarFrame' }) do
+            local f = _G[nombre]
+            if f and f:IsShown() then
+                fin = math.max(fin, sl + f:GetWidth() * f:GetEffectiveScale() / UIParent:GetEffectiveScale())
+            end
+        end
+    end
+    return fin
+end
+
+function Editor.Separacion()
+    return (db and tonumber(db.grilla)) or 32
+end
+
 function Editor.SobreBarras(e, conf)
     local ml, techo, mw = Editor.TechoBarras()
     if not ml then return end
     local x = ml + (conf.dx or 0)
-    if conf.centro then
+    if conf.trasPostura and PorClave.stance and Marco(PorClave.stance) then
+        local sl, _, sw = RectRegion(PorClave.stance)
+        if sl then x = Editor.FinPostura(sl, sw) + Editor.Separacion() + (conf.dx or 0) end
+    elseif conf.centro then
         local _, _, w = RectRegion(e)
         x = ml + mw / 2 - (w or 0) / 2 + (conf.dx or 0)
     end
@@ -873,6 +896,9 @@ function Aplicar(e)
     end
     if e.chat then GuardarChatEnJuego(f) end
     AplicarHijos(e)
+    -- La mascota va detrás de las posturas: si estas se mueven, ella también
+    local m = db.marcos.pet
+    if e.clave == 'stance' and m and m.trasPostura and PorClave.pet then Aplicar(PorClave.pet) end
 end
 
 local AplicarTodo
@@ -902,9 +928,13 @@ local function Guardar(e, arrastrado)
     if (e.clave == 'stance' or e.clave == 'pet') and Editor.TechoBarras then
         local ml, techo, mw = Editor.TechoBarras()
         if ml and b >= techo - 6 and b <= techo + 60 and l < ml + mw and l + w > ml then
-            local centro = e.clave == 'pet'
-            local dx = centro and (l + w / 2 - (ml + mw / 2)) or (l - ml)
-            db.marcos[e.clave] = { sobreBarras = true, centro = centro or nil, dx = Redondear(dx), dy = Redondear(b - techo), escala = escala }
+            local tras = e.clave == 'pet'
+            local dx = l - ml
+            if tras then
+                local sl, _, sw = RectRegion(PorClave.stance)
+                dx = l - (Editor.FinPostura(sl or ml, sw or 0) + Editor.Separacion())
+            end
+            db.marcos[e.clave] = { sobreBarras = true, trasPostura = tras or nil, dx = Redondear(dx), dy = Redondear(b - techo), escala = escala }
             AplicarTodo()
             return
         end
