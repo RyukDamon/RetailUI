@@ -51,11 +51,7 @@ local pendiente = false
 local aplicando = false
 local editando = false
 
-local function Copiar(t)
-    local n = {}
-    for k, v in pairs(t) do n[k] = type(v) == 'table' and Copiar(v) or v end
-    return n
-end
+local Copiar = DF.Herramientas.Copiar
 
 -----------------------------------
 -- Soportes: marcos invisibles que el editor mueve; los marcos reales van pegados a ellos

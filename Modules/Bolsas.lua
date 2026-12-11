@@ -45,17 +45,13 @@ local db, global, yo
 local ventana, banco
 local filtro = {}
 
-local function Aviso(texto)
-    DEFAULT_CHAT_FRAME:AddMessage('|cff1784d1Retail UI|r: ' .. texto)
-end
+local Aviso = DF.Herramientas.Aviso
 
 local function IdDe(enlace)
     return enlace and tonumber(enlace:match('item:(%d+)'))
 end
 
-local function Redondear(v)
-    return math.floor(v + 0.5)
-end
+local Redondear = DF.Herramientas.Redondear
 
 -----------------------------------
 -- Oro y monedas

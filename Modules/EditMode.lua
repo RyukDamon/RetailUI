@@ -149,11 +149,7 @@ local copia              -- posiciones al entrar al modo edición, para Cancelar
 local activo = false
 local aplicando = false  -- evita que los ganchos reaccionen a los movimientos del propio editor
 
-local function Copiar(t)
-    local nueva = {}
-    for k, v in pairs(t) do nueva[k] = type(v) == 'table' and Copiar(v) or v end
-    return nueva
-end
+local Copiar = DF.Herramientas.Copiar
 
 -- Ajustes iniciales de beneficios y perjuicios
 local AURAS_PRED = {
@@ -208,20 +204,14 @@ local PREDETERMINADO = {
         pet = { sobreBarras = true, trasPostura = true, dx = 0, dy = 8, escala = 1 },
     },
     misiones = { ancho = 249, alto = 501 },
-    -- Con las barras de Retail apagadas, cada barra va en su lugar del juego, sobre el
-    -- fondo (lo mismo que deja «Restablecer todo»): no hay posiciones propias
-    juego = {},
+    -- Con las barras de Retail apagadas no hay posiciones propias de las barras: cada
+    -- una va en su lugar del juego, sobre el fondo (lo mismo que «Restablecer todo»)
     -- Las barras guardan su lugar aparte en cada modo (Retail o del juego)
     clavesBarras = { 'mainbar', 'bar2', 'bar3', 'bar4', 'bar5', 'pet', 'stance', 'micro', 'bags', 'xp', 'rep',
         'salirvehiculo', 'abandonarvehiculo' },
 }
-if RetailUI_Apagada and RetailUI_Apagada('Barras') then
-    for clave, conf in pairs(PREDETERMINADO.juego) do PREDETERMINADO.marcos[clave] = conf end
-end
 
-local function Aviso(texto)
-    DEFAULT_CHAT_FRAME:AddMessage('|cff1784d1Retail UI:|r ' .. texto)
-end
+local Aviso = DF.Herramientas.Aviso
 
 local function Iniciar()
     if db then return true end
@@ -283,10 +273,7 @@ end
 function Editor.AjustesAuras(tipo) return db and db.auras and db.auras[tipo] end
 function Editor.Activo() return activo end
 
-local function Redondear(n, decimales)
-    local m = 10 ^ (decimales or 0)
-    return math.floor(n * m + 0.5) / m
-end
+local Redondear = DF.Herramientas.Redondear
 
 -- Métodos originales del marco. Algunos marcos tienen SetPoint anulado
 -- (como la mochila) o con un gancho nuestro; así se saltan los dos.
@@ -900,15 +887,12 @@ function Editor.FinDePosturas()
 end
 
 function Editor.SobreBarras(e, conf)
-    local ml, techo, mw = Editor.TechoBarras()
+    local ml, techo = Editor.TechoBarras()
     if not ml then return end
     local x = ml + (conf.dx or 0)
     if conf.trasPostura and PorClave.stance and Marco(PorClave.stance) then
         local fin = Editor.FinDePosturas()
         if fin then x = fin + Editor.Separacion() + (conf.dx or 0) end
-    elseif conf.centro then
-        local _, _, w = RectRegion(e)
-        x = ml + mw / 2 - (w or 0) / 2 + (conf.dx or 0)
     end
     return x, techo + (conf.dy or 0)
 end
@@ -2172,13 +2156,12 @@ function Editor.VolverAlFondo()
             end
         end
     end
-    AplicarTodo()
-    Editor.PosturaYMascota()
+    Editor.PosturaYMascota() -- ya vuelve a colocar todo
     ActualizarTextos()
 end
 
--- Barras del juego: posturas encima de la barra inferior izquierda y mascota centrada,
--- las dos un poco separadas de las barras de abajo
+-- Posturas y mascota vuelven a su lugar automático: encima de las barras de abajo,
+-- primero las posturas y a su derecha la mascota
 function Editor.PosturaYMascota()
     for _, clave in ipairs({ 'stance', 'pet' }) do
         local e = PorClave[clave]
@@ -3554,8 +3537,7 @@ function Editor:RestablecerTodo()
         if not db.marcos[e.clave] then RestaurarOriginal(e) end
     end
     Editor.MigrarRegiones()
-    AplicarTodo()
-    if juego then Editor.VolverAlFondo() end
+    if juego then Editor.VolverAlFondo() else AplicarTodo() end
     ActualizarTextos()
 end
 

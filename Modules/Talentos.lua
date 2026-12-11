@@ -15,7 +15,7 @@ local PREDETERMINADO = {
 }
 local db, global
 
-local function Aviso(texto) DEFAULT_CHAT_FRAME:AddMessage('|cff1784d1Retail UI|r: ' .. texto) end
+local Aviso = DF.Herramientas.Aviso
 
 local ICONO, PASO_X, PASO_Y = 32, 50, 39
 local COLUMNAS, POR_NIVEL = 4, 5
@@ -699,22 +699,7 @@ local function MenuCopiar(ancla)
     EasyMenu(opciones, ventana.menu, ancla, 0, 0, 'MENU')
 end
 
-local function BotonAbajo(v, texto, ancho, alClic, ayuda)
-    local b = CreateFrame('Button', nil, v, 'UIPanelButtonTemplate')
-    b:SetWidth(ancho)
-    b:SetHeight(22)
-    b:SetText(texto)
-    b:SetScript('OnClick', alClic)
-    if ayuda then
-        b:SetScript('OnEnter', function(self)
-            GameTooltip:SetOwner(self, 'ANCHOR_TOP')
-            GameTooltip:SetText(ayuda, 1, 1, 1, 1, true)
-            GameTooltip:Show()
-        end)
-        b:SetScript('OnLeave', function() GameTooltip:Hide() end)
-    end
-    return b
-end
+local BotonAbajo = DF.Herramientas.BotonTexto
 
 local function CrearVentana()
     local v = CreateFrame('Frame', 'DFTalentos', UIParent)

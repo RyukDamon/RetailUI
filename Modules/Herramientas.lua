@@ -2,8 +2,7 @@
 -- (esquina inferior derecha) y el menú para compartir en el chat
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
-local H = {}
-DF.Herramientas = H
+local H = DF.Herramientas -- creada en Core.lua con las utilidades básicas
 
 -- Agarre de la esquina: al arrastrarlo cambia el tamaño del marco.
 -- alCambiar se llama mientras cambia; alSoltar al terminar (para guardar el tamaño)
@@ -285,5 +284,24 @@ function H.Boton(padre, icono, ayuda, alClic)
         GameTooltip:Show()
     end)
     b:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    return b
+end
+
+-- Botón de texto de las ventanas (los de abajo: Crear, Aprender, Compartir...).
+-- ayuda: texto opcional al pasar el ratón
+function H.BotonTexto(padre, texto, ancho, alClic, ayuda)
+    local b = CreateFrame('Button', nil, padre, 'UIPanelButtonTemplate')
+    b:SetWidth(ancho)
+    b:SetHeight(22)
+    b:SetText(texto)
+    if alClic then b:SetScript('OnClick', alClic) end
+    if ayuda then
+        b:SetScript('OnEnter', function(self)
+            GameTooltip:SetOwner(self, 'ANCHOR_TOP')
+            GameTooltip:SetText(ayuda, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    end
     return b
 end

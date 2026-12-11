@@ -13,7 +13,7 @@ local PREDETERMINADO = {
 }
 local db, global
 
-local function Aviso(texto) DEFAULT_CHAT_FRAME:AddMessage('|cff1784d1Retail UI|r: ' .. texto) end
+local Aviso = DF.Herramientas.Aviso
 
 -----------------------------------
 -- Bandas guardadas

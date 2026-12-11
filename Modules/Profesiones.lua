@@ -266,11 +266,7 @@ local function CrearMaterial(padre, r)
 end
 
 local function BotonAbajo(texto, ancho)
-    local b = CreateFrame('Button', nil, v, 'UIPanelButtonTemplate')
-    b:SetWidth(ancho)
-    b:SetHeight(22)
-    b:SetText(texto)
-    return b
+    return DF.Herramientas.BotonTexto(v, texto, ancho)
 end
 
 local function Crear()

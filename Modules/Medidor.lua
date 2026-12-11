@@ -1130,12 +1130,7 @@ local function CrearHistorial()
     h.atras:SetPoint('BOTTOMRIGHT', h.detalle, 'TOPRIGHT', 0, 4)
     h.atras:SetScript('OnClick', function() h.jugador = false; RefrescarDetalle() end)
     local function BotonAbajo(texto, ancho, alClic)
-        local b = CreateFrame('Button', nil, h, 'UIPanelButtonTemplate')
-        b:SetWidth(ancho)
-        b:SetHeight(22)
-        b:SetText(texto)
-        b:SetScript('OnClick', alClic)
-        return b
+        return DF.Herramientas.BotonTexto(h, texto, ancho, alClic)
     end
     h.ver = BotonAbajo('Ver en el medidor', 140, function()
         if not h.elegida then return end

@@ -5,6 +5,28 @@ DF.InterfaceVersion = select(4, GetBuildInfo())
 DF.Wrath = DF.InterfaceVersion >= 30400
 DF.Era = DF.InterfaceVersion <= 20000
 
+-- Utilidades que usan varios módulos (Herramientas.lua agrega las de las ventanas)
+local H = {}
+DF.Herramientas = H
+
+-- Mensaje del addon en el chat
+function H.Aviso(texto)
+    DEFAULT_CHAT_FRAME:AddMessage('|cff1784d1Retail UI:|r ' .. texto)
+end
+
+-- Copia completa de una tabla (con sus tablas de adentro)
+function H.Copiar(t)
+    local nueva = {}
+    for k, v in pairs(t) do nueva[k] = type(v) == 'table' and H.Copiar(v) or v end
+    return nueva
+end
+
+-- Redondea al entero más cercano (o con esos decimales)
+function H.Redondear(n, decimales)
+    local m = 10 ^ (decimales or 0)
+    return math.floor(n * m + 0.5) / m
+end
+
 local defaults = {
     profile = {
         modules = {['Unitframe'] = true, ['Castbar'] = true, ['Chat'] = true},
