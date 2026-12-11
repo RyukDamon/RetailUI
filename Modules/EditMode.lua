@@ -820,7 +820,9 @@ end
 -- Borde derecho de lo que ocupa el lugar de las posturas: con las barras del juego,
 -- la de tótems o la de control van ahí mismo y pueden ser más anchas
 function Editor.FinPostura(sl, sw)
-    local fin = sl + sw
+    -- Sin posturas (brujo, cazador...) la barra no ocupa lugar: la mascota va ahí mismo
+    local sinFormas = GetNumShapeshiftForms and GetNumShapeshiftForms() == 0
+    local fin = sinFormas and (sl - Editor.Separacion()) or (sl + sw)
     if RetailUI_Apagada and RetailUI_Apagada('Barras') then
         for _, nombre in ipairs({ 'MultiCastActionBarFrame', 'PossessBarFrame' }) do
             local f = _G[nombre]
@@ -2132,7 +2134,8 @@ end
 
 -- Al mostrar u ocultar las barras de abajo, posturas y mascota suben o bajan con ellas
 function Editor.SeguirBarras()
-    if not db or InCombatLockdown() then return end
+    -- Con el editor abierto no se toca nada: lo que el jugador arrastra no vuelve atrás
+    if not db or InCombatLockdown() or activo then return end
     for _, clave in ipairs({ 'stance', 'pet' }) do
         local e, conf = PorClave[clave], db.marcos[clave]
         if e and conf and conf.sobreBarras then Aplicar(e) end
