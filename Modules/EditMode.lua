@@ -461,9 +461,14 @@ local function Colocar(e, l, b)
         b = math.max(0, math.min(b, H - rh))
     end
     local s = Factor(f)
+    local nx, ny = (fl + l - rl) / s, (fb + b - rb) / s
+    -- Si la medida falló (piezas ocultas con datos viejos), no se manda fuera de la pantalla
+    if math.abs(nx) > 20000 or math.abs(ny) > 20000 or nx ~= nx or ny ~= ny then
+        nx, ny = l / s, b / s
+    end
     aplicando = true
     Real(f, 'ClearAllPoints')
-    Real(f, 'SetPoint', 'BOTTOMLEFT', UIParent, 'BOTTOMLEFT', (fl + l - rl) / s, (fb + b - rb) / s)
+    Real(f, 'SetPoint', 'BOTTOMLEFT', UIParent, 'BOTTOMLEFT', nx, ny)
     -- El de misiones toma su alto de dos anclajes: se le deja el alto que tenía
     if e.mantenerTamano then
         if ancho > 0 then Real(f, 'SetWidth', ancho) end
@@ -846,6 +851,15 @@ function Editor.FinPostura(sl, sw)
     return fin
 end
 
+-- ¿Se ve alguna parte del elemento?
+function Editor.SeVeRegion(e)
+    for _, nombre in ipairs(e.region or {}) do
+        local f = type(nombre) == 'function' and nombre() or _G[nombre]
+        if f and f.IsVisible and f:IsVisible() then return true end
+    end
+    return false
+end
+
 function Editor.Separacion()
     return (db and tonumber(db.grilla)) or 32
 end
@@ -856,6 +870,7 @@ function Editor.SobreBarras(e, conf)
     local x = ml + (conf.dx or 0)
     if conf.trasPostura and PorClave.stance and Marco(PorClave.stance) then
         local sl, _, sw = RectRegion(PorClave.stance)
+        if not Editor.SeVeRegion(PorClave.stance) then sl = Rect(Marco(PorClave.stance)) or sl end
         if sl then x = Editor.FinPostura(sl, sw) + Editor.Separacion() + (conf.dx or 0) end
     elseif conf.centro then
         local _, _, w = RectRegion(e)
@@ -893,7 +908,17 @@ function Aplicar(e)
     if e.estado then AplicarEstado(e) end
     if conf.sobreBarras then
         local x, y = Editor.SobreBarras(e, conf)
-        if x then Colocar(e, x, y) end
+        if x and Editor.SeVeRegion(e) then
+            Colocar(e, x, y)
+        elseif x then
+            -- Oculta (sin mascota, sin posturas): sus botones no se pueden medir bien,
+            -- así que se coloca el marco mismo; sus botones empiezan en su esquina
+            local k = Factor(f)
+            aplicando = true
+            Real(f, 'ClearAllPoints')
+            Real(f, 'SetPoint', 'BOTTOMLEFT', UIParent, 'BOTTOMLEFT', x / k, y / k)
+            aplicando = false
+        end
     elseif conf.pegadoA then
         local p = PorClave[conf.pegadoA]
         local pl, pb
