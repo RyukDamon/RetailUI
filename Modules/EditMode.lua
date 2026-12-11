@@ -208,13 +208,9 @@ local PREDETERMINADO = {
         pet = { sobreBarras = true, trasPostura = true, dx = 0, dy = 8, escala = 1 },
     },
     misiones = { ancho = 249, alto = 501 },
-    -- Con las barras de Retail apagadas: lugar de fábrica de las barras del juego (el de Ryuk).
-    -- El micromenú y la barra principal se quedan donde los pone el juego.
-    juego = {
-        bar2 = { punto = 'BOTTOM', x = -255, y = 53, escala = 1 },
-        bar3 = { punto = 'BOTTOM', x = 243, y = 53, escala = 1 },
-        bags = { punto = 'BOTTOMRIGHT', x = -410, y = 0, escala = 1 },
-    },
+    -- Con las barras de Retail apagadas, cada barra va en su lugar del juego, sobre el
+    -- fondo (lo mismo que deja «Restablecer todo»): no hay posiciones propias
+    juego = {},
     -- Las barras guardan su lugar aparte en cada modo (Retail o del juego)
     clavesBarras = { 'mainbar', 'bar2', 'bar3', 'bar4', 'bar5', 'pet', 'stance', 'micro', 'bags', 'xp', 'rep',
         'salirvehiculo', 'abandonarvehiculo' },
@@ -3544,17 +3540,22 @@ function Editor:RestablecerTodo()
     end
     PonerAuras(AURAS_PRED)
     if DF.Grupos then DF.Grupos.Restablecer() end
-    for _, e in ipairs(ELEMENTOS) do RestaurarOriginal(e) end
+    -- Con las barras del juego, cada barra vuelve a su lugar sobre el fondo; posturas y
+    -- mascota van encima de las barras (en los dos modos)
+    local juego = RetailUI_Apagada and RetailUI_Apagada('Barras')
+    if juego then
+        for _, clave in ipairs(PREDETERMINADO.clavesBarras) do
+            if clave ~= 'stance' and clave ~= 'pet' then db.marcos[clave] = nil end
+        end
+    end
+    -- Solo vuelve a su lugar de fábrica lo que no tiene uno predeterminado; lo demás va
+    -- directo a su sitio (antes todo saltaba a la fábrica y volvía un instante después)
+    for _, e in ipairs(ELEMENTOS) do
+        if not db.marcos[e.clave] then RestaurarOriginal(e) end
+    end
     Editor.MigrarRegiones()
     AplicarTodo()
-    -- Con las barras del juego, cada barra vuelve a su lugar sobre el fondo
-    if RetailUI_Apagada and RetailUI_Apagada('Barras') then
-        for _, clave in ipairs(PREDETERMINADO.clavesBarras) do
-            db.marcos[clave] = nil
-            if PorClave[clave] then RestaurarOriginal(PorClave[clave]) end
-        end
-        Editor.VolverAlFondo()
-    end
+    if juego then Editor.VolverAlFondo() end
     ActualizarTextos()
 end
 
