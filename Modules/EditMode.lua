@@ -853,15 +853,54 @@ end
 
 -- ¿Se ve alguna parte del elemento?
 function Editor.SeVeRegion(e)
+    local hay = false
     for _, nombre in ipairs(e.region or {}) do
         local f = type(nombre) == 'function' and nombre() or _G[nombre]
+        if f then hay = true end
         if f and f.IsVisible and f:IsVisible() then return true end
     end
-    return false
+    -- Sin piezas propias se mide el marco entero
+    local m = not hay and Marco(e)
+    return m and m.IsVisible and m:IsVisible() or false
 end
 
 function Editor.Separacion()
     return (db and tonumber(db.grilla)) or 32
+end
+
+-- Pone la esquina inferior izquierda del marco en (x, y), en medidas de pantalla
+function Editor.PonerMarco(f, x, y)
+    if math.abs(x) > 20000 or math.abs(y) > 20000 or x ~= x or y ~= y then return end
+    local k = Factor(f)
+    aplicando = true
+    Real(f, 'ClearAllPoints')
+    Real(f, 'SetPoint', 'BOTTOMLEFT', UIParent, 'BOTTOMLEFT', x / k, y / k)
+    aplicando = false
+end
+
+-- Esquina del marco (no de sus botones)
+function Editor.RectMarco(e)
+    local f = Marco(e)
+    if not f then return end
+    local l, b, w, h = Rect(f)
+    if not l then l, b, w, h = RectPieza(f) end
+    return l, b, w, h
+end
+
+-- Dónde termina la barra de posturas (a la derecha). Sin posturas a la vista, su
+-- lugar queda reservado con el largo que tendría.
+function Editor.FinDePosturas()
+    local e = PorClave.stance
+    if not e or not Marco(e) then return end
+    if Editor.SeVeRegion(e) then
+        local l, _, w = RectRegion(e)
+        if l then return Editor.FinPostura(l, w) end
+    end
+    local l = Editor.RectMarco(e)
+    if not l then return end
+    local _, _, w = RectRegion(e)
+    w = math.min(math.max(w or 0, 0), 500)
+    return Editor.FinPostura(l, w)
 end
 
 function Editor.SobreBarras(e, conf)
@@ -869,9 +908,8 @@ function Editor.SobreBarras(e, conf)
     if not ml then return end
     local x = ml + (conf.dx or 0)
     if conf.trasPostura and PorClave.stance and Marco(PorClave.stance) then
-        local sl, _, sw = RectRegion(PorClave.stance)
-        if not Editor.SeVeRegion(PorClave.stance) then sl = Rect(Marco(PorClave.stance)) or sl end
-        if sl then x = Editor.FinPostura(sl, sw) + Editor.Separacion() + (conf.dx or 0) end
+        local fin = Editor.FinDePosturas()
+        if fin then x = fin + Editor.Separacion() + (conf.dx or 0) end
     elseif conf.centro then
         local _, _, w = RectRegion(e)
         x = ml + mw / 2 - (w or 0) / 2 + (conf.dx or 0)
@@ -907,18 +945,10 @@ function Aplicar(e)
     if e.chat then AplicarChat(e) end
     if e.estado then AplicarEstado(e) end
     if conf.sobreBarras then
+        -- Se coloca el marco mismo, sin medir los botones: ocultos (sin mascota, sin
+        -- posturas) dan medidas viejas y la barra terminaba fuera de la pantalla
         local x, y = Editor.SobreBarras(e, conf)
-        if x and Editor.SeVeRegion(e) then
-            Colocar(e, x, y)
-        elseif x then
-            -- Oculta (sin mascota, sin posturas): sus botones no se pueden medir bien,
-            -- así que se coloca el marco mismo; sus botones empiezan en su esquina
-            local k = Factor(f)
-            aplicando = true
-            Real(f, 'ClearAllPoints')
-            Real(f, 'SetPoint', 'BOTTOMLEFT', UIParent, 'BOTTOMLEFT', x / k, y / k)
-            aplicando = false
-        end
+        if x then Editor.PonerMarco(f, x, y) end
     elseif conf.pegadoA then
         local p = PorClave[conf.pegadoA]
         local pl, pb
@@ -969,12 +999,12 @@ local function Guardar(e, arrastrado)
         local ml, techo, mw = Editor.TechoBarras()
         if ml and b >= techo - 6 and b <= techo + 60 and l < ml + mw and l + w > ml then
             local tras = e.clave == 'pet'
-            local dx = l - ml
-            if tras then
-                local sl, _, sw = RectRegion(PorClave.stance)
-                dx = l - (Editor.FinPostura(sl or ml, sw or 0) + Editor.Separacion())
-            end
-            db.marcos[e.clave] = { sobreBarras = true, trasPostura = tras or nil, dx = Redondear(dx), dy = Redondear(b - techo), escala = escala }
+            -- Se guarda la esquina del marco, que es lo que se coloca después
+            local fl, fb = Editor.RectMarco(e)
+            fl, fb = fl or l, fb or b
+            local dx = fl - ml
+            if tras then dx = fl - ((Editor.FinDePosturas() or ml) + Editor.Separacion()) end
+            db.marcos[e.clave] = { sobreBarras = true, trasPostura = tras or nil, dx = Redondear(dx), dy = Redondear(fb - techo), escala = escala }
             AplicarTodo()
             return
         end
@@ -2201,10 +2231,13 @@ function Editor.SinEncimar()
         end
     end
     local juego = RetailUI_Apagada and RetailUI_Apagada('Barras')
-    local sl, sb, sw, sh = RectRegion(postura)
+    -- Solo se miden botones que se ven; si no, la esquina del marco
+    local sl, sb, sw, sh
+    local veoPostura = Editor.SeVeRegion(postura)
+    if veoPostura then sl, sb, sw, sh = RectRegion(postura) else sl, sb = Editor.RectMarco(postura) end
     local ocupado = {}
     local formas = not GetNumShapeshiftForms or GetNumShapeshiftForms() > 0
-    if sl and formas and (not juego or Editor.SeVe('ShapeshiftBarFrame')) then
+    if sl and veoPostura and formas and (not juego or Editor.SeVe('ShapeshiftBarFrame')) then
         ocupado[#ocupado + 1] = { sl, sb, sw, sh }
     end
     if juego then
@@ -2224,6 +2257,7 @@ function Editor.SinEncimar()
         end
     end
     if _G.PetActionBarFrame and not PetActionBarFrame:IsShown() then return end
+    if not Editor.SeVeRegion(mascota) then return end
     local pl, pb, pw, ph = RectRegion(mascota)
     if not pl then return end
     local subir
@@ -2233,7 +2267,10 @@ function Editor.SinEncimar()
             subir = math.max(subir or 0, b + h + 6)
         end
     end
-    if subir then Colocar(mascota, pl, subir) end
+    if subir then
+        local fl, fb = Editor.RectMarco(mascota)
+        if fl then Editor.PonerMarco(Marco(mascota), fl, fb + subir - pb) end
+    end
 end
 
 local function CrearMover(e)
