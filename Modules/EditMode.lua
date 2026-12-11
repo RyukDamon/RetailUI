@@ -200,6 +200,9 @@ local PREDETERMINADO = {
         vehicle = { punto = 'RIGHT', x = -361, y = 163, escala = 1 },
         durability = { punto = 'CENTER', x = 0, y = -93, escala = 2 },
         bg = { punto = 'TOP', x = -304, y = -274, escala = 1 },
+        -- Siempre encima de la última barra que haya sobre la principal (ver Editor.TechoBarras)
+        stance = { sobreBarras = true, dx = 0, dy = 8, escala = 1 },
+        pet = { sobreBarras = true, centro = true, dx = 0, dy = 8, escala = 1 },
     },
     misiones = { ancho = 249, alto = 501 },
     -- Con las barras de Retail apagadas: lugar de fábrica de las barras del juego (el de Ryuk).
@@ -208,8 +211,6 @@ local PREDETERMINADO = {
         bar2 = { punto = 'BOTTOM', x = -255, y = 53, escala = 1 },
         bar3 = { punto = 'BOTTOM', x = 243, y = 53, escala = 1 },
         bags = { punto = 'BOTTOMRIGHT', x = -410, y = 0, escala = 1 },
-        pet = { punto = 'BOTTOM', x = 0, y = 100, escala = 1 },
-        stance = { punto = 'BOTTOMLEFT', x = 418, y = 104, escala = 1 },
     },
     -- Las barras guardan su lugar aparte en cada modo (Retail o del juego)
     clavesBarras = { 'mainbar', 'bar2', 'bar3', 'bar4', 'bar5', 'pet', 'stance', 'micro', 'bags', 'xp', 'rep',
@@ -257,12 +258,24 @@ local function Iniciar()
         local traer = db.marcosModo[modo]
         for _, clave in ipairs(PREDETERMINADO.clavesBarras) do
             local conf = traer and traer[clave]
-            if not traer and PREDETERMINADO.marcos[clave] then conf = Copiar(PREDETERMINADO.marcos[clave]) end
+            if (not traer or ((clave == 'stance' or clave == 'pet') and not conf)) and PREDETERMINADO.marcos[clave] then
+                conf = Copiar(PREDETERMINADO.marcos[clave])
+            end
             db.marcos[clave] = conf
         end
         db.marcosModo[modo] = nil
     end
     db.modoBarras = modo
+    -- Una sola vez: posturas y mascota pasan a seguir a las barras de abajo
+    if not db.sobreBarras then
+        db.sobreBarras = true
+        for _, clave in ipairs({ 'stance', 'pet' }) do
+            local escala = db.marcos[clave] and db.marcos[clave].escala
+            db.marcos[clave] = Copiar(PREDETERMINADO.marcos[clave])
+            if escala then db.marcos[clave].escala = escala end
+            for _, guardado in pairs(db.marcosModo or {}) do guardado[clave] = nil end
+        end
+    end
     return true
 end
 
@@ -782,6 +795,37 @@ end
 
 local Aplicar
 
+-- Borde izquierdo y ancho de la barra principal, y la altura donde termina la última
+-- barra visible encima de ella (la principal sola, o la inferior izquierda/derecha)
+function Editor.TechoBarras()
+    local principal = PorClave.mainbar
+    if not principal or not Marco(principal) then return end
+    local ml, mb, mw, mh = RectRegion(principal)
+    if not ml then return end
+    local techo = mb + mh
+    -- Se mira la barra entera (la del juego), que es la que se oculta desde las opciones
+    for clave, nombre in pairs({ bar2 = 'MultiBarBottomLeft', bar3 = 'MultiBarBottomRight' }) do
+        local e = PorClave[clave]
+        local f = _G[nombre]
+        if e and Marco(e) and f and f:IsShown() then
+            local l, b, w, h = RectRegion(e)
+            if l and b + h > techo then techo = b + h end
+        end
+    end
+    return ml, techo, mw
+end
+
+function Editor.SobreBarras(e, conf)
+    local ml, techo, mw = Editor.TechoBarras()
+    if not ml then return end
+    local x = ml + (conf.dx or 0)
+    if conf.centro then
+        local _, _, w = RectRegion(e)
+        x = ml + mw / 2 - (w or 0) / 2 + (conf.dx or 0)
+    end
+    return x, techo + (conf.dy or 0)
+end
+
 -- Vuelve a colocar los elementos pegados a e (y los pegados a esos)
 local function AplicarHijos(e)
     if not db then return end
@@ -809,7 +853,10 @@ function Aplicar(e)
     if e.clave == 'quests' then AjustarMisiones() end
     if e.chat then AplicarChat(e) end
     if e.estado then AplicarEstado(e) end
-    if conf.pegadoA then
+    if conf.sobreBarras then
+        local x, y = Editor.SobreBarras(e, conf)
+        if x then Colocar(e, x, y) end
+    elseif conf.pegadoA then
         local p = PorClave[conf.pegadoA]
         local pl, pb
         if p and Marco(p) then pl, pb = RectRegion(p) end
@@ -851,6 +898,17 @@ local function Guardar(e, arrastrado)
     if not l then return end
     local escala = Redondear(EscalaActual(e), 2)
     local anterior = db.marcos[e.clave]
+    -- Posturas y mascota soltadas justo encima de las barras: siguen a las barras
+    if (e.clave == 'stance' or e.clave == 'pet') and Editor.TechoBarras then
+        local ml, techo, mw = Editor.TechoBarras()
+        if ml and b >= techo - 6 and b <= techo + 60 and l < ml + mw and l + w > ml then
+            local centro = e.clave == 'pet'
+            local dx = centro and (l + w / 2 - (ml + mw / 2)) or (l - ml)
+            db.marcos[e.clave] = { sobreBarras = true, centro = centro or nil, dx = Redondear(dx), dy = Redondear(b - techo), escala = escala }
+            AplicarTodo()
+            return
+        end
+    end
     local padre
     if arrastrado or not anterior then
         padre = BuscarPadre(e)
@@ -2026,85 +2084,72 @@ end
 -- Barras del juego: posturas encima de la barra inferior izquierda y mascota centrada,
 -- las dos un poco separadas de las barras de abajo
 function Editor.PosturaYMascota()
-    local techo
-    for _, clave in ipairs({ 'mainbar', 'bar2', 'bar3' }) do
+    for _, clave in ipairs({ 'stance', 'pet' }) do
         local e = PorClave[clave]
-        local f = e and Marco(e)
-        if f and f:IsShown() then
-            local l, b, w, h = RectRegion(e)
-            if l and (not techo or b + h > techo) then techo = b + h end
-        end
+        if e and not Bloqueado(e) then db.marcos[clave] = Copiar(PREDETERMINADO.marcos[clave]) end
     end
-    local principal = PorClave.mainbar
-    if not techo or not principal or not Marco(principal) then return end
-    local ml, _, mw = RectRegion(principal)
-    local izquierda = PorClave.bar2 and Marco(PorClave.bar2) and RectRegion(PorClave.bar2) or ml
-    local y = techo + 8
-    local postura, mascota = PorClave.stance, PorClave.pet
-    local derechaPostura, techoPostura
-    if postura and Marco(postura) and not Bloqueado(postura) then
-        db.marcos.stance = nil
-        Colocar(postura, izquierda, y)
-        Guardar(postura)
-        local pl, pb, pw, ph = RectRegion(postura)
-        if pl and ShapeshiftBarFrame and ShapeshiftBarFrame:IsShown() and (not GetNumShapeshiftForms or GetNumShapeshiftForms() > 0) then
-            derechaPostura, techoPostura = pl + pw, pb + ph
-        end
-    end
-    if mascota and Marco(mascota) and not Bloqueado(mascota) and ml then
-        local _, _, pw = RectRegion(mascota)
-        pw = pw or 0
-        local x = ml + mw / 2 - pw / 2
-        local my = y
-        -- Si las posturas son muchas y llegan al medio, la mascota va encima de ellas
-        if derechaPostura and derechaPostura + 6 > x then my = techoPostura + 6 end
-        db.marcos.pet = nil
-        Colocar(mascota, x, my)
-        Guardar(mascota)
-    end
+    AplicarTodo()
 end
 
--- Barras del juego: las posturas, la de poderes (tótems del chamán o control de un
--- enemigo) y la de mascota nunca quedan una encima de otra. La de poderes va en el
--- lugar de las posturas; si la mascota toca a alguna, sube justo por encima.
+-- Las posturas, la de poderes (tótems del chamán o control de un enemigo) y la de
+-- mascota nunca quedan una encima de otra. Con las barras del juego, la de poderes va
+-- en el lugar de las posturas; si la mascota toca a alguna, sube justo por encima.
+function Editor.SeVe(nombre)
+    local f = _G[nombre]
+    return f and f:IsShown()
+end
+
+-- Al mostrar u ocultar las barras de abajo, posturas y mascota suben o bajan con ellas
+function Editor.SeguirBarras()
+    if not db or InCombatLockdown() then return end
+    for _, clave in ipairs({ 'stance', 'pet' }) do
+        local e, conf = PorClave[clave], db.marcos[clave]
+        if e and conf and conf.sobreBarras then Aplicar(e) end
+    end
+    Editor.SinEncimar()
+end
+
 function Editor.SinEncimar()
-    if not db or not (RetailUI_Apagada and RetailUI_Apagada('Barras')) then return end
-    if InCombatLockdown() then return end
+    if not db or InCombatLockdown() then return end
     local postura, mascota = PorClave.stance, PorClave.pet
     if not postura or not mascota or not Marco(postura) or not Marco(mascota) then return end
-    -- Una sola vez: también cuando el juego acomoda sus barras o aparece alguna
+    -- Una sola vez: también cuando el juego acomoda sus barras o aparece o se oculta alguna
     if not Editor.sinEncimarEnganchado then
         Editor.sinEncimarEnganchado = true
-        if UIParent_ManageFramePositions then hooksecurefunc('UIParent_ManageFramePositions', Editor.SinEncimar) end
-        for _, nombre in ipairs({ 'PetActionBarFrame', 'ShapeshiftBarFrame', 'MultiCastActionBarFrame', 'PossessBarFrame' }) do
+        if UIParent_ManageFramePositions then hooksecurefunc('UIParent_ManageFramePositions', Editor.SeguirBarras) end
+        for _, nombre in ipairs({ 'PetActionBarFrame', 'ShapeshiftBarFrame', 'MultiCastActionBarFrame', 'PossessBarFrame',
+            'MultiBarBottomLeft', 'MultiBarBottomRight' }) do
             local f = _G[nombre]
             if f and f.HookScript then
-                f:HookScript('OnShow', Editor.SinEncimar)
-                f:HookScript('OnHide', Editor.SinEncimar)
+                f:HookScript('OnShow', Editor.SeguirBarras)
+                f:HookScript('OnHide', Editor.SeguirBarras)
             end
         end
     end
-    local sl, sb = RectRegion(postura)
+    local juego = RetailUI_Apagada and RetailUI_Apagada('Barras')
+    local sl, sb, sw, sh = RectRegion(postura)
     local ocupado = {}
-    if Marco(postura):IsShown() and sl then
-        local l, b, w, h = RectRegion(postura)
-        ocupado[#ocupado + 1] = { l, b, w, h }
+    local formas = not GetNumShapeshiftForms or GetNumShapeshiftForms() > 0
+    if sl and formas and (not juego or Editor.SeVe('ShapeshiftBarFrame')) then
+        ocupado[#ocupado + 1] = { sl, sb, sw, sh }
     end
-    for _, nombre in ipairs({ 'MultiCastActionBarFrame', 'PossessBarFrame' }) do
-        local f = _G[nombre]
-        if f and sl then
-            local k = UIParent:GetEffectiveScale() / f:GetEffectiveScale()
-            aplicando = true
-            Real(f, 'ClearAllPoints')
-            Real(f, 'SetPoint', 'BOTTOMLEFT', UIParent, 'BOTTOMLEFT', sl * k, sb * k)
-            aplicando = false
-            if f:IsShown() then
-                local e = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
-                ocupado[#ocupado + 1] = { sl, sb, f:GetWidth() * e, f:GetHeight() * e }
+    if juego then
+        for _, nombre in ipairs({ 'MultiCastActionBarFrame', 'PossessBarFrame' }) do
+            local f = _G[nombre]
+            if f and sl then
+                local k = UIParent:GetEffectiveScale() / f:GetEffectiveScale()
+                aplicando = true
+                Real(f, 'ClearAllPoints')
+                Real(f, 'SetPoint', 'BOTTOMLEFT', UIParent, 'BOTTOMLEFT', sl * k, sb * k)
+                aplicando = false
+                if f:IsShown() then
+                    local e = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+                    ocupado[#ocupado + 1] = { sl, sb, f:GetWidth() * e, f:GetHeight() * e }
+                end
             end
         end
     end
-    if not Marco(mascota):IsShown() then return end
+    if _G.PetActionBarFrame and not PetActionBarFrame:IsShown() then return end
     local pl, pb, pw, ph = RectRegion(mascota)
     if not pl then return end
     local subir
@@ -3616,7 +3661,7 @@ local function Remedir(viejas)
     local medidas = {}
     for _, e in ipairs(ELEMENTOS) do
         local conf = db.marcos[e.clave]
-        if conf and not conf.pegado and Marco(e) then
+        if conf and not conf.pegado and not conf.sobreBarras and Marco(e) then
             local l, b, w, h = RectRegion(e)
             if l then medidas[e] = { l, b, w, h } end
         end
@@ -3677,7 +3722,7 @@ end
 -- Un predeterminado (anotado con la medida vieja) pasa a la medida nueva
 function Editor.ConvertirUno(e)
     local conf = db and db.marcos[e.clave]
-    if not conf or conf.pegado or not CambioRegion(e) or InCombatLockdown() then return end
+    if not conf or conf.pegado or conf.sobreBarras or not CambioRegion(e) or InCombatLockdown() then return end
     local nueva, margen = e.region, e.margen
     e.region, e.margen = { e.marco }, nil
     Aplicar(e)
