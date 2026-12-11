@@ -37,14 +37,25 @@ for k, v in pairs(SLUG) do CLASE_DE_SLUG[v] = k end
 
 local grupoVisto -- especialización que se está mirando (1 o 2)
 
-local function Grupo() return grupoVisto or (GetActiveTalentGroup and GetActiveTalentGroup()) or 1 end
-local function EsActivo() return Grupo() == ((GetActiveTalentGroup and GetActiveTalentGroup()) or 1) end
+-- Personaje inspeccionado cuyos talentos se están mirando (nil: los tuyos).
+-- Mientras se mira a otro, la ventana solo muestra: no se ponen ni se aprenden puntos.
+local insp
+local function Insp() return insp ~= nil end
+
+local function Grupo()
+    if insp then return (GetActiveTalentGroup and GetActiveTalentGroup(true)) or 1 end
+    return grupoVisto or (GetActiveTalentGroup and GetActiveTalentGroup()) or 1
+end
+local function EsActivo()
+    if insp then return false end
+    return Grupo() == ((GetActiveTalentGroup and GetActiveTalentGroup()) or 1)
+end
 
 -- Talentos de un árbol ordenados por nivel y columna (el orden de los códigos)
 local function Ordenados(arbol)
     local lista = {}
-    for i = 1, GetNumTalents(arbol, false, false) do
-        local nombre, _, nivel, columna = GetTalentInfo(arbol, i, false, false, Grupo())
+    for i = 1, GetNumTalents(arbol, Insp(), false) do
+        local nombre, _, nivel, columna = GetTalentInfo(arbol, i, Insp(), false, Grupo())
         if nombre then lista[#lista + 1] = { i = i, nivel = nivel, columna = columna } end
     end
     table.sort(lista, function(a, b)
@@ -56,18 +67,19 @@ end
 
 -- Rango de un talento; con vista previa incluye los puntos sin confirmar
 local function Rango(arbol, i, conVista, grupo)
-    local _, _, _, _, rango, maximo, _, _, vista = GetTalentInfo(arbol, i, false, false, grupo or Grupo())
+    local _, _, _, _, rango, maximo, _, _, vista = GetTalentInfo(arbol, i, Insp(), false, grupo or Grupo())
     if conVista and vista then return vista, maximo end
     return rango or 0, maximo or 0
 end
 
 local function PuntosArbol(arbol, conVista, grupo)
-    local _, _, gastados, _, vista = GetTalentTabInfo(arbol, false, false, grupo or Grupo())
+    local _, _, gastados, _, vista = GetTalentTabInfo(arbol, Insp(), false, grupo or Grupo())
     if conVista and vista then return (gastados or 0) + vista end
     return gastados or 0
 end
 
 local function Restantes()
+    if insp then return GetUnspentTalentPoints(true, false, Grupo()) or 0, 0 end
     local libres = GetUnspentTalentPoints(false, false, Grupo()) or 0
     local vista = GetGroupPreviewTalentPointsSpent and GetGroupPreviewTalentPointsSpent(false, Grupo()) or 0
     return libres - vista, vista
@@ -79,7 +91,7 @@ end
 -- Código de una especialización: «druid/-5522...-2055...»
 function Talentos.Codigo(conVista, grupo)
     local partes = {}
-    for arbol = 1, GetNumTalentTabs(false, false) do
+    for arbol = 1, GetNumTalentTabs(Insp(), false) do
         local digitos = {}
         local anterior = grupoVisto
         grupoVisto = grupo or grupoVisto
@@ -87,7 +99,7 @@ function Talentos.Codigo(conVista, grupo)
         grupoVisto = anterior
         partes[arbol] = (table.concat(digitos):gsub('0+$', ''))
     end
-    local _, clase = UnitClass('player')
+    local clase = insp and insp.clase or select(2, UnitClass('player'))
     -- Sin guiones al final (árboles vacíos), como Wowhead
     return (SLUG[clase] or 'clase') .. '/' .. (table.concat(partes, '-'):gsub('%-+$', ''))
 end
@@ -114,6 +126,7 @@ end
 
 -- Coloca un código en vista previa. Devuelve true o un texto con el problema
 function Talentos.Importar(texto)
+    if insp then return 'primero vuelve a tus talentos (botón «Mis talentos»).' end
     local clase, arboles = Talentos.Leer(texto)
     if not arboles then return 'el código no es válido.' end
     local _, miClase = UnitClass('player')
@@ -122,7 +135,7 @@ function Talentos.Importar(texto)
     if ResetGroupPreviewTalentPoints then ResetGroupPreviewTalentPoints(false, Grupo()) end
     -- Lo que hay que agregar a cada talento (sin poder quitar lo ya aprendido)
     local cambios, necesarios = {}, 0
-    for arbol = 1, GetNumTalentTabs(false, false) do
+    for arbol = 1, GetNumTalentTabs(Insp(), false) do
         local digitos = arboles[arbol] or ''
         for n, t in ipairs(Ordenados(arbol)) do
             local quiere = tonumber(digitos:sub(n, n)) or 0
@@ -149,16 +162,17 @@ end
 -- Nombre de una especialización: la rama con más puntos («Protección»)
 function Talentos.NombreEsp(g)
     local mejor, nombre = 0, nil
-    for arbol = 1, (GetNumTalentTabs and GetNumTalentTabs(false, false) or 3) do
+    for arbol = 1, (GetNumTalentTabs and GetNumTalentTabs(Insp(), false) or 3) do
         local n = PuntosArbol(arbol, false, g)
-        if n > mejor then mejor, nombre = n, (GetTalentTabInfo(arbol, false, false, g)) end
+        if n > mejor then mejor, nombre = n, (GetTalentTabInfo(arbol, Insp(), false, g)) end
     end
     return nombre or ('Especialización ' .. g)
 end
 
 -- Guarda los códigos de este personaje para poder copiarlos desde otros
 local function Guardar()
-    if not global or not GetNumTalentTabs then return end
+    -- Mirando a otro personaje, las consultas devuelven sus talentos: no se guarda nada
+    if insp or not global or not GetNumTalentTabs then return end
     local clave = (GetRealmName() or '?') .. ' - ' .. (UnitName('player') or '?')
     local p = global.personajes[clave] or {}
     global.personajes[clave] = p
@@ -168,7 +182,7 @@ local function Guardar()
     for g = 1, (GetNumTalentGroups and GetNumTalentGroups(false, false) or 1) do
         p.codigos[g] = Talentos.Codigo(false, g)
         local r = {}
-        for arbol = 1, GetNumTalentTabs(false, false) do r[arbol] = PuntosArbol(arbol, false, g) end
+        for arbol = 1, GetNumTalentTabs(Insp(), false) do r[arbol] = PuntosArbol(arbol, false, g) end
         p.reparto[g] = table.concat(r, '/')
     end
 end
@@ -180,7 +194,7 @@ Talentos.Guardar = Guardar
 local ventana
 
 local function ColorClase()
-    local _, clase = UnitClass('player')
+    local clase = insp and insp.clase or select(2, UnitClass('player'))
     return RAID_CLASS_COLORS[clase or ''] or { r = 1, g = 0.82, b = 0 }
 end
 
@@ -220,7 +234,7 @@ local function CrearBotonTalento(a, i)
     end)
     b:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-        GameTooltip:SetTalent(a.arbol, self.indice, false, false, Grupo(), true)
+        GameTooltip:SetTalent(a.arbol, self.indice, Insp(), false, Grupo(), true)
         if EsActivo() then
             GameTooltip:AddLine(' ')
             GameTooltip:AddLine('Clic: poner un punto  -  Clic derecho: quitarlo', 0.6, 0.6, 0.6)
@@ -319,7 +333,7 @@ end
 
 local function DibujarArbol(a)
     local n = a.arbol
-    local nombre, icono, _, fondo = GetTalentTabInfo(n, false, false, Grupo())
+    local nombre, icono, _, fondo = GetTalentTabInfo(n, Insp(), false, Grupo())
     local enArbol = PuntosArbol(n, true)
     a.icono:SetTexture(icono)
     a.nombre:SetText(nombre or '')
@@ -329,8 +343,8 @@ local function DibujarArbol(a)
     local activo = EsActivo()
     local usadas = 0
     local porPosicion = {}
-    for i = 1, GetNumTalents(n, false, false) do
-        local nom, tex, nivel, columna, rango, maximo, _, _, vista, cumpleVista = GetTalentInfo(n, i, false, false, Grupo())
+    for i = 1, GetNumTalents(n, Insp(), false) do
+        local nom, tex, nivel, columna, rango, maximo, _, _, vista, cumpleVista = GetTalentInfo(n, i, Insp(), false, Grupo())
         local b = a.botones[i] or CrearBotonTalento(a, i)
         a.botones[i] = b
         if nom then
@@ -366,7 +380,7 @@ local function DibujarArbol(a)
             end
             b:Show()
             -- Flechas de requisitos (en línea recta o en L)
-            local req = { GetTalentPrereqs(n, i, false, false, Grupo()) }
+            local req = { GetTalentPrereqs(n, i, Insp(), false, Grupo()) }
             for k = 1, #req, 4 do
                 local rn, rc, _, aprendible = req[k], req[k + 1], req[k + 2], req[k + 3]
                 if rn and rc then
@@ -402,9 +416,9 @@ local function DibujarArbol(a)
         end
     end
     for k = usadas + 1, #a.lineas do a.lineas[k]:Hide() end
-    for k = GetNumTalents(n, false, false) + 1, #a.botones do a.botones[k]:Hide() end
+    for k = GetNumTalents(n, Insp(), false) + 1, #a.botones do a.botones[k]:Hide() end
     -- Restablecer solo sirve si hay puntos sin aprender en este árbol
-    local _, _, _, _, vistaArbol = GetTalentTabInfo(n, false, false, Grupo())
+    local _, _, _, _, vistaArbol = GetTalentTabInfo(n, Insp(), false, Grupo())
     if activo and (vistaArbol or 0) > 0 then a.restablecer:Enable() else a.restablecer:Disable() end
 end
 
@@ -577,13 +591,30 @@ local function Refrescar()
     local c = ColorClase()
     local reparto = {}
     for n = 1, 3 do reparto[n] = PuntosArbol(n, true) end
-    local nombreClase = UnitClass('player') or ''
+    local nombreClase = insp and insp.nombreClase or UnitClass('player') or ''
+    if insp then nombreClase = insp.nombre .. ' (' .. nombreClase .. ')' end
     ventana.clase:SetText(string.format('|cff%02x%02x%02x%s:|r  %s', c.r * 255, c.g * 255, c.b * 255, nombreClase, table.concat(reparto, ' / ')))
+    Talentos.PonerIconoClase()
     local restantes, vista = Restantes()
     local usados = reparto[1] + reparto[2] + reparto[3]
     ventana.info:SetText('Nivel requerido: |cffffffff' .. math.max(10, 9 + usados) .. '|r     Puntos restantes: |cffffffff' .. restantes .. '|r')
     for _, a in ipairs(ventana.arboles) do DibujarArbol(a) end
-    DibujarGlifos(ventana)
+    -- Los glifos del inspeccionado no se pueden leer: mirando a otro no se muestran
+    for _, t in ipairs(ventana.textosGlifos) do if insp then t:Hide() else t:Show() end end
+    if insp then
+        for _, g in ipairs(ventana.glifos) do g:Hide() end
+    else
+        for _, g in ipairs(ventana.glifos) do g:Show() end
+        DibujarGlifos(ventana)
+    end
+    Talentos.BotonesInspeccion()
+    if insp then
+        for _, b in ipairs(ventana.esp) do b:Hide() end
+        ventana.activar:Hide()
+        ventana.activos:SetText('Talentos de |cffffffff' .. insp.nombre .. '|r: puedes exportarlos o copiarlos a los tuyos')
+        ventana.activos:Show()
+        return
+    end
     -- Aprender / Cancelar solo con puntos sin confirmar
     if vista > 0 and EsActivo() then
         ventana.aprender:Enable(); ventana.cancelar:Enable()
@@ -767,6 +798,7 @@ local function CrearVentana()
     local menores = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     menores:SetPoint('BOTTOMLEFT', 16, 132)
     menores:SetText('Glifos menores')
+    v.textosGlifos = { glifos, menores }
     v.glifos = {}
     local anchoGlifo = (3 * ANCHO_ARBOL + 16 - 16) / 3
     for i = 1, 6 do
@@ -790,22 +822,35 @@ local function CrearVentana()
         MostrarCodigo(Talentos.Enlace(true))
     end, 'Muestra el código de estos talentos para copiarlo, o pega uno (de Wowhead o de otro jugador) para importarlo')
     exportar:SetPoint('LEFT', v.cancelar, 'RIGHT', 12, 0)
+    v.exportar = exportar
     local copiar = BotonAbajo(v, 'Copiar de...', 100, function(self) MenuCopiar(self) end,
         'Trae los talentos de otro de tus personajes de la misma clase')
     copiar:SetPoint('LEFT', exportar, 'RIGHT', 4, 0)
+    v.copiar = copiar
     local compartir = BotonAbajo(v, 'Compartir', 90, function(self)
         DF.Herramientas.MenuCompartir(self, function()
             local r = {}
             for n = 1, 3 do r[n] = PuntosArbol(n, false) end
-            return { 'Talentos de ' .. UnitName('player') .. ' (' .. table.concat(r, '/') .. '): ' .. Talentos.Enlace(false) }
+            local quien = insp and insp.nombre or UnitName('player')
+            return { 'Talentos de ' .. quien .. ' (' .. table.concat(r, '/') .. '): ' .. Talentos.Enlace(false) }
         end)
-    end, 'Envía el enlace de tus talentos al chat')
+    end, 'Envía el enlace de estos talentos al chat')
     compartir:SetPoint('LEFT', copiar, 'RIGHT', 4, 0)
+    v.compartir = compartir
     local clasica = BotonAbajo(v, 'Ventana clásica', 110, function()
         v:Hide()
         Talentos.Clasica()
     end, 'Abre la ventana de talentos original del juego')
     clasica:SetPoint('BOTTOMRIGHT', -12, 58)
+    v.clasica = clasica
+
+    -- Mirando a otro personaje: copiar sus talentos a los tuyos o volver a los tuyos
+    v.copiarAMi = BotonAbajo(v, 'Copiar a mis talentos', 150, function() Talentos.CopiarInspeccionado() end,
+        'Pone sus talentos en tu vista previa (si sois de la misma clase). Después los revisas y pulsas «Aprender»')
+    v.copiarAMi:SetPoint('BOTTOMLEFT', 12, 58)
+    v.volver = BotonAbajo(v, 'Mis talentos', 100, function() Talentos.SalirInspeccion() end,
+        'Vuelve a tus propios talentos')
+    v.volver:SetPoint('BOTTOMRIGHT', -12, 58)
 
     -- Especializaciones (doble especialización)
     -- Pestañas debajo de la ventana, con la misma plantilla que las de la ventana de
@@ -879,16 +924,109 @@ local function CrearVentana()
     end)
     v:SetScript('OnShow', function()
         PlaySound('TalentScreenOpen')
-        if v.retrato then SetPortraitTexture(v.retrato, 'player') end
+        if v.retrato then SetPortraitTexture(v.retrato, insp and insp.unidad or 'player') end
         grupoVisto = nil
         Refrescar()
     end)
     v:SetScript('OnHide', function()
         PlaySound('TalentScreenClose')
+        insp = nil -- la próxima vez se abre con tus talentos
         if v.dialogo then v.dialogo:Hide() end
     end)
     v:Hide()
 end
+
+-----------------------------------
+-- Talentos de otro personaje (al inspeccionarlo)
+
+-- Ícono de la clase de quien se mira (tú o el inspeccionado)
+function Talentos.PonerIconoClase()
+    if not ventana then return end
+    local clase = insp and insp.clase or select(2, UnitClass('player'))
+    local tc = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[clase or '']
+    if tc then ventana.iconoClase:SetTexCoord(tc[1], tc[2], tc[3], tc[4]) end
+end
+
+-- Mirando a otro: se cambian los botones de abajo (no se aprende ni se copia de tus personajes)
+function Talentos.BotonesInspeccion()
+    local v = ventana
+    if not v then return end
+    local mirando = insp ~= nil
+    for _, b in ipairs({ v.aprender, v.cancelar, v.copiar, v.clasica }) do
+        if mirando then b:Hide() else b:Show() end
+    end
+    if mirando then
+        v.copiarAMi:Show(); v.volver:Show()
+        v.exportar:ClearAllPoints(); v.exportar:SetPoint('LEFT', v.copiarAMi, 'RIGHT', 4, 0)
+        v.compartir:ClearAllPoints(); v.compartir:SetPoint('LEFT', v.exportar, 'RIGHT', 4, 0)
+        -- Solo se pueden copiar los de tu misma clase
+        if insp.clase == select(2, UnitClass('player')) then v.copiarAMi:Enable() else v.copiarAMi:Disable() end
+    else
+        v.copiarAMi:Hide(); v.volver:Hide()
+        v.exportar:ClearAllPoints(); v.exportar:SetPoint('LEFT', v.cancelar, 'RIGHT', 12, 0)
+        v.compartir:ClearAllPoints(); v.compartir:SetPoint('LEFT', v.copiar, 'RIGHT', 4, 0)
+    end
+end
+
+-- Abre la ventana con los talentos de la unidad inspeccionada
+function Talentos.Inspeccionar(unidad)
+    if not db or not unidad or not UnitExists(unidad) then return end
+    local nombreClase, clase = UnitClass(unidad)
+    insp = { unidad = unidad, nombre = UnitName(unidad) or '?', clase = clase, nombreClase = nombreClase }
+    -- Se piden sus talentos al servidor; al llegar (INSPECT_TALENT_READY) se vuelve a dibujar
+    if NotifyInspect and CanInspect and CanInspect(unidad) then NotifyInspect(unidad) end
+    if not ventana then CrearVentana() end
+    grupoVisto = nil
+    if ventana:IsShown() then
+        if ventana.retrato then SetPortraitTexture(ventana.retrato, unidad) end
+        Refrescar()
+    else
+        ventana:Show()
+    end
+end
+
+function Talentos.SalirInspeccion()
+    insp = nil
+    grupoVisto = nil
+    if ventana and ventana.retrato then SetPortraitTexture(ventana.retrato, 'player') end
+    Refrescar()
+end
+
+-- Copia los talentos del inspeccionado a tu vista previa
+function Talentos.CopiarInspeccionado()
+    if not insp then return end
+    if insp.clase ~= select(2, UnitClass('player')) then
+        Aviso('solo puedes copiar los talentos de alguien de tu misma clase.')
+        return
+    end
+    local codigo, nombre = Talentos.Codigo(false), insp.nombre
+    Talentos.SalirInspeccion()
+    local r = Talentos.Importar(codigo)
+    if r == true then
+        Aviso('talentos de ' .. nombre .. ' puestos en vista previa: revísalos y pulsa «Aprender».')
+    else
+        Aviso('no se pudieron copiar los talentos de ' .. nombre .. ': ' .. r)
+    end
+    Refrescar()
+end
+
+-- En la ventana de inspección del juego, la pestaña «Talentos» abre la nuestra
+local cambiandoPestana
+local function EngancharInspeccion()
+    if Talentos.inspeccionEnganchada or not InspectFrameTab3 then return end
+    Talentos.inspeccionEnganchada = true
+    InspectFrameTab3:HookScript('OnClick', function()
+        if cambiandoPestana or not (db and db.activado) then return end
+        local unidad = InspectFrame and InspectFrame.unit
+        if not unidad then return end
+        -- La ventana del juego vuelve a su primera pestaña y se abre la nuestra
+        cambiandoPestana = true
+        if InspectFrameTab1 then InspectFrameTab1:Click() end
+        cambiandoPestana = false
+        Talentos.Inspeccionar(unidad)
+    end)
+end
+Talentos.EngancharInspeccion = EngancharInspeccion
 
 -----------------------------------
 -- Abrir y cerrar (reemplaza a la ventana del juego)
@@ -959,14 +1097,26 @@ SlashCmdList['DFTALENTOS'] = function() if Iniciar() then Talentos.Alternar() en
 
 local eventos = CreateFrame('Frame')
 eventos:RegisterEvent('PLAYER_LOGIN')
+eventos:RegisterEvent('ADDON_LOADED')
+eventos:RegisterEvent('INSPECT_TALENT_READY')
 for _, e in ipairs({ 'CHARACTER_POINTS_CHANGED', 'PLAYER_TALENT_UPDATE', 'PREVIEW_TALENT_POINTS_CHANGED',
     'ACTIVE_TALENT_GROUP_CHANGED', 'GLYPH_ADDED', 'GLYPH_REMOVED', 'GLYPH_UPDATED', 'PLAYER_LEVEL_UP' }) do
     eventos:RegisterEvent(e)
 end
-eventos:SetScript('OnEvent', function(_, evento)
+eventos:SetScript('OnEvent', function(_, evento, arg1)
     if not Iniciar() then return end
+    if evento == 'ADDON_LOADED' then
+        if arg1 == 'Blizzard_InspectUI' then EngancharInspeccion() end
+        return
+    end
+    -- Llegaron los talentos del inspeccionado: se dibujan
+    if evento == 'INSPECT_TALENT_READY' then
+        if insp then Refrescar() end
+        return
+    end
     if evento == 'PLAYER_LOGIN' then
         if db.activado then Reemplazar(true) end
+        if IsAddOnLoaded and IsAddOnLoaded('Blizzard_InspectUI') then EngancharInspeccion() end
         Guardar()
         return
     end
