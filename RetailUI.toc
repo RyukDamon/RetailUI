@@ -54,6 +54,11 @@ Modules\Textos.lua
 
 # Modo edicion
 Modules\EditMode.lua
+Modules\EditModeAuras.lua
+Modules\EditModeBarras.lua
+Modules\EditModePanel.lua
+Modules\EditModePaneles.lua
+Modules\EditModeEventos.lua
 
 # Mochila única y banco
 Modules\Bolsas.lua
