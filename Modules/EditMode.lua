@@ -268,7 +268,8 @@ local function Iniciar()
     end
     db.modoBarras = modo
     -- Una sola vez: posturas y mascota pasan a seguir a las barras de abajo
-    if (db.sobreBarras or 0) < 2 then
+    -- (la versión anterior guardaba true en vez de un número)
+    if (tonumber(db.sobreBarras) or 0) < 2 then
         db.sobreBarras = 2
         for _, clave in ipairs({ 'stance', 'pet' }) do
             local escala = db.marcos[clave] and db.marcos[clave].escala
