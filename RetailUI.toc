@@ -75,6 +75,7 @@ Modules\NivelObjeto.lua
 # Mapa del mundo en ventana (como ElvUI)
 Modules\Mapa.lua
 Modules\MapaMisiones.lua
+Modules\MapaRuta.lua
 
 # Chat corto (canal con número y nombres con color de clase)
 Modules\ChatCorto.lua

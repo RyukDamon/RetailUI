@@ -223,12 +223,31 @@ local function PiezasJuego(mostrar)
     end
 end
 
+-- Menús del juego (continente, zona, piso y alejar): el mapa chico los usa,
+-- el grande los cambia por la barra de ruta
+local function MenusJuego(mostrar)
+    for _, f in ipairs({ WorldMapContinentDropDown, WorldMapZoneDropDown, WorldMapZoomOutButton }) do
+        if f then if mostrar then f:Show() else f:Hide() end end
+    end
+    -- El menú de pisos solo si el mapa tiene pisos (el juego lo vuelve a mostrar
+    -- al cambiar de mapa; Ajustar corre después y lo esconde otra vez)
+    local pisos = mostrar and GetNumDungeonMapLevels and GetNumDungeonMapLevels() > 0
+    if WorldMapLevelDropDown then
+        if pisos then WorldMapLevelDropDown:Show() else WorldMapLevelDropDown:Hide() end
+    end
+    for _, f in ipairs({ WorldMapLevelUpButton, WorldMapLevelDownButton }) do
+        if f then f:Hide() end -- el mapa chico no los usa
+    end
+end
+
 local function ColocarVentana()
     local v = Mapa.ventana
     if not v then return end
     if not Grande() then
         v:Hide()
         PiezasJuego(true)
+        MenusJuego(true)
+        if Mapa.filtro then Mapa.filtro:Hide() end
         return
     end
     local conPanel = Mapa.panel and Mapa.panel:IsShown()
@@ -243,22 +262,11 @@ local function ColocarVentana()
     v:Show()
     PiezasJuego(false)
 
-    -- Menús de continente, zona y piso en la franja de arriba
-    WorldMapContinentDropDown:ClearAllPoints()
-    WorldMapContinentDropDown:SetPoint('TOPLEFT', v, 'TOPLEFT', 44, -28)
-    WorldMapZoneDropDown:ClearAllPoints()
-    WorldMapZoneDropDown:SetPoint('TOPLEFT', WorldMapContinentDropDown, 'TOPRIGHT', -20, 0)
-    if WorldMapLevelDropDown then
-        WorldMapLevelDropDown:ClearAllPoints()
-        WorldMapLevelDropDown:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'TOPRIGHT', -4, 2)
-        if WorldMapLevelDropDown.header then WorldMapLevelDropDown.header:Hide() end
-    end
-    -- Menús, cerrar y achicar por encima del borde de metal
+    -- La barra de ruta reemplaza los menús de continente, zona y piso
+    MenusJuego(false)
+    if Mapa.ruta then Mapa.ruta:Show(); Mapa.ruta:Refrescar() end
+    if Mapa.filtro then Mapa.filtro:Show() end
     local nivel = v:GetFrameLevel() + 10
-    for _, f in ipairs({ WorldMapContinentDropDown, WorldMapZoneDropDown, WorldMapZoomOutButton,
-        WorldMapLevelDropDown, WorldMapLevelUpButton, WorldMapLevelDownButton }) do
-        if f then f:SetFrameLevel(nivel) end
-    end
     WorldMapFrameCloseButton:ClearAllPoints()
     WorldMapFrameCloseButton:SetPoint('TOPRIGHT', v, 'TOPRIGHT', 2, 2)
     WorldMapFrameCloseButton:SetFrameLevel(nivel)
@@ -472,6 +480,8 @@ local function Iniciar()
     Mapa.panel:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPRIGHT', 0, 0)
     Mapa.panel:SetPoint('BOTTOMLEFT', WorldMapDetailFrame, 'BOTTOMRIGHT', 0, 0)
     Mapa.botonPanel = CrearBotonPanel()
+    Mapa.ruta = Mapa.CrearRuta(Mapa.ventana)
+    Mapa.filtro = Mapa.CrearFiltro()
     VentanaCentral()
     AplicarTextos()
     WorldMapFrame:HookScript('OnShow', Ajustar)

@@ -115,6 +115,32 @@ local function NumerosDelMapa()
     return numeros
 end
 
+-- Con texto en el buscador: quedan las misiones cuyo título, objetivos o zona
+-- lo contienen, y solo las pestañas que tienen alguna (desplegadas)
+local function Coincide(texto, buscado)
+    return texto and strlower(texto):find(buscado, 1, true) ~= nil
+end
+local function Filtrar(lista, buscado)
+    local salida, cabecera = {}, nil
+    for _, e in ipairs(lista) do
+        if e.cabecera then
+            cabecera = e
+        else
+            local si = Coincide(e.titulo, buscado) or Coincide(e.zona, buscado)
+            for _, o in ipairs(e.objetivos) do si = si or Coincide(o.texto, buscado) end
+            if si then
+                if cabecera then
+                    cabecera.plegada = nil
+                    salida[#salida + 1] = cabecera
+                    cabecera = nil
+                end
+                salida[#salida + 1] = e
+            end
+        end
+    end
+    return salida
+end
+
 function Mapa.EntradasPanel()
     local lista, misiones = {}, 0
     local zona
@@ -128,7 +154,7 @@ function Mapa.EntradasPanel()
                     plegada = plegada or plegadas[titulo] }
             else
                 misiones = misiones + 1
-                if not (zona and plegadas[zona]) then
+                if Mapa.busqueda or not (zona and plegadas[zona]) then
                     local e = { indice = i, titulo = titulo, nivel = nivel, id = id,
                         tipo = Tipo(etiqueta, diaria, completa), objetivos = {} }
                     local cuantos = GetNumQuestLeaderBoards(i) or 0
@@ -144,11 +170,13 @@ function Mapa.EntradasPanel()
                             e.objetivos[#e.objetivos + 1] = { texto = GetMoneyString(dinero) .. ' / ' .. GetMoneyString(requerido) }
                         end
                     end
+                    e.zona = zona
                     lista[#lista + 1] = e
                 end
             end
         end
     end
+    if Mapa.busqueda then lista = Filtrar(lista, Mapa.busqueda) end
     return lista, misiones
 end
 
@@ -346,7 +374,49 @@ function Mapa.CrearPanel(nivel)
     p.factor = 1
 
     p.titulo = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    p.titulo:SetPoint('TOPLEFT', 10, -9)
+    p.titulo:SetPoint('TOPRIGHT', -12, -9)
+
+    local caja = CreateFrame('EditBox', 'RetailUIMapaBuscar', p, 'InputBoxTemplate')
+    caja:SetPoint('TOPLEFT', 14, -5)
+    caja:SetPoint('RIGHT', p.titulo, 'LEFT', -12, 0)
+    caja:SetHeight(20)
+    caja:SetAutoFocus(false)
+    caja:SetTextInsets(16, 16, 0, 0)
+    caja:SetFontObject(GameFontHighlightSmall)
+    local lupa = caja:CreateTexture(nil, 'OVERLAY')
+    lupa:SetTexture('Interface\\Common\\UI-Searchbox-Icon')
+    lupa:SetWidth(14); lupa:SetHeight(14)
+    lupa:SetPoint('LEFT', 1, -1)
+    lupa:SetVertexColor(0.6, 0.6, 0.6)
+    caja.aviso = caja:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
+    caja.aviso:SetPoint('LEFT', 17, 0)
+    caja.aviso:SetText('Buscar: misión, objetivo o zona')
+    local borrar = CreateFrame('Button', nil, caja)
+    borrar:SetWidth(14); borrar:SetHeight(14)
+    borrar:SetPoint('RIGHT', -3, 0)
+    borrar:SetNormalTexture('Interface\\FriendsFrame\\ClearBroadcastIcon')
+    borrar:SetScript('OnClick', function() caja:SetText(''); caja:ClearFocus() end)
+    borrar:Hide()
+    caja:SetScript('OnTextChanged', function(self)
+        local t = strtrim(self:GetText() or '')
+        if t == '' then
+            Mapa.busqueda = nil
+            if not self:HasFocus() then self.aviso:Show() end
+            borrar:Hide()
+        else
+            Mapa.busqueda = strlower(t)
+            self.aviso:Hide()
+            borrar:Show()
+        end
+        p:Pedir()
+    end)
+    caja:SetScript('OnEditFocusGained', function(self) self.aviso:Hide() end)
+    caja:SetScript('OnEditFocusLost', function(self)
+        if (self:GetText() or '') == '' then self.aviso:Show() end
+    end)
+    caja:SetScript('OnEscapePressed', function(self) self:ClearFocus() end)
+    caja:SetScript('OnEnterPressed', function(self) self:ClearFocus() end)
+    p.buscar = caja
 
     -- Zona de la lista, con el fondo del registro de Retail
     local area = CreateFrame('Frame', nil, p)
@@ -460,6 +530,7 @@ function Mapa.CrearPanel(nivel)
         self.desplazar:Hide()
         self.vacio:Hide()
         self.titulo:Hide()
+        self.buscar:Hide()
         self.volver:Show()
         self.det:Show()
         SelectQuestLogEntry(indice)
@@ -498,12 +569,13 @@ function Mapa.CrearPanel(nivel)
         self.det:Hide()
         self.volver:Hide()
         self.titulo:Show()
+        self.buscar:Show()
         self.desplazar:Show()
         local f = self.factor or 1
         local lista, cuantas = Mapa.EntradasPanel()
         local numeros = NumerosDelMapa()
         self.titulo:SetFont(FUENTE, math.floor(13 * f + 0.5))
-        self.titulo:SetFormattedText('Misiones (%d/%d)', cuantas, MAX_QUESTLOG_QUESTS or 25)
+        self.titulo:SetFormattedText('%d/%d', cuantas, MAX_QUESTLOG_QUESTS or 25)
 
         -- El fondo se recorta a la altura de la lista (no se estira)
         local alto = self.area:GetHeight()
@@ -600,6 +672,7 @@ function Mapa.CrearPanel(nivel)
         for i = nm + 1, #self.misiones do self.misiones[i]:Hide() end
         self.hijo:SetHeight(math.max(y, 10))
         if self.vacio then
+            self.vacio:SetText(Mapa.busqueda and 'Ninguna misión coincide con la búsqueda.' or 'No tienes misiones.')
             if #lista == 0 then self.vacio:Show() else self.vacio:Hide() end
         end
         if ScrollFrame_OnScrollRangeChanged then ScrollFrame_OnScrollRangeChanged(self.desplazar) end
