@@ -926,8 +926,9 @@ local function CrearVentana()
             Refrescar()
         end, 'Ver esta especialización')
     end
-    v.esp[1]:SetPoint('TOPLEFT', v, 'BOTTOMLEFT', 11, 2)
-    v.esp[2]:SetPoint('LEFT', v.esp[1], 'RIGHT', -16, 0)
+    -- A la derecha: a la izquierda van las pestañas de la ventana de poderes
+    v.esp[2]:SetPoint('TOPRIGHT', v, 'BOTTOMRIGHT', -11, 2)
+    v.esp[1]:SetPoint('RIGHT', v.esp[2], 'LEFT', 16, 0)
     -- Franja de abajo, con su propio espacio: dice cuáles son los talentos activos o,
     -- si se mira la otra especialización, ofrece activarla (como la ventana clásica)
     local franja = v:CreateTexture(nil, 'ARTWORK')
