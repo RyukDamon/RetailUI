@@ -883,8 +883,11 @@ function CompactUnitFrame_UpdateRoleIcon(frame)
     else
         local role = UnitGroupRoles(frame.unit);
         if ( frame.optionTable.displayRoleIcon and (role == "TANK" or role == "HEALER" or role == "DAMAGER") ) then
-            frame.roleIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES");
-            frame.roleIcon:SetTexCoord(GetTexCoordsForRoleSmallCircle(role));
+            -- Retail UI: iconos de rol de Retail (escudo, cruz y espada)
+            if not ( RetailUI_IconoRol and RetailUI_IconoRol(frame.roleIcon, role) ) then
+                frame.roleIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES");
+                frame.roleIcon:SetTexCoord(GetTexCoordsForRoleSmallCircle(role));
+            end
             frame.roleIcon:Show();
             frame.roleIcon:SetSize(size, size);
         else
