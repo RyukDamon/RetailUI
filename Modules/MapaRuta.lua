@@ -30,7 +30,7 @@ end
 -- (el juego los da como -1 y 0 dentro de una mazmorra)
 local function DeInstancia()
     local datos = DF.DatosMapas
-    local id = GetCurrentMapAreaID and GetCurrentMapAreaID()
+    local id = Mapa.MapaActual()
     local inst = datos and id and datos.instancias[id]
     if not inst then return end
     local zona = inst[2] and datos.zonas[inst[2]]

@@ -78,20 +78,6 @@ end
 -----------------------------------
 -- Mapa que se ve
 
--- Identifica el mapa que se ve: areaID y piso
-function Mapa.MapaActual()
-    local id = GetCurrentMapAreaID and GetCurrentMapAreaID() or 0
-    local piso = GetCurrentMapDungeonLevel and GetCurrentMapDungeonLevel() or 0
-    return id, piso
-end
-
--- Lleva el mapa a otro (por areaID), como la ruta y los eventos
-function Mapa.IrAMapa(id, piso)
-    if not (id and SetMapByID) then return end
-    SetMapByID(id)
-    if piso and piso > 0 and SetDungeonMapLevel then SetDungeonMapLevel(piso) end
-end
-
 -- Posición del jugador en su zona, sin cambiar el mapa que se está mirando
 function Mapa.PosicionJugador()
     if not (SetMapToCurrentZone and GetPlayerMapPosition) then return end
@@ -103,7 +89,7 @@ function Mapa.PosicionJugador()
     local id, piso = Mapa.MapaActual()
     if abierto and (id ~= idVisto or piso ~= pisoVisto) then
         if z and z > 0 then SetMapZoom(c, z)
-        elseif idVisto and idVisto > 0 then SetMapByID(idVisto)
+        elseif idVisto and idVisto > 0 then Mapa.IrAMapa(idVisto)
         else SetMapZoom(c or -1) end
         if pisoVisto and pisoVisto > 0 then SetDungeonMapLevel(pisoVisto) end
     end

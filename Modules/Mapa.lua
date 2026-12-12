@@ -526,6 +526,47 @@ function Mapa.Cambiar(campo, valor)
     for _, fn in ipairs(oyentes) do fn(campo, valor) end
 end
 
+-----------------------------------
+-- Número del mapa que se ve
+-- Las tablas de RetailUI (Datos\Mapas.lua, puntos, eventos) usan los números de
+-- WorldMapArea.dbc, pero GetCurrentMapAreaID y SetMapByID pueden usar otra
+-- numeración según el cliente. El nombre interno del mapa (GetMapInfo) no
+-- cambia: con él se sabe el número real y la diferencia con el del juego.
+local desfase = 0
+
+function Mapa.MapaActual()
+    local crudo = GetCurrentMapAreaID and GetCurrentMapAreaID() or 0
+    local piso = GetCurrentMapDungeonLevel and GetCurrentMapDungeonLevel() or 0
+    local nombres = DF.DatosMapas and DF.DatosMapas.nombres
+    local id = nombres and GetMapInfo and nombres[GetMapInfo() or '']
+    if id then
+        desfase = crudo - id
+        return id, piso
+    end
+    return crudo - desfase, piso
+end
+
+-- Lleva el mapa a otro, por su número de las tablas de RetailUI
+function Mapa.IrAMapa(id, piso)
+    if not id then return end
+    -- Zonas y continentes se abren por su nombre, sin depender del número
+    local datos = DF.DatosMapas
+    local zona = datos and datos.zonas[id]
+    local continente = ({ [13] = 1, [14] = 2, [466] = 3, [485] = 4 })[id]
+    if continente then
+        SetMapZoom(continente)
+    elseif zona then
+        local i = 0
+        for k, nombre in ipairs({ GetMapZones(zona[1]) }) do
+            if nombre == zona[2] then i = k end
+        end
+        if i > 0 then SetMapZoom(zona[1], i) elseif SetMapByID then SetMapByID(id + desfase) end
+    elseif SetMapByID then
+        SetMapByID(id + desfase)
+    end
+    if piso and piso > 0 and SetDungeonMapLevel then SetDungeonMapLevel(piso) end
+end
+
 -- Otros módulos del mapa se enteran de los cambios de ajustes
 function Mapa.AlCambiar(fn)
     oyentes[#oyentes + 1] = fn

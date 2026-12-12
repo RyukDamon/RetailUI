@@ -263,7 +263,7 @@ local function FilaEvento(padre)
     end)
     b:SetScript('OnLeave', function() GameTooltip:Hide() end)
     b:SetScript('OnClick', function(self)
-        if self.e and self.e.mapa and SetMapByID then SetMapByID(self.e.mapa) end
+        if self.e and self.e.mapa then Mapa.IrAMapa(self.e.mapa) end
     end)
     return b
 end
