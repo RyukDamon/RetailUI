@@ -69,11 +69,11 @@ DF.Jefes = {
         { n = 7, nombre = "Carapútrea", npc = 36627, x = 0.198, y = 0.421, piso = 5 },
         { n = 8, nombre = "Profesor Putricidio", npc = 36678, x = 0.131, y = 0.533, piso = 5 },
         { n = 9, nombre = "Concilio de los príncipes de sangre", x = 0.525, y = 0.144, piso = 5, miembros = { { "Príncipe Keleseth", 37972 }, { "Príncipe Taldaram", 37973 }, { "Príncipe Valanar", 37970 } } },
-        { n = 10, nombre = "Reina de Sangre Lana'thel", npc = 38004 },
+        { n = 10, nombre = "Reina de Sangre Lana'thel", npc = 38004, x = 0.513, y = 0.439, piso = 6 },
         { n = 11, nombre = "Valithria Caminasueños", npc = 36789, x = 0.768, y = 0.739, piso = 5 },
         { n = 12, nombre = "Sindragosa <Reina de los Razaescarcha>", npc = 37755, x = 0.369, y = 0.235, piso = 4 },
         { n = 13, nombre = "El Rey Exánime", npc = 36597, x = 0.496, y = 0.906, piso = 7 },
-    }, { { 0.457, 0.846, 2, "paso", 1 }, { 0.516, 0.181, 3, "paso", 5 }, { 0.517, 0.759, 3, "paso", 1 }, { 0.616, 0.195, 5, "paso", 4 }, { 0.426, 0.191, 5, "paso", 4 }, { 0.367, 0.922, 4, "paso", 5 }, { 0.251, 0.333, 4, "paso", 8 }, { 0.768, 0.938, 5, "paso", 4 }, { 0.517, 0.834, 5, "paso", 3 }, { 0.519, 0.535, 5, "paso", 7 }, { 0.520, 0.728, 5, "paso", 1 }, { 0.391, 0.077, 1 }, { 0.390, 0.869, 1, "paso", 2 } } },
+    }, { { 0.457, 0.846, 2, "paso", 1 }, { 0.516, 0.181, 3, "paso", 5 }, { 0.517, 0.759, 3, "paso", 1 }, { 0.367, 0.922, 4, "paso", 5 }, { 0.251, 0.333, 4, "paso", 8 }, { 0.768, 0.938, 5, "paso", 4 }, { 0.519, 0.842, 5, "paso", 3 }, { 0.519, 0.535, 5, "paso", 7 }, { 0.520, 0.728, 5, "paso", 1 }, { 0.391, 0.077, 1 }, { 0.390, 0.869, 1, "paso", 2 }, { 0.614, 0.196, 5, "paso", 6 }, { 0.426, 0.185, 5, "paso", 6 }, { 0.793, 0.404, 6, "paso", 5 }, { 0.233, 0.393, 6, "paso", 5 } } },
     [535] = { "10/25", "80+", { -- Naxxramas
         { n = 1, nombre = "Remendejo", npc = 16028, x = 0.542, y = 0.441, piso = 1 },
         { n = 2, nombre = "Grobbulus", npc = 15931, x = 0.501, y = 0.335, piso = 5 },

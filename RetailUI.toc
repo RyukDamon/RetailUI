@@ -85,8 +85,12 @@ Datos\NPCsCiudades.lua
 Datos\Jefes.lua
 Datos\BotinJefes.lua
 Modules\MapaPuntos.lua
+# Herramienta: aprende NPC jugando; se puede quitar sin romper nada
+Modules\MapaPuntosAprender.lua
 Modules\MapaZoom.lua
 Modules\MapaJefes.lua
+# Herramienta para armar los datos del mapa; se puede quitar sin romper nada
+Modules\MapaJefesEditar.lua
 
 # Chat corto (canal con número y nombres con color de clase)
 Modules\ChatCorto.lua
