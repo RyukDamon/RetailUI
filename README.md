@@ -96,3 +96,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 Todo lo demás (ventana de botín, historial, medidor, talentos, profesiones, mochila, mapa, seguimiento, bandas guardadas, aspecto, modo edición, escala y la traducción al español) es trabajo de **Ryuk**.
 
 World of Warcraft y sus texturas son marcas y propiedad de Blizzard Entertainment. Este es un proyecto de fans, sin fines de lucro.
+
+## Jefes colocados a mano: «Unir jefes.bat»
+
+WoW guarda lo que se coloca en el mapa (jefes, entradas, salidas y pasos de piso) por cuenta, y un addon no puede leer las otras cuentas. Para que lo vean todas: salir del personaje o hacer `/reload`, doble clic en **Unir jefes.bat** (carpeta del addon) y `/reload` en el juego. Junta todas las cuentas en `Datos\Jefes.lua`; si dos cuentas colocaron lo mismo, gana la más reciente. Otras instalaciones del juego a unir van en `Herramientas\otras_carpetas.txt`. Necesita Python 3.

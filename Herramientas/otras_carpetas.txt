@@ -1,0 +1,4 @@
+# Otras instalaciones del juego que también se unen al usar «Unir jefes.bat».
+# Una carpeta por línea (la que tiene WTF e Interface). Las que no existan se saltan.
+C:\Juegos\World of Warcraft Lich King
+C:\Juegos\WOTLK CLEAN

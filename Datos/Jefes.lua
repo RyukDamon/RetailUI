@@ -9,7 +9,7 @@ DF.Jefes = {
         { n = 2, nombre = "Príncipe Taldaram", npc = 29308, x = 0.630, y = 0.494, piso = 1 },
         { n = 3, nombre = "Amanitar (Heroico)", npc = 30258, x = 0.664, y = 0.784, piso = 1 },
         { n = 4, nombre = "Jedoga Buscasombras", npc = 29310, x = 0.485, y = 0.735, piso = 1 },
-        { n = 5, nombre = "Heraldo Volazj", npc = 29311, x = 0.214, y = 0.507, piso = 1 },
+        { n = 5, nombre = "Heraldo Volazj", npc = 29311, x = 0.236, y = 0.507, piso = 1 },
         { n = 6, nombre = "Blandón Ahn'kahet" },
     } },
     [533] = { "5", "70-77", { -- AzjolNerub
@@ -35,10 +35,10 @@ DF.Jefes = {
         { n = 7, nombre = "El blandón de Drakuru" },
     } },
     [603] = { "5", "80+", { -- HallsofReflection
-        { n = 1, nombre = "Lady Jaina Valiente (Alianza)", npc = 37221, miembros = { { "Archimago Koreln <Kirin Tor> (Alianza)", 37582 }, { "Lady Sylvanas Brisaveloz <Reina alma en pena> (Horda)", 37223 }, { "Forestal oscura Loralen (Horda)", 37779 } } },
+        { n = 1, nombre = "Lady Jaina Valiente (Alianza)", npc = 37221, x = 0.449, y = 0.761, piso = 1, miembros = { { "Archimago Koreln <Kirin Tor> (Alianza)", 37582 }, { "Lady Sylvanas Brisaveloz <Reina alma en pena> (Horda)", 37223 }, { "Forestal oscura Loralen (Horda)", 37779 } } },
         { n = 2, nombre = "Falric (Ola 5)", npc = 38112, x = 0.354, y = 0.745, piso = 1 },
         { n = 3, nombre = "Marwyn (Ola 10)", npc = 38113, x = 0.425, y = 0.633, piso = 1 },
-        { n = 4, nombre = "El Rey Exánime (Evento)", npc = 37226 },
+        { n = 4, nombre = "El Rey Exánime (Evento)", npc = 37226, x = 0.101, y = 0.273, piso = 1 },
     } },
     [602] = { "5", "80+", { -- PitofSaron
         { n = 1, nombre = "Lady Jaina Valiente (Alianza)", npc = 36993, x = 0.408, y = 0.797, piso = 0, miembros = { { "Archimago Koreln <Kirin Tor> (Alianza)", 37582 }, { "Archimaga Elandra <Kirin Tor> (Alianza)", 37774 }, { "Lady Sylvanas Brisaveloz <Reina alma en pena> (Horda)", 36990 }, { "Forestal oscura Loralen (Horda)", 37779 }, { "Forestal oscura Kalira (Horda)", 37583 } } },
@@ -61,7 +61,7 @@ DF.Jefes = {
     } },
     [604] = { "10/25", "80+", { -- IcecrownCitadel
         { n = 1, nombre = "Lord Tuétano", npc = 36612, x = 0.390, y = 0.598, piso = 1 },
-        { n = 2, nombre = "Lady Susurramuerte", npc = 36855, x = 0.390, y = 0.856, piso = 1 },
+        { n = 2, nombre = "Lady Susurramuerte", npc = 36855, x = 0.390, y = 0.866, piso = 1 },
         { n = 3, nombre = "Arsenal de la nave de guerra (Alianza)" },
         { n = 4, nombre = "Arsenal de la nave de guerra (Horda)" },
         { n = 5, nombre = "Libramorte Colmillosauro", npc = 37813, x = 0.513, y = 0.089, piso = 3 },
@@ -73,7 +73,7 @@ DF.Jefes = {
         { n = 11, nombre = "Valithria Caminasueños", npc = 36789, x = 0.366, y = 0.629, piso = 4 },
         { n = 12, nombre = "Sindragosa <Reina de los Razaescarcha>", npc = 37755 },
         { n = 13, nombre = "El Rey Exánime", npc = 36597, x = 0.496, y = 0.906, piso = 7 },
-    } },
+    }, { { 0.390, 0.078, 1 } } },
     [535] = { "10/25", "80+", { -- Naxxramas
         { n = 1, nombre = "Remendejo", npc = 16028, x = 0.542, y = 0.441, piso = 1 },
         { n = 2, nombre = "Grobbulus", npc = 15931, x = 0.501, y = 0.335, piso = 5 },
@@ -98,11 +98,11 @@ DF.Jefes = {
         { n = 4, nombre = "Sartharion <El Guardíán Onyx>", npc = 28860, x = 0.501, y = 0.478, piso = 0 },
     } },
     [609] = { "10/25", "80", { -- TheRubySanctum
-        { n = 1, nombre = "Baltharus el Batallante", npc = 39751, x = 0.682, y = 0.550, piso = 0 },
-        { n = 2, nombre = "Saviana Furia Ardiente", npc = 39747, x = 0.353, y = 0.553, piso = 0 },
-        { n = 3, nombre = "General Zarithrian", npc = 39746, x = 0.497, y = 0.756, piso = 0 },
-        { n = 4, nombre = "Halion el Destructor Crepuscular", npc = 39863 },
-    } },
+        { n = 1, nombre = "Baltharus el Batallante", npc = 39751, x = 0.656, y = 0.541, piso = 0 },
+        { n = 2, nombre = "Saviana Furia Ardiente", npc = 39747, x = 0.364, y = 0.537, piso = 0 },
+        { n = 3, nombre = "General Zarithrian", npc = 39746, x = 0.496, y = 0.803, piso = 0 },
+        { n = 4, nombre = "Halion el Destructor Crepuscular", npc = 39863, x = 0.493, y = 0.541, piso = 0 },
+    }, { { 0.495, 0.287, 0 } } },
     [527] = { "10/25", "80+", { -- TheEyeofEternity
         { n = 1, nombre = "Malygos", npc = 28859, x = 0.175, y = 0.297, piso = 1 },
     } },
@@ -190,6 +190,6 @@ DF.Jefes = {
         { n = 3, nombre = "Ícoron (Aleatorio)", npc = 29313, x = 0.671, y = 0.247, piso = 1 },
         { n = 4, nombre = "Moragg (Aleatorio)", npc = 29316, x = 0.755, y = 0.528, piso = 1 },
         { n = 5, nombre = "Lavanthor (Aleatorio)", npc = 29312, x = 0.675, y = 0.817, piso = 1 },
-        { n = 6, nombre = "Cianigosa (Ola 18)", npc = 31134 },
-    } },
+        { n = 6, nombre = "Cianigosa (Ola 18)", npc = 31134, x = 0.460, y = 0.545, piso = 1 },
+    }, { { 0.462, 0.936, 1 } } },
 }
