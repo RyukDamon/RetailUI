@@ -146,15 +146,56 @@ local function ListaActiva()
 end
 
 local function CrearVentana()
+    -- El fondo (roca y franja del título) se dibuja en el propio marco del mapa:
+    -- así siempre queda debajo del mapa, sea cual sea el orden de niveles que
+    -- el juego dé a sus marcos al abrirlo
     local v = CreateFrame('Frame', 'RetailUIMapaVentana', WorldMapFrame)
-    -- Debajo del mapa (su fondo) y con el borde de metal 8 niveles más arriba,
-    -- por encima del borde del mapa pero debajo de los puntos de misión
-    v:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) - 13)
     v:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPLEFT', -2, BANDA_ARRIBA)
     v:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'BOTTOMRIGHT', 3, -3)
+    -- El borde va por encima del mapa y del panel, pero debajo de los puntos de misión
+    v:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) - 2)
     local H = DF.Herramientas
-    local retrato = H and H.Material and H.Material(v, true)
-    if retrato then retrato:SetTexture('Interface\\QuestFrame\\UI-QuestLog-BookIcon') end
+    local ajustes = H and H.Ajustes and H.Ajustes() or {}
+    local metal = ajustes.piel ~= 'dorado' and H and H.HayParche and H.HayParche()
+    v.fondos = {}
+    local fondo = WorldMapFrame:CreateTexture(nil, 'BACKGROUND')
+    v.fondos[1] = fondo
+    if metal then
+        fondo:SetTexture('Interface\\FrameGeneral\\UI-Background-Rock')
+        if fondo.SetHorizTile then fondo:SetHorizTile(true); fondo:SetVertTile(true) end
+        fondo:SetPoint('TOPLEFT', v, 'TOPLEFT', 2, -21)
+        fondo:SetPoint('BOTTOMRIGHT', v, 'BOTTOMRIGHT', -2, 2)
+        local ok, t = pcall(WorldMapFrame.CreateTexture, WorldMapFrame, nil, 'BACKGROUND', '_UI-Frame-TitleTileBg')
+        if ok and t then
+            t:ClearAllPoints()
+            t:SetPoint('TOPLEFT', v, 'TOPLEFT', 2, -3)
+            t:SetPoint('TOPRIGHT', v, 'TOPRIGHT', -25, -3)
+            v.fondos[2] = t
+        else
+            fondo:SetPoint('TOPLEFT', v, 'TOPLEFT', 2, -2)
+        end
+        pcall(NineSliceUtils.ApplyLayoutByName, v, 'PortraitFrameTemplate')
+        local retrato = v:CreateTexture(nil, 'ARTWORK')
+        retrato:SetWidth(61); retrato:SetHeight(61)
+        retrato:SetPoint('TOPLEFT', -6, 8)
+        retrato:SetTexture('Interface\\QuestFrame\\UI-QuestLog-BookIcon')
+        v.retrato = retrato
+    else
+        -- Piel dorada, o sin el parche del cliente: borde fino y fondo oscuro o de logros
+        fondo:SetPoint('TOPLEFT', v, 'TOPLEFT', 4, -4)
+        fondo:SetPoint('BOTTOMRIGHT', v, 'BOTTOMRIGHT', -4, 4)
+        if ajustes.piel == 'dorado' then
+            fondo:SetTexture('Interface\\AchievementFrame\\UI-Achievement-AchievementBackground')
+        else
+            fondo:SetTexture(0.03, 0.03, 0.035, 1)
+        end
+        v:SetBackdrop({ edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border', edgeSize = 16,
+            insets = { left = 4, right = 4, top = 4, bottom = 4 } })
+        v:SetBackdropBorderColor(0.75, 0.75, 0.75, 1)
+    end
+    for _, t in ipairs(v.fondos) do t:Hide() end
+    v:SetScript('OnShow', function(self) for _, t in ipairs(self.fondos) do t:Show() end end)
+    v:SetScript('OnHide', function(self) for _, t in ipairs(self.fondos) do t:Hide() end end)
     v.titulo = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     v.titulo:SetPoint('TOP', 0, -6)
     v:Hide()
@@ -219,8 +260,12 @@ local function ColocarVentana()
         WorldMapLevelDropDown:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'TOPRIGHT', -4, 2)
         if WorldMapLevelDropDown.header then WorldMapLevelDropDown.header:Hide() end
     end
-    -- Cerrar y achicar arriba a la derecha, por encima del borde de metal
+    -- Menús, cerrar y achicar por encima del borde de metal
     local nivel = v:GetFrameLevel() + 10
+    for _, f in ipairs({ WorldMapContinentDropDown, WorldMapZoneDropDown, WorldMapZoomOutButton,
+        WorldMapLevelDropDown, WorldMapLevelUpButton, WorldMapLevelDownButton }) do
+        if f then f:SetFrameLevel(nivel) end
+    end
     WorldMapFrameCloseButton:ClearAllPoints()
     WorldMapFrameCloseButton:SetPoint('TOPRIGHT', v, 'TOPRIGHT', 2, 2)
     WorldMapFrameCloseButton:SetFrameLevel(nivel)
@@ -391,7 +436,7 @@ local function Iniciar()
 
     Mapa.coordenadas = CrearCoordenadas()
     Mapa.ventana = CrearVentana()
-    Mapa.panel = Mapa.CrearPanel(Mapa.ventana:GetFrameLevel() + 4)
+    Mapa.panel = Mapa.CrearPanel((WORLDMAP_POI_FRAMELEVEL or 100) - 10)
     Mapa.panel:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPRIGHT', 0, 0)
     Mapa.panel:SetPoint('BOTTOMLEFT', WorldMapDetailFrame, 'BOTTOMRIGHT', 0, 0)
     VentanaCentral()

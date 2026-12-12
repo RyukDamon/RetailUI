@@ -21,6 +21,9 @@ function map:SetCalendarDate()
 	end
 	
 	local _, _, day = CalendarGetDate();
+	-- (Ryuk) Al entrar el calendario aún no llegó del servidor y da día 0:
+	-- se usa el día del reloj del equipo
+	if not day or day < 1 or day > 31 then day = tonumber(date('%d')) or 1 end
 	local atlasFormat = "ui-hud-calendar-%d-%s";
 	
 	GameTimeFrame:ClearAllPoints()
