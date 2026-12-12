@@ -17,6 +17,9 @@ local PREDETERMINADO = {
     objetivos = true,   -- mostrar los objetivos y la lista de misiones
     panel = true,       -- registro de misiones abierto al lado del mapa (botón de la esquina)
     coordenadas = true,
+    puntosLugares = true,    -- entradas de mazmorras y bandas, jefes de mundo
+    puntosTransporte = true, -- barcos, zepelines, portales y tranvía
+    puntosServicios = true,  -- NPC de las ciudades (se aprenden al hablar con ellos)
     texto = 100,        -- tamaño de los textos del mapa: lista, coordenadas y descripción (%)
 }
 
@@ -24,6 +27,7 @@ local FUENTE = 'Fonts\\FRIZQT__.TTF'
 
 local db
 local nada = function() end
+local oyentes = {}
 
 local function Grande()
     return WORLDMAP_SETTINGS and WORLDMAP_SETTINGS.size ~= WORLDMAP_WINDOWED_SIZE
@@ -433,7 +437,9 @@ local OTROS = { 'ElvUI', 'Mapster', 'Carbonite', 'MetaMap' }
 
 local function Iniciar()
     if db or not DF.db or not WorldMapFrame then return end
-    db = DF.db:RegisterNamespace('Mapa', { profile = PREDETERMINADO }).profile
+    local ns = DF.db:RegisterNamespace('Mapa', { profile = PREDETERMINADO, global = { npcs = {} } })
+    db = ns.profile
+    Mapa.global = ns.global -- compartido por todos los personajes (NPC aprendidos)
     if not db.activado then return end
     for _, nombre in ipairs(OTROS) do
         if IsAddOnLoaded(nombre) then
@@ -517,6 +523,12 @@ function Mapa.Cambiar(campo, valor)
         if WorldMapFrame:IsShown() then WorldMapFrame_UpdateMap() end
     end
     Ajustar()
+    for _, fn in ipairs(oyentes) do fn(campo, valor) end
+end
+
+-- Otros módulos del mapa se enteran de los cambios de ajustes
+function Mapa.AlCambiar(fn)
+    oyentes[#oyentes + 1] = fn
 end
 
 local eventos = CreateFrame('Frame')

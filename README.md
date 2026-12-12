@@ -87,6 +87,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **RetailUI**, de Dmitriy (licencia MIT): la cabecera, las barras y los botones del seguimiento de misiones (`Textures\Seguimiento`), y las runas, los puntos de combo y los iconos de rol (`Textures\Extra`).
 - **DialogUI (WotLK)**, de José López (Sxus) y Bset (licencia MIT): las hojas de pergamino del libro de hechizos (`Textures\Libro`).
 - **New Era UI**, de Ashgaroth: referencia de aspecto del mapa; de allí salen las texturas del registro de misiones de Retail que usa el panel del mapa (`Textures\Mapa`), y el borde de metal y los recuadros interiores de las ventanas (`Textures\Marco`); todo es arte de Blizzard.
+- **ModernMapMarkers**, de Drakensangs: las posiciones de las entradas de mazmorras y bandas, los jefes de mundo y los transportes del mapa (`Datos\MapaPuntos.lua`). Los iconos de los puntos del mapa (`Textures\Mapa\Puntos`) son arte de Blizzard sacado de New Era UI.
 - **Wowhead**: el formato de los códigos de talentos es el de su calculadora de WotLK.
 - **Blizzard Entertainment**: texturas e iconos del juego.
 

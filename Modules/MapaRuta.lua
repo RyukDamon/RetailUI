@@ -26,9 +26,31 @@ end
 
 -- Partes de la ruta del mapa que se ve: { texto, ir = función, menu = mapas hermanos }
 -- Como en Retail, la flecha de cada parte despliega los mapas de su mismo nivel.
+-- Continente y zona de la entrada del mapa de mazmorra que se ve
+-- (el juego los da como -1 y 0 dentro de una mazmorra)
+local function DeInstancia()
+    local datos = DF.DatosMapas
+    local id = GetCurrentMapAreaID and GetCurrentMapAreaID()
+    local inst = datos and id and datos.instancias[id]
+    if not inst then return end
+    local zona = inst[2] and datos.zonas[inst[2]]
+    if not zona then return nil, nil, inst[1] end
+    local c = zona[1]
+    for i, nombre in ipairs(Lista(GetMapZones(c))) do
+        if nombre == zona[2] then return c, i, inst[1] end
+    end
+    return c, 0, inst[1]
+end
+
 function Mapa.Ruta()
     local c = GetCurrentMapContinent and GetCurrentMapContinent() or COSMICO
     local z = GetCurrentMapZone and GetCurrentMapZone() or 0
+    local instancia
+    if c == COSMICO and (GetMapInfo and GetMapInfo() or 'Cosmic') ~= 'Cosmic' then
+        local ci, zi, nombre = DeInstancia()
+        instancia = nombre or (GetRealZoneText and GetRealZoneText()) or '?'
+        if ci then c, z = ci, zi end
+    end
     local continentes = Lista(GetMapContinents())
     local function Opcion(texto, marcado, ir) return { texto = texto, marcado = marcado, ir = ir } end
 
@@ -57,13 +79,14 @@ function Mapa.Ruta()
             local zonas = Lista(GetMapZones(c))
             local menuZonas = {}
             for i, nombre in ipairs(zonas) do
-                menuZonas[i] = Opcion(nombre, i == z, function() SetMapZoom(c, i) end)
+                menuZonas[i] = Opcion(nombre, i == z and not instancia, function() SetMapZoom(c, i) end)
             end
             partes[#partes + 1] = { texto = zonas[z] or '?', ir = function() SetMapZoom(c, z) end, menu = menuZonas }
         end
-    elseif c == COSMICO and (GetMapInfo and GetMapInfo() or 'Cosmic') ~= 'Cosmic' then
+    end
+    if instancia then
         -- Mapa de una mazmorra o banda
-        partes[#partes + 1] = { texto = GetRealZoneText and GetRealZoneText() or '?' }
+        partes[#partes + 1] = { texto = instancia }
     end
     local pisos = GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0
     if pisos > 0 then
@@ -88,6 +111,7 @@ local function IniciarMenu()
         info.isNotRadio = o.casilla
         info.keepShownOnClick = o.casilla
         info.notCheckable = o.marcado == nil and not o.casilla
+        info.isTitle = o.titulo
         info.func = function()
             if not o.casilla then CloseDropDownMenus(); anclaAbierta = nil end
             if o.ir then o.ir() end
@@ -246,6 +270,15 @@ end
 -----------------------------------
 -- Botón de filtros (esquina de arriba a la derecha del mapa)
 
+-- Casillas del botón de filtros: { texto, campo de los ajustes } o { titulo = ... }.
+-- Otros módulos del mapa agregan las suyas (MapaPuntos.lua).
+Mapa.OPCIONES_FILTRO = {
+    { 'Misiones en el mapa', 'objetivos' },
+    { 'Registro de misiones al lado', 'panel' },
+    { 'Coordenadas', 'coordenadas' },
+    { 'Transparente al moverte', 'transparencia' },
+}
+
 function Mapa.CrearFiltro()
     local b = CreateFrame('Button', 'RetailUIMapaFiltro', WorldMapFrame)
     b:SetWidth(32); b:SetHeight(32)
@@ -268,16 +301,17 @@ function Mapa.CrearFiltro()
 
     b:SetScript('OnClick', function(self)
         local db = Mapa.Ajustes() or {}
-        Mapa.AbrirMenu(self, {
-            { texto = 'Misiones en el mapa', casilla = true, marcado = db.objetivos and true or false,
-                ir = function() Mapa.Cambiar('objetivos', not db.objetivos) end },
-            { texto = 'Registro de misiones al lado', casilla = true, marcado = db.panel ~= false,
-                ir = function() Mapa.Cambiar('panel', db.panel == false) end },
-            { texto = 'Coordenadas', casilla = true, marcado = db.coordenadas and true or false,
-                ir = function() Mapa.Cambiar('coordenadas', not db.coordenadas) end },
-            { texto = 'Transparente al moverte', casilla = true, marcado = db.transparencia and true or false,
-                ir = function() Mapa.Cambiar('transparencia', not db.transparencia) end },
-        })
+        local opciones = {}
+        for _, o in ipairs(Mapa.OPCIONES_FILTRO) do
+            if o.titulo then
+                opciones[#opciones + 1] = { texto = o.titulo, titulo = true }
+            else
+                local campo = o[2]
+                opciones[#opciones + 1] = { texto = o[1], casilla = true, marcado = db[campo] and true or false,
+                    ir = function() Mapa.Cambiar(campo, not db[campo]) end }
+            end
+        end
+        Mapa.AbrirMenu(self, opciones)
     end)
     b:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_LEFT')

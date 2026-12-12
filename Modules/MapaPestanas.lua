@@ -158,6 +158,29 @@ local function Leyenda()
     }
 end
 
+-- Más secciones de la leyenda, de otros módulos del mapa (MapaPuntos.lua)
+Mapa.LEYENDA_EXTRA = Mapa.LEYENDA_EXTRA or {}
+
+-- Lista con barra de desplazamiento dentro del panel (Eventos y Leyenda)
+function Mapa.CrearDesplazable(padre, nombre)
+    local f = CreateFrame('Frame', nil, padre)
+    f:SetAllPoints()
+    f:Hide()
+    local desplazar = CreateFrame('ScrollFrame', nombre .. 'Desplazar', f, 'UIPanelScrollFrameTemplate')
+    desplazar:SetPoint('TOPLEFT', 4, -4)
+    desplazar:SetPoint('BOTTOMRIGHT', 0, 4)
+    local hijo = CreateFrame('Frame', nombre .. 'Hijo', desplazar)
+    hijo:SetWidth(FILA); hijo:SetHeight(10)
+    desplazar:SetScrollChild(hijo)
+    if DF.Herramientas and DF.Herramientas.FondoBarra then DF.Herramientas.FondoBarra(desplazar) end
+    f.desplazar, f.hijo = desplazar, hijo
+    function f:Alto(alto)
+        hijo:SetHeight(math.max(alto, 10))
+        if ScrollFrame_OnScrollRangeChanged then ScrollFrame_OnScrollRangeChanged(desplazar) end
+    end
+    return f
+end
+
 -----------------------------------
 -- Construcción
 
@@ -246,17 +269,8 @@ local function FilaEvento(padre)
 end
 
 local function CrearEventos(p)
-    local f = CreateFrame('Frame', nil, p.area)
-    f:SetAllPoints()
-    f:Hide()
-    local desplazar = CreateFrame('ScrollFrame', 'RetailUIMapaEventosDesplazar', f, 'UIPanelScrollFrameTemplate')
-    desplazar:SetPoint('TOPLEFT', 4, -4)
-    desplazar:SetPoint('BOTTOMRIGHT', 0, 4)
-    local hijo = CreateFrame('Frame', 'RetailUIMapaEventosHijo', desplazar)
-    hijo:SetWidth(FILA); hijo:SetHeight(10)
-    desplazar:SetScrollChild(hijo)
-    if DF.Herramientas and DF.Herramientas.FondoBarra then DF.Herramientas.FondoBarra(desplazar) end
-    f.desplazar, f.hijo = desplazar, hijo
+    local f = Mapa.CrearDesplazable(p.area, 'RetailUIMapaEventos')
+    local desplazar, hijo = f.desplazar, f.hijo
     f.sep, f.fechas, f.filas = {}, {}, {}
     f.vacio = f:CreateFontString(nil, 'OVERLAY', 'GameFontDisable')
     f.vacio:SetPoint('CENTER')
@@ -312,48 +326,50 @@ local function CrearEventos(p)
         for i = ns + 1, #self.sep do self.sep[i]:Hide() end
         for i = nf + 1, #self.fechas do self.fechas[i]:Hide() end
         for i = ne + 1, #self.filas do self.filas[i]:Hide() end
-        hijo:SetHeight(math.max(y, 10))
-        if ScrollFrame_OnScrollRangeChanged then ScrollFrame_OnScrollRangeChanged(desplazar) end
+        self:Alto(y)
     end
     return f
 end
 
 local function CrearLeyenda(p)
-    local f = CreateFrame('Frame', 'RetailUIMapaLeyenda', p.area)
-    f:SetAllPoints()
-    f:Hide()
+    local f = Mapa.CrearDesplazable(p.area, 'RetailUIMapaLeyenda')
+    local hijo = f.hijo
     f.items = {}
+    local lista = Leyenda()
+    for _, it in ipairs(Mapa.LEYENDA_EXTRA) do lista[#lista + 1] = it end
     local y, columna = -6, 0
-    for _, it in ipairs(Leyenda()) do
+    for _, it in ipairs(lista) do
         if it.seccion then
             if columna == 1 then y = y - 26; columna = 0 end
-            local t = Texto(f, 'GameFontNormal', 12)
-            t:SetPoint('TOPLEFT', 10, y - 4)
+            local t = Texto(hijo, 'GameFontNormal', 12)
+            t:SetPoint('TOPLEFT', 6, y - 4)
             t:SetText(it.seccion)
             t:SetTextColor(1, 1, 1)
             y = y - 24
         else
-            local x = 12 + columna * 148
-            local icono = f:CreateTexture(nil, 'ARTWORK')
+            local x = 8 + columna * 142
+            local icono = hijo:CreateTexture(nil, 'ARTWORK')
             icono:SetWidth(20); icono:SetHeight(20)
             icono:SetPoint('TOPLEFT', x, y)
             icono:SetTexture(it[2])
             if it[3] then icono:SetTexCoord(unpack(it[3])) end
             if it.texto then
-                local n = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+                local n = hijo:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
                 n:SetPoint('CENTER', icono, 'CENTER', 0, 1)
                 n:SetText(it.texto)
                 if it.texto == '?' then n:SetTextColor(1, 0.82, 0) end
             end
-            local t = Texto(f, 'GameFontNormalSmall', 11)
+            local t = Texto(hijo, 'GameFontNormalSmall', 11)
             t:SetPoint('LEFT', icono, 'RIGHT', 6, 0)
-            t:SetWidth(118)
+            t:SetWidth(112)
             t:SetText(it[1])
             f.items[#f.items + 1] = { icono = icono, texto = t }
             columna = 1 - columna
             if columna == 0 then y = y - 26 end
         end
     end
+    if columna == 1 then y = y - 26 end
+    f:Alto(-y + 6)
     return f
 end
 
