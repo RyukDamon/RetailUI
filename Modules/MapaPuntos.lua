@@ -26,6 +26,7 @@ local TIPOS = {
     raid       = { 1, 'Banda', 'puntosLugares' },
     worldboss  = { 2, 'Jefe de mundo', 'puntosLugares' },
     jefe       = { 2, 'Jefe', 'puntosJefes' },      -- dentro de mazmorras y bandas (MapaJefes.lua)
+    entrada    = { 0, 'Entrada', 'puntosJefes' },   -- entradas y salidas dentro de mazmorras
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },
     tram       = { 4, 'Tranvía', 'puntosTransporte' },
@@ -255,9 +256,35 @@ local function Clic(pin, boton)
     end
 end
 
+-- Arrastrar un punto: solo los que traen Mover (por ejemplo, jefes en modo Colocar).
+-- Mientras se arrastra, el icono sigue al cursor; al soltar se llama a Mover(punto, x, y).
+local function SeguirCursor(pin)
+    local cx, cy = GetCursorPosition()
+    local e = capa:GetEffectiveScale()
+    pin:ClearAllPoints()
+    pin:SetPoint('CENTER', capa, 'TOPLEFT', cx / e - capa:GetLeft(), cy / e - capa:GetTop())
+end
+local function EmpezarArrastre(pin)
+    if not (pin.punto and pin.punto.Mover) then return end
+    GameTooltip:Hide()
+    pin.arrastrando = true
+    pin:SetScript('OnUpdate', SeguirCursor)
+end
+local function SoltarArrastre(pin)
+    if not pin.arrastrando then return end
+    pin.arrastrando = nil
+    pin:SetScript('OnUpdate', nil)
+    local x, y = Mapa.CursorEnMapa()
+    if x then pin.punto.Mover(pin.punto, x, y) end
+    Mapa.RefrescarPuntos()
+end
+
 local function NuevoPin()
     local pin = CreateFrame('Button', nil, capa)
     pin:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
+    pin:RegisterForDrag('LeftButton')
+    pin:SetScript('OnDragStart', EmpezarArrastre)
+    pin:SetScript('OnDragStop', SoltarArrastre)
     pin.icono = pin:CreateTexture(nil, 'ARTWORK')
     pin.icono:SetAllPoints()
     local brillo = pin:CreateTexture(nil, 'HIGHLIGHT')
@@ -293,9 +320,10 @@ function Mapa.RefrescarPuntos()
         for _, fuente in ipairs(fuentes) do
             for _, p in ipairs(fuente.Obtener(id, piso) or {}) do
                 local tipo = TIPOS[p.tipo]
-                if tipo and Mostrar(tipo[3]) then
+                if tipo and (Mostrar(tipo[3]) or p.Mover) then
                     n = n + 1
                     local pin = pines[n] or NuevoPin()
+                    if pin.arrastrando then pin.arrastrando = nil; pin:SetScript('OnUpdate', nil) end
                     pines[n] = pin
                     pin.punto = p
                     local textura, recorte = Icono(p)
