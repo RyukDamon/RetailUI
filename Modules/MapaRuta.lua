@@ -89,7 +89,7 @@ function Mapa.Ruta()
         partes[#partes + 1] = { texto = instancia }
     end
     local pisos = GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0
-    if pisos > 0 then
+    if pisos > 1 then
         local actual = GetCurrentMapDungeonLevel()
         local menu = {}
         for i = 1, pisos do menu[i] = Opcion(NombrePiso(i), i == actual, function() SetDungeonMapLevel(i) end) end

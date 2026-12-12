@@ -532,7 +532,20 @@ end
 -- WorldMapArea.dbc, pero GetCurrentMapAreaID y SetMapByID pueden usar otra
 -- numeración según el cliente. El nombre interno del mapa (GetMapInfo) no
 -- cambia: con él se sabe el número real y la diferencia con el del juego.
-local desfase = 0
+local desfase = 0     -- lo que suma GetCurrentMapAreaID al número de la tabla
+local desfaseIr = 0   -- lo que hay que sumar para SetMapByID (puede no ser el mismo)
+
+-- Abre el mapa por número y comprueba que llegó; si no, corrige la diferencia
+local function AbrirPorNumero(id)
+    if not SetMapByID then return end
+    SetMapByID(id + desfaseIr)
+    local visto = Mapa.MapaActual()
+    if visto and visto ~= id and math.abs(id - visto) <= 2 then
+        local prueba = desfaseIr + (id - visto)
+        SetMapByID(id + prueba)
+        if Mapa.MapaActual() == id then desfaseIr = prueba end
+    end
+end
 
 function Mapa.MapaActual()
     local crudo = GetCurrentMapAreaID and GetCurrentMapAreaID() or 0
@@ -560,9 +573,9 @@ function Mapa.IrAMapa(id, piso)
         for k, nombre in ipairs({ GetMapZones(zona[1]) }) do
             if nombre == zona[2] then i = k end
         end
-        if i > 0 then SetMapZoom(zona[1], i) elseif SetMapByID then SetMapByID(id + desfase) end
-    elseif SetMapByID then
-        SetMapByID(id + desfase)
+        if i > 0 then SetMapZoom(zona[1], i) else AbrirPorNumero(id) end
+    else
+        AbrirPorNumero(id)
     end
     if piso and piso > 0 and SetDungeonMapLevel then SetDungeonMapLevel(piso) end
 end
