@@ -1282,6 +1282,9 @@ end
 function AM_Public.Unit_StatsAndScaling(guid, missingQuality, defaultScaling, defaultQuality)
 	local guidStats = UnitStats[guid];
 	local guidScaling = Scaling[guid];
+	-- Retail UI: si lo guardado para ese jugador está vacío (p. ej. un escudo de otra
+	-- clase lanzado sobre él), se usan los valores por defecto del hechizo
+	if ( guidScaling and guidScaling[1] == nil ) then guidScaling = nil; end
 
 	if(guidStats) then
 		if(guidScaling) then
