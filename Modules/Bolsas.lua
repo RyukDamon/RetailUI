@@ -442,6 +442,8 @@ local function Filtrar(b, texto)
                 break
             end
         end
+        -- Una profesión: sus materiales, recetas, bolsas, herramientas y lo que fabrica
+        if not coincide and DF.Oficios then coincide = DF.Oficios.Coincide(b.enlace, texto) end
     end
     b:SetAlpha(coincide and 1 or 0.25)
 end
@@ -965,7 +967,7 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
     buscar:SetPoint('RIGHT', v, 'RIGHT', -64, 0)
     buscar.ayuda = buscar:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
     buscar.ayuda:SetPoint('LEFT', 2, 0)
-    buscar.ayuda:SetText('Buscar')
+    buscar.ayuda:SetText('Buscar (nombre, tipo o profesión)')
     buscar:SetScript('OnEscapePressed', function(self)
         self:SetText('')
         self:ClearFocus()

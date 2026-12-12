@@ -62,6 +62,7 @@ Modules\EditModeEventos.lua
 
 # Mochila única y banco
 Modules\Bolsas.lua
+Modules\Oficios.lua
 
 # Nivel de objeto y GearScore en el personaje y la inspección
 Modules\NivelObjeto.lua
