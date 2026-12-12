@@ -1653,6 +1653,18 @@ function Module.ChangePlayerframe()
 
     PlayerStatusTexture:ClearAllPoints()
     PlayerStatusTexture:SetPoint('TOPLEFT', frame.PlayerFrameBorder, 'TOPLEFT', 1, 1)
+
+    -- Brillo de amenaza (rojo / amarillo): el juego usa el contorno del marco viejo;
+    -- se cambia por el contorno de Retail con la forma del marco nuevo. El color lo
+    -- sigue poniendo el juego según la amenaza.
+    if PlayerFrameFlash then
+        PlayerFrameFlash:SetTexture(base)
+        PlayerFrameFlash:SetTexCoord(Module.GetCoords('UI-HUD-UnitFrame-Player-PortraitOn-Status'))
+        PlayerFrameFlash:SetSize(196, 71)
+        PlayerFrameFlash:ClearAllPoints()
+        PlayerFrameFlash:SetPoint('TOPLEFT', frame.PlayerFrameBorder, 'TOPLEFT', -1, 1)
+        PlayerFrameFlash:SetBlendMode('ADD')
+    end
 end
 --ChangePlayerframe()
 --frame:RegisterEvent('PLAYER_ENTERING_WORLD')

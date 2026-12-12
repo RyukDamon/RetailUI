@@ -187,7 +187,24 @@ local function Rellenar()
 end
 Despojo.Rellenar = function() return Rellenar() end
 
--- Reintentos mientras falten datos (hasta 5 segundos)
+local abierto -- el juego tiene el botín abierto (entre LOOT_OPENED y LOOT_CLOSED)
+
+local function Mostrar()
+    -- Bajo el ratón si así lo tiene el juego; si no, donde la dejaste
+    if GetCVar('lootUnderMouse') == '1' then
+        local x, y = GetCursorPosition()
+        local s = ventana:GetEffectiveScale()
+        ventana:ClearAllPoints()
+        ventana:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', x / s - 40, y / s + 20)
+    else
+        Colocar(ventana, 'posicion', 'TOPLEFT', 260, -200)
+    end
+    ventana:Show()
+end
+
+-- Reintentos mientras falten datos (hasta 5 segundos). Si el juego abrió el botín sin
+-- ningún objeto, la ventana no se muestra vacía: aparece cuando llegan; si no llegan,
+-- se cierra el botín para poder volver a abrirlo.
 local reintento = CreateFrame('Frame')
 reintento:Hide()
 reintento:SetScript('OnUpdate', function(self, dt)
@@ -195,7 +212,17 @@ reintento:SetScript('OnUpdate', function(self, dt)
     self.total = self.total - dt
     if self.espera > 0 then return end
     self.espera = 0.2
-    if not ventana or not ventana:IsShown() or Rellenar() == 0 or self.total <= 0 then self:Hide() end
+    if not ventana or not abierto then self:Hide() return end
+    local faltan = Rellenar()
+    if GetNumLootItems() > 0 and not ventana:IsShown() then Mostrar() end
+    if faltan == 0 then self:Hide() return end
+    if self.total <= 0 then
+        self:Hide()
+        if GetNumLootItems() == 0 then
+            CloseLoot()
+            DEFAULT_CHAT_FRAME:AddMessage('|cff1784d1Retail UI|r: el botín llegó vacío del servidor; vuelve a abrirlo.')
+        end
+    end
 end)
 
 function Despojo.Abrir(autoDespojo)
@@ -208,18 +235,12 @@ function Despojo.Abrir(autoDespojo)
     else
         ventana.titulo:SetText('Botín')
     end
+    abierto = true
     local faltan = Rellenar()
-    -- Bajo el ratón si así lo tiene el juego; si no, donde la dejaste
-    if GetCVar('lootUnderMouse') == '1' then
-        local x, y = GetCursorPosition()
-        local s = ventana:GetEffectiveScale()
-        ventana:ClearAllPoints()
-        ventana:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', x / s - 40, y / s + 20)
-    else
-        Colocar(ventana, 'posicion', 'TOPLEFT', 260, -200)
+    if GetNumLootItems() > 0 then
+        Mostrar()
+        if not ventana:IsShown() then CloseLoot(autoDespojo == 0) return end
     end
-    ventana:Show()
-    if not ventana:IsShown() then CloseLoot(autoDespojo == 0) return end
     if faltan > 0 then reintento.espera, reintento.total = 0.2, 5; reintento:Show() end
 end
 
@@ -232,6 +253,7 @@ function Despojo.Quitado(hueco)
 end
 
 function Despojo.Cerrar()
+    abierto = nil
     StaticPopup_Hide('LOOT_BIND')
     if ventana then ventana:Hide() end
 end
