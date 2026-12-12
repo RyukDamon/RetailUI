@@ -1252,8 +1252,19 @@ function CompactUnitFrame_UtilSetBuff(buffFrame, index, ...)
     buffFrame:Show();
 end
 
+-- Perjuicios permanentes que no se pueden quitar ni hacen nada que haya que vigilar:
+-- no se muestran en las bandas
+DEBUFFS_OCULTOS_BANDA = {
+    [69127] = true, -- Escalofrío del trono (Ciudadela de la Corona de Hielo / Dalaran)
+    [26013] = true, -- Desertor (campos de batalla)
+    [71041] = true, -- Desertor de mazmorra
+};
+
 function CompactUnitFrame_Util_ShouldDisplayDebuff(...)
     local name, icon, count, debuffType, duration, expirationTime, unitCaster, canStealOrPurge, _, spellId, canApplyAura, isBossAura = ...;
+    if ( spellId and DEBUFFS_OCULTOS_BANDA[spellId] ) then
+        return false;
+    end
     local hasCustom, alwaysShowMine, showForMySpec = SpellGetVisibilityInfo(spellId, UnitAffectingCombat("player") and "RAID_INCOMBAT" or "RAID_OUTOFCOMBAT");
     if ( hasCustom ) then
         return showForMySpec or (alwaysShowMine and (unitCaster == "player" or unitCaster == "pet" or unitCaster == "vehicle") );   --Would only be "mine" in the case of something like forbearance.
