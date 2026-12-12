@@ -30,7 +30,7 @@ local LOMO = 8                         -- separación entre las dos hojas
 local ARRIBA, ABAJO, LADO = 62, 12, 12 -- franjas de la ventana alrededor del libro
 local COLS, FILA, CABECERA = 3, 44, 40
 local ANCHO_COL = math.floor((ANCHO_PAG - 2 * MARGEN) / COLS)
-local ALTO_UTIL = ALTO_PAG - 2 * MARGEN - 22 -- deja sitio para «Página 1/2»
+local ALTO_UTIL = ALTO_PAG - 2 * MARGEN - 34 -- deja sitio para «Página 1/2» y las flechas
 
 local TINTA = { 0.24, 0.13, 0.04 }      -- texto oscuro sobre el pergamino
 local TINTA_SUAVE = { 0.42, 0.3, 0.17 }
@@ -174,6 +174,8 @@ local function CrearBoton(i)
     b.cd = CreateFrame('Cooldown', nil, b, 'CooldownFrameTemplate')
     b.cd:SetAllPoints(b.icono)
     b.nombre = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+    local fuente = b.nombre:GetFont()
+    if fuente then b.nombre:SetFont(fuente, 13) end
     b.nombre:SetWidth(ANCHO_COL - 46)
     b.nombre:SetJustifyH('LEFT')
     Tinta(b.nombre, TINTA)
@@ -296,9 +298,10 @@ local function Medidas()
     local ultima = ventana.hojas[porVista]
     if porVista == 2 then ventana.hojas[2]:Show(); ventana.lomo:Show() else ventana.hojas[2]:Hide(); ventana.lomo:Hide() end
     ventana.siguiente:ClearAllPoints()
-    ventana.siguiente:SetPoint('BOTTOMRIGHT', ultima, 'BOTTOMRIGHT', -MARGEN + 6, MARGEN - 12)
-    ventana.contraer:SetNormalTexture(db.contraido and 'Interface\\Buttons\\UI-Panel-BiggerButton-Up'
-        or 'Interface\\Buttons\\UI-Panel-SmallerButton-Up')
+    ventana.siguiente:SetPoint('BOTTOMRIGHT', ultima, 'BOTTOMRIGHT', -MARGEN, MARGEN + 2)
+    local icono = db.contraido and 'Interface\\Buttons\\UI-Panel-BiggerButton' or 'Interface\\Buttons\\UI-Panel-SmallerButton'
+    ventana.contraer:SetNormalTexture(icono .. '-Up')
+    ventana.contraer:SetPushedTexture(icono .. '-Down')
 end
 
 -- Cosas que cambian botones seguros: fuera de combate
@@ -374,13 +377,20 @@ local function CrearVentana()
     end)
     tinsert(UISpecialFrames, 'DFLibro')
 
-    v.titulo = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    v.titulo:SetPoint('TOP', 0, -6)
+    v.titulo = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+    v.titulo:SetPoint('TOP', 0, -8)
     v.titulo:SetText('Libro de hechizos')
 
-    -- Cerrar: botón seguro, así cierra también en combate
-    local cerrar = CreateFrame('Button', 'DFLibroCerrar', v, 'UIPanelCloseButton,SecureHandlerClickTemplate')
-    cerrar:SetPoint('TOPRIGHT', 0, 0)
+    -- Cerrar: botón seguro, así cierra también en combate. Con el aspecto de la X de
+    -- las ventanas del juego (el cliente no deja juntar dos plantillas al crearlo)
+    local cerrar = CreateFrame('Button', 'DFLibroCerrar', v, 'SecureHandlerClickTemplate')
+    cerrar:SetWidth(32)
+    cerrar:SetHeight(32)
+    cerrar:SetPoint('TOPRIGHT', 2, 2)
+    cerrar:SetNormalTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Up')
+    cerrar:SetPushedTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Down')
+    cerrar:SetHighlightTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight', 'ADD')
+    cerrar:RegisterForClicks('LeftButtonUp')
     cerrar:SetFrameRef('libro', v)
     cerrar:SetAttribute('_onclick', [=[ self:GetFrameRef('libro'):Hide() ]=])
 
@@ -393,9 +403,11 @@ local function CrearVentana()
             Medidas()
             Dibujar()
         end))
-    v.contraer:SetWidth(24)
-    v.contraer:SetHeight(24)
-    v.contraer:SetPoint('RIGHT', cerrar, 'LEFT', 4, 0)
+    v.contraer:SetWidth(32)
+    v.contraer:SetHeight(32)
+    v.contraer:SetPoint('RIGHT', cerrar, 'LEFT', 6, 0)
+    v.contraer:SetPushedTexture('Interface\\Buttons\\UI-Panel-SmallerButton-Down')
+    v.contraer:SetHighlightTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight', 'ADD')
 
     -- Pestañas de arriba: clase, General y Mascota
     v.pestanas = {}
@@ -500,7 +512,7 @@ local function CrearVentana()
     v.anterior:SetDisabledTexture('Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Disabled')
     v.anterior:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight', 'ADD')
     v.anterior:SetScript('OnClick', SinCombate(function() IrA(pagina - 1) end))
-    v.numero = v.capa:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+    v.numero = v.capa:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
     v.numero:SetPoint('RIGHT', v.anterior, 'LEFT', -6, 0)
     Tinta(v.numero, TINTA)
 

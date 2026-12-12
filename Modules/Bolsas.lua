@@ -1053,7 +1053,7 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
     buscar:SetPoint('RIGHT', v, 'RIGHT', -64, 0)
     buscar.ayuda = buscar:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
     buscar.ayuda:SetPoint('LEFT', 2, 0)
-    buscar.ayuda:SetText('Buscar (nombre, tipo o profesión)')
+    buscar.ayuda:SetText('Buscar o escribir una profesión')
     buscar:SetScript('OnEscapePressed', function(self)
         self:SetText('')
         self:ClearFocus()
@@ -1176,11 +1176,18 @@ local function CrearAjustes(v)
     end
     p.aspecto = Casilla('DFMochilaAspecto', 'Aspecto de Blizzard', -52, function(si) db.aspecto = si and 'blizzard' or 'oscuro' end)
     p.nivel = Casilla('DFMochilaNivel', 'Nivel de objeto en el equipo', -76, function(si) db.nivel = si end)
-    p.boe = Casilla('DFMochilaBOE', 'Marcar BOE (se liga al equiparse, aún sin ligar)', -100, function(si) db.boe = si end)
+    p.boe = Casilla('DFMochilaBOE', 'Marcar BOE (aún sin ligar)', -100, function(si) db.boe = si end)
     p.fijar = Casilla('DFMochilaFijar', 'Fijar la mochila (no se arrastra)', -124, function(si) db.fijar = si end)
     p.fijarBanco = Casilla('DFMochilaFijarBanco', 'Fijar el banco (no se arrastra)', -148, function(si) db.fijarBanco = si end)
-    p.acomodar = Casilla('DFMochilaAcomodar', 'Llevar lo nuevo a su bolsa asignada (clic derecho en una bolsa)', -172,
+    p.acomodar = Casilla('DFMochilaAcomodar', 'Llevar lo nuevo a su bolsa asignada', -172,
         function(si) db.acomodar = si end)
+    p.acomodar:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        GameTooltip:SetText('Bolsas asignadas', 1, 0.82, 0)
+        GameTooltip:AddLine('Clic derecho en el botón de una bolsa para elegir qué prefiere (equipo, consumibles, materiales, misión o chatarra). Lo que llega nuevo se lleva ahí si hay sitio.', 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    p.acomodar:SetScript('OnLeave', function() GameTooltip:Hide() end)
 
     p.deslizadores = {
         Deslizador('DFMochilaColumnas', p, 'Columnas', 6, 24, 'columnas'),
