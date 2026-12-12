@@ -41,6 +41,8 @@ local ICONOS = { -- en TiposMision
     fallida  = { 0.320312, 0.460938, 0.507812, 0.648438 },
 }
 
+Mapa.RECORTES, Mapa.ICONOS = R, ICONOS -- para la leyenda del mapa
+
 local ANCHO = 330       -- ancho del panel, como en Retail
 local BANDA = 29        -- franja de arriba (título del panel)
 local FILA = 290        -- ancho de las filas

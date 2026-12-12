@@ -188,6 +188,26 @@ function Mapa.CrearRuta(ventana)
     barra:SetFrameLevel(ventana:GetFrameLevel() + 10)
     barra.partes = {}
 
+    -- Botón « : sube un nivel (zona → continente → mundo), como Retail
+    local subir = CreateFrame('Button', 'RetailUIMapaSubir', barra)
+    subir:SetWidth(24); subir:SetHeight(24)
+    subir:SetPoint('LEFT', barra, 'LEFT', 3, 0)
+    subir:SetNormalTexture('Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up')
+    subir:SetPushedTexture('Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down')
+    subir:SetDisabledTexture('Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Disabled')
+    subir:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight', 'ADD')
+    subir:SetScript('OnClick', function()
+        CloseDropDownMenus()
+        if WorldMapZoomOutButton_OnClick then WorldMapZoomOutButton_OnClick() end
+    end)
+    subir:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
+        GameTooltip:SetText('Subir un nivel', 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    subir:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    barra.subir = subir
+
     function barra:Refrescar()
         local ruta = Mapa.Ruta()
         local anterior
@@ -208,11 +228,13 @@ function Mapa.CrearRuta(ventana)
             if i == #ruta then b.texto:SetTextColor(1, 0.82, 0) else b.texto:SetTextColor(1, 1, 1) end
             b:SetWidth(math.max(ancho, 60))
             b:ClearAllPoints()
-            if anterior then b:SetPoint('LEFT', anterior, 'RIGHT', -PUNTA, 0) else b:SetPoint('LEFT', self, 'LEFT', 2, 0) end
+            if anterior then b:SetPoint('LEFT', anterior, 'RIGHT', -PUNTA, 0) else b:SetPoint('LEFT', self.subir, 'RIGHT', 2, 0) end
             b:Show()
             anterior = b
         end
         for i = #ruta + 1, #self.partes do self.partes[i]:Hide() end
+        -- En el mapa del mundo ya no hay a dónde subir
+        if #ruta <= 1 then self.subir:Disable() else self.subir:Enable() end
     end
 
     barra:RegisterEvent('WORLD_MAP_UPDATE')

@@ -76,6 +76,7 @@ Modules\NivelObjeto.lua
 Modules\Mapa.lua
 Modules\MapaMisiones.lua
 Modules\MapaRuta.lua
+Modules\MapaPestanas.lua
 
 # Chat corto (canal con número y nombres con color de clase)
 Modules\ChatCorto.lua
