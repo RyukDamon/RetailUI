@@ -1,6 +1,7 @@
 -- Mapa del mundo en ventana (como el de ElvUI), con el arte de Blizzard:
 --  * El mapa grande ya no tapa la pantalla de negro ni impide moverse
---    y se puede achicar; a su lado queda la lista de misiones de la zona.
+--    y se puede achicar. Va en una ventana como la de Retail (borde de metal,
+--    retrato) con el registro de misiones a la derecha (MapaMisiones.lua).
 --  * El mapa pequeño se puede arrastrar a donde quieras.
 --  * Coordenadas del jugador y del cursor, y transparencia al caminar.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -63,7 +64,7 @@ local function AplicarTextos()
         Mapa.coordenadas.jugador:SetFont(FUENTE, math.floor(13 * f + 0.5), 'OUTLINE')
         Mapa.coordenadas.cursor:SetFont(FUENTE, math.floor(13 * f + 0.5), 'OUTLINE')
     end
-    if Mapa.lista then Mapa.lista:Tamano(f) end
+    if Mapa.panel then Mapa.panel:Tamano(f) end
 end
 Mapa.AplicarTextos = AplicarTextos
 
@@ -78,8 +79,8 @@ local function Ajustar()
     else
         WorldMapFrame:SetScale(1)
     end
-    if Mapa.coordenadas then Mapa.coordenadas:Colocar() end
     if Mapa.VistaMisiones then Mapa.VistaMisiones() end
+    if Mapa.coordenadas then Mapa.coordenadas:Colocar() end
 end
 Mapa.Ajustar = Ajustar
 
@@ -133,179 +134,126 @@ local function CrearCoordenadas()
 end
 
 -----------------------------------
--- Lista de todas las misiones (como Retail), en el lugar de la lista del juego,
--- que solo mostraba las de la zona. Un clic lleva el mapa a la misión y muestra
--- su descripción y recompensas debajo del mapa
+-- Ventana como la de Retail: borde de metal con retrato, título arriba, los
+-- menús de zona en la franja de arriba y el panel de misiones a la derecha
+-- (MapaMisiones.lua). Solo en el mapa grande; el pequeño queda como está.
 
-local FILA = 18
+local BANDA_ARRIBA = 67 -- franja de arriba: título y menús de zona
+local ANCHO_PANEL = 330
 
 local function ListaActiva()
     return db and db.activado and db.objetivos and WatchFrame and WatchFrame.showObjectives
 end
 
--- Detalle de una misión del registro en los recuadros de debajo del mapa
-local function MostrarDetalle(indice)
-    if not indice or not QuestInfo_Display then return end
-    SelectQuestLogEntry(indice)
-    WorldMapQuestDetailScrollFrame:Show()
-    WorldMapQuestRewardScrollFrame:Show()
-    QuestInfo_Display(QUEST_TEMPLATE_MAP1, WorldMapQuestDetailScrollChildFrame)
-    if WorldMapQuestDetailScrollFrameScrollBar then WorldMapQuestDetailScrollFrameScrollBar:SetValue(0) end
-    QuestInfo_Display(QUEST_TEMPLATE_MAP2, WorldMapQuestRewardScrollChildFrame)
-end
+local function CrearVentana()
+    local v = CreateFrame('Frame', 'RetailUIMapaVentana', WorldMapFrame)
+    -- Debajo del mapa (su fondo) y con el borde de metal 8 niveles más arriba,
+    -- por encima del borde del mapa pero debajo de los puntos de misión
+    v:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) - 13)
+    v:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPLEFT', -2, BANDA_ARRIBA)
+    v:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'BOTTOMRIGHT', 3, -3)
+    local H = DF.Herramientas
+    local retrato = H and H.Material and H.Material(v, true)
+    if retrato then retrato:SetTexture('Interface\\QuestFrame\\UI-QuestLog-BookIcon') end
+    v.titulo = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    v.titulo:SetPoint('TOP', 0, -6)
+    v:Hide()
 
-local function Entradas()
-    local lista, misiones = {}, 0
-    for i = 1, GetNumQuestLogEntries() do
-        local titulo, nivel, _, _, cabecera, plegada, completa, _, id = GetQuestLogTitle(i)
-        if titulo then
-            lista[#lista + 1] = { indice = i, titulo = titulo, nivel = nivel, cabecera = cabecera,
-                plegada = plegada, completa = completa, id = id }
-            if not cabecera then misiones = misiones + 1 end
-        end
-    end
-    return lista, misiones
-end
-
--- La lista ocupa el mismo lugar que la del juego (la columna oscura de la derecha,
--- de arriba abajo) y crece o se achica con el mapa
-local ALTO_TITULO = 24
-local function AltoLista()
-    local h = WorldMapQuestScrollFrame and WorldMapQuestScrollFrame:GetHeight()
-    if type(h) ~= 'number' or h < 100 then h = 670 end
-    return h - ALTO_TITULO
-end
-
-local function CrearLista()
-    local p = CreateFrame('Frame', 'DFMapaMisiones', WorldMapFrame)
-    -- Sin fondo ni borde propio: se ve el fondo del mapa, como parte de él
-    p:SetPoint('TOPLEFT', WorldMapQuestScrollFrame, 'TOPLEFT', 0, 0)
-    p:SetPoint('BOTTOMRIGHT', WorldMapQuestScrollFrame, 'BOTTOMRIGHT', 0, 0)
-    p:SetFrameLevel(WorldMapDetailFrame:GetFrameLevel() + 20)
-    p:EnableMouse(true)
-    p:EnableMouseWheel(true)
-
-    p.titulo = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    p.titulo:SetPoint('TOPLEFT', 6, -5)
-    -- Línea fina dorada bajo el título
-    p.linea = p:CreateTexture(nil, 'ARTWORK')
-    p.linea:SetTexture(1, 0.82, 0, 0.25)
-    p.linea:SetHeight(1)
-    p.linea:SetPoint('TOPLEFT', 2, -ALTO_TITULO + 3)
-    p.linea:SetPoint('TOPRIGHT', -2, -ALTO_TITULO + 3)
-
-    -- Mismo lugar que la lista del juego: su barra cae en el hueco de la derecha
-    p.desplazar = CreateFrame('ScrollFrame', 'DFMapaMisionesDesplazar', p, 'FauxScrollFrameTemplate')
-    p.desplazar:SetPoint('TOPLEFT', 0, -ALTO_TITULO)
-    p.desplazar:SetPoint('BOTTOMRIGHT', 0, 0)
-    p.filas = {}
-    p.alto = FILA
-    -- Filas de sobra para la letra más chica; con letra grande se usan menos
-    local cuantas = math.floor(AltoLista() / 10)
-    for i = 1, cuantas do
-        local f = CreateFrame('Button', nil, p)
-        f:SetHeight(FILA)
-        f:SetPoint('TOPLEFT', 2, -ALTO_TITULO - (i - 1) * FILA)
-        f:SetPoint('RIGHT', p, 'RIGHT', -2, 0)
-        f.texto = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-        f.texto:SetPoint('LEFT', 4, 0)
-        f.texto:SetPoint('RIGHT', -4, 0)
-        f.texto:SetJustifyH('LEFT')
-        f.marca = f:CreateTexture(nil, 'BACKGROUND')
-        f.marca:SetAllPoints()
-        f.marca:SetTexture('Interface\\QuestFrame\\UI-QuestLogTitleHighlight')
-        f.marca:SetBlendMode('ADD')
-        f.marca:Hide()
-        f:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
-        f:RegisterForClicks('LeftButtonUp')
-        f:SetScript('OnClick', function(self) Mapa.ClicMision(self.entrada) end)
-        p.filas[i] = f
-    end
-
-    -- Letra de 13 al 100 % (como el seguimiento de misiones en pantalla)
-    function p:Tamano(factor)
-        local tam = math.floor(13 * factor + 0.5)
-        self.alto = tam + 6
-        self.visibles = math.min(#self.filas, math.floor(AltoLista() / self.alto))
-        self.titulo:SetFont(FUENTE, tam + 1)
-        for i, f in ipairs(self.filas) do
-            f.texto:SetFont(FUENTE, tam)
-            f:SetHeight(self.alto)
-            f:ClearAllPoints()
-            f:SetPoint('TOPLEFT', 2, -ALTO_TITULO - (i - 1) * self.alto)
-            f:SetPoint('RIGHT', self, 'RIGHT', -2, 0)
-        end
-        if self:IsShown() then self:Refrescar() end
-    end
-
-    function p:Refrescar()
-        local lista, misiones = Entradas()
-        self.visibles = math.min(#self.filas, math.floor(AltoLista() / self.alto))
-        local visibles = self.visibles
-        self.titulo:SetFormattedText('Misiones (%d/%d)', misiones, MAX_QUESTLOG_QUESTS or 25)
-        FauxScrollFrame_Update(self.desplazar, #lista, visibles, self.alto)
-        local desde = FauxScrollFrame_GetOffset(self.desplazar)
-        for i, f in ipairs(self.filas) do
-            local e = i <= visibles and lista[desde + i]
-            f.entrada = e
-            if e then
-                if e.cabecera then
-                    f.texto:SetText((e.plegada and '+ ' or '- ') .. e.titulo)
-                    f.texto:SetTextColor(1, 0.82, 0)
-                    f.marca:Hide()
-                else
-                    local texto = '   [' .. (e.nivel or '?') .. '] ' .. e.titulo
-                    if e.completa == 1 then texto = texto .. ' |cff20ff20(Completa)|r' end
-                    f.texto:SetText(texto)
-                    local c = GetQuestDifficultyColor and GetQuestDifficultyColor(e.nivel or 0)
-                    if c then f.texto:SetTextColor(c.r, c.g, c.b) else f.texto:SetTextColor(1, 1, 1) end
-                    if Mapa.elegida and e.id == Mapa.elegida then f.marca:Show() else f.marca:Hide() end
-                end
-                f:Show()
-            else
-                f:Hide()
+    -- Los nombres «Continente» y «Zona» de encima de los menús chocan con el título
+    for _, menu in ipairs({ WorldMapContinentDropDown, WorldMapZoneDropDown }) do
+        for _, r in ipairs({ menu:GetRegions() }) do
+            if r:GetObjectType() == 'FontString' and (r:GetText() == CONTINENT or r:GetText() == ZONE) then
+                r:Hide()
             end
         end
     end
-
-    p.desplazar:SetScript('OnVerticalScroll', function(self, desplazamiento)
-        FauxScrollFrame_OnVerticalScroll(self, desplazamiento, p.alto, function() p:Refrescar() end)
-    end)
-    p:SetScript('OnMouseWheel', function(_, delta)
-        local barra = _G['DFMapaMisionesDesplazarScrollBar']
-        if barra then barra:SetValue(barra:GetValue() - delta * p.alto * 3) end
-    end)
-    p:SetScript('OnShow', function(self) self:Refrescar() end)
-    p:RegisterEvent('QUEST_LOG_UPDATE')
-    p:SetScript('OnEvent', function(self) if self:IsVisible() then self:Refrescar() end end)
-    p:Hide()
-    return p
+    return v
 end
 
--- Clic en la lista: cabecera = plegar/desplegar; misión = ir a ella en el mapa
--- (Mayús + clic la agrega o quita del seguimiento)
-function Mapa.ClicMision(e)
-    if not e then return end
-    if e.cabecera then
-        if e.plegada then ExpandQuestHeader(e.indice) else CollapseQuestHeader(e.indice) end
+-- Piezas del mapa grande del juego que la ventana nueva reemplaza
+local function PiezasJuego(mostrar)
+    local alfa = mostrar and 1 or 0
+    for i = 1, 18 do
+        local t = _G['WorldMapFrameTexture' .. i]
+        if t then t:SetAlpha(alfa) end
+    end
+    if WorldMapFrameTitle then WorldMapFrameTitle:SetAlpha(alfa) end
+    if mostrar then
+        if WorldMapQuestShowObjectives then WorldMapQuestShowObjectives:Show() end
         return
     end
-    if IsShiftKeyDown() then
-        if IsQuestWatched(e.indice) then RemoveQuestWatch(e.indice) else AddQuestWatch(e.indice) end
-        WatchFrame_Update()
-        return
+    -- La descripción y las recompensas pasan al panel en la parte 2
+    for _, f in ipairs({ WorldMapQuestDetailScrollFrame, WorldMapQuestRewardScrollFrame, WorldMapTrackQuest,
+        WorldMapQuestShowObjectives, WorldMapZoneMinimapDropDown }) do
+        if f then f:Hide() end
     end
-    Mapa.elegida = e.id
-    if e.id and GetQuestWorldMapAreaID then WorldMap_OpenToQuest(e.id) end
-    MostrarDetalle(e.indice)
-    if Mapa.lista then Mapa.lista:Refrescar() end
 end
+
+local function ColocarVentana()
+    local v = Mapa.ventana
+    if not v then return end
+    if not Grande() then
+        v:Hide()
+        PiezasJuego(true)
+        return
+    end
+    local conPanel = Mapa.panel and Mapa.panel:IsShown()
+    v:ClearAllPoints()
+    v:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPLEFT', -2, BANDA_ARRIBA)
+    if conPanel then
+        v:SetPoint('BOTTOMRIGHT', Mapa.panel, 'BOTTOMRIGHT', 3, -3)
+    else
+        v:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'BOTTOMRIGHT', 3, -3)
+    end
+    v.titulo:SetText(conPanel and 'Mapa y registro de misiones' or 'Mapa del mundo')
+    v:Show()
+    PiezasJuego(false)
+
+    -- Menús de continente, zona y piso en la franja de arriba
+    WorldMapContinentDropDown:ClearAllPoints()
+    WorldMapContinentDropDown:SetPoint('TOPLEFT', v, 'TOPLEFT', 44, -28)
+    WorldMapZoneDropDown:ClearAllPoints()
+    WorldMapZoneDropDown:SetPoint('TOPLEFT', WorldMapContinentDropDown, 'TOPRIGHT', -20, 0)
+    if WorldMapLevelDropDown then
+        WorldMapLevelDropDown:ClearAllPoints()
+        WorldMapLevelDropDown:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'TOPRIGHT', -4, 2)
+        if WorldMapLevelDropDown.header then WorldMapLevelDropDown.header:Hide() end
+    end
+    -- Cerrar y achicar arriba a la derecha, por encima del borde de metal
+    local nivel = v:GetFrameLevel() + 10
+    WorldMapFrameCloseButton:ClearAllPoints()
+    WorldMapFrameCloseButton:SetPoint('TOPRIGHT', v, 'TOPRIGHT', 2, 2)
+    WorldMapFrameCloseButton:SetFrameLevel(nivel)
+    if WorldMapFrameSizeDownButton then
+        WorldMapFrameSizeDownButton:ClearAllPoints()
+        WorldMapFrameSizeDownButton:SetPoint('RIGHT', WorldMapFrameCloseButton, 'LEFT', 8, 0)
+        WorldMapFrameSizeDownButton:SetFrameLevel(nivel)
+    end
+
+    -- La ventana queda centrada en la pantalla: se mueve la guía del juego,
+    -- de la que cuelgan el mapa y todo lo demás
+    local s = WorldMapDetailFrame:GetScale() or 1
+    local izq, arriba
+    if WORLDMAP_SETTINGS.size == WORLDMAP_FULLMAP_SIZE then
+        izq, arriba = 10, -69
+    else
+        izq, arriba = 512 - 726 * s, -99 * s
+    end
+    local L = izq - 2
+    local R = izq + 1002 * s + (conPanel and ANCHO_PANEL or 0) + 3
+    local T = arriba + BANDA_ARRIBA
+    local B = arriba - 668 * s - 3
+    local cx, cy = (L + R) / 2 - 512, (T + B) / 2 + 384
+    WorldMapPositioningGuide:ClearAllPoints()
+    WorldMapPositioningGuide:SetPoint('CENTER', WorldMapFrame, 'CENTER', -cx, -cy)
+end
+Mapa.ColocarVentana = ColocarVentana
 
 -- Con la lista activa, el mapa grande queda siempre en la vista con misiones
--- (aunque la zona no tenga) y la lista del juego se cambia por la nuestra
+-- (aunque la zona no tenga) y la lista del juego se cambia por el panel
 local forzando = false
 local function VistaMisiones()
-    if not Mapa.lista then return end
+    if not Mapa.panel then return end
     if ListaActiva() and Grande() then
         if WORLDMAP_SETTINGS.size == WORLDMAP_FULLMAP_SIZE and not forzando then
             forzando = true
@@ -317,11 +265,12 @@ local function VistaMisiones()
             forzando = false
         end
         WorldMapQuestScrollFrame:Hide()
-        Mapa.lista:Show()
-        Mapa.lista:Refrescar()
+        Mapa.panel:Show()
+        Mapa.panel:Pedir()
     else
-        Mapa.lista:Hide()
+        Mapa.panel:Hide()
     end
+    ColocarVentana()
 end
 Mapa.VistaMisiones = VistaMisiones
 
@@ -441,7 +390,10 @@ local function Iniciar()
     hooksecurefunc(WorldMapDetailFrame, 'SetScale', function(_, escala) blobEscala = escala end)
 
     Mapa.coordenadas = CrearCoordenadas()
-    Mapa.lista = CrearLista()
+    Mapa.ventana = CrearVentana()
+    Mapa.panel = Mapa.CrearPanel(Mapa.ventana:GetFrameLevel() + 4)
+    Mapa.panel:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPRIGHT', 0, 0)
+    Mapa.panel:SetPoint('BOTTOMLEFT', WorldMapDetailFrame, 'BOTTOMRIGHT', 0, 0)
     VentanaCentral()
     AplicarTextos()
     WorldMapFrame:HookScript('OnShow', Ajustar)
