@@ -54,11 +54,16 @@ local function EntradasEditables(id)
     g.entradas = g.entradas or {}
     if not g.entradas[id] then
         g.entradas[id] = {}
-        for _, en in ipairs(Entradas(id)) do g.entradas[id][#g.entradas[id] + 1] = { en[1], en[2], en[3] } end
+        for _, en in ipairs(Entradas(id)) do g.entradas[id][#g.entradas[id] + 1] = { en[1], en[2], en[3], en[4] } end
     end
     return g.entradas[id]
 end
 local function Redondear(v) return math.floor(v * 1000 + 0.5) / 1000 end
+
+local function TamanoJefes()
+    local db = Mapa.Ajustes and Mapa.Ajustes()
+    return db and db.tamanoJefes or 1.4
+end
 
 local colocando, aColocar -- modo Colocar activo y lo que se va a poner con el próximo clic
 
@@ -117,25 +122,30 @@ end
 -- Entradas: icono de mazmorra; en modo Colocar se arrastran y se quitan
 local function TooltipEntrada(pin, p)
     GameTooltip:SetOwner(pin, 'ANCHOR_RIGHT')
-    GameTooltip:SetText('Entrada', 1, 0.82, 0)
+    GameTooltip:SetText(p.nombre, 1, 0.82, 0)
     if colocando then
         GameTooltip:AddLine('Arrastrar: moverla', 0, 1, 0)
-        GameTooltip:AddLine('Clic derecho: quitarla', 0, 1, 0)
+        GameTooltip:AddLine('Clic derecho: más opciones', 0, 1, 0)
     end
     GameTooltip:Show()
 end
 local function ClicEntrada(pin, p, boton)
     if boton == 'RightButton' and colocando then
         Mapa.AbrirMenu(pin, {
-            { texto = 'Entrada', titulo = true },
-            { texto = 'Quitar esta entrada', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end },
+            { texto = p.nombre, titulo = true },
+            { texto = p.salida and 'Cambiar a entrada' or 'Cambiar a salida', ir = function()
+                local en = EntradasEditables(p.mapa)[p.indice]
+                en[4] = (not p.salida) and 'salida' or nil
+                Mapa.RefrescarPuntos()
+            end },
+            { texto = p.salida and 'Quitar esta salida' or 'Quitar esta entrada', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end },
         })
     end
 end
 local function MoverEntrada(p, x, y)
     local _, piso = Mapa.MapaActual()
     local lista = EntradasEditables(p.mapa)
-    lista[p.indice] = { Redondear(x), Redondear(y), piso or 0 }
+    lista[p.indice] = { Redondear(x), Redondear(y), piso or 0, lista[p.indice] and lista[p.indice][4] }
     Mapa.RefrescarPuntos()
 end
 
@@ -148,13 +158,16 @@ Mapa.RegistrarFuente('jefes', {
             local x, y, pisoJefe, aprendido = Posicion(id, e)
             if x and EnPiso(pisoJefe, piso) then
                 lista[#lista + 1] = { x = x, y = y, tipo = 'jefe', numero = e.n, nombre = e.nombre,
-                    entrada = e, mapa = id, aprendido = aprendido, Tooltip = Tooltip, Clic = Clic,
+                    entrada = e, mapa = id, aprendido = aprendido, Tooltip = Tooltip, Clic = Clic, escala = TamanoJefes(),
                     Mover = colocando and MoverJefe or nil }
             end
         end
         for k, en in ipairs(Entradas(id)) do
             if EnPiso(en[3] or 0, piso) then
-                lista[#lista + 1] = { x = en[1], y = en[2], tipo = 'entrada', nombre = 'Entrada', mapa = id, indice = k,
+                local salida = en[4] == 'salida'
+                lista[#lista + 1] = { x = en[1], y = en[2], tipo = salida and 'salida' or 'entrada',
+                    nombre = salida and 'Salida' or 'Entrada', mapa = id, indice = k, salida = salida,
+                    color = salida and { 1, 0.45, 0.4 } or nil,
                     Tooltip = TooltipEntrada, Clic = ClicEntrada, Mover = colocando and MoverEntrada or nil }
             end
         end
@@ -201,9 +214,9 @@ function Mapa.OcultarJefe(id, e)
     Refrescar()
 end
 
-function Mapa.AgregarEntrada(id, x, y, piso)
+function Mapa.AgregarEntrada(id, x, y, piso, salida)
     local lista = EntradasEditables(id)
-    lista[#lista + 1] = { Redondear(x), Redondear(y), piso or 0 }
+    lista[#lista + 1] = { Redondear(x), Redondear(y), piso or 0, salida and 'salida' or nil }
     Refrescar()
 end
 
@@ -239,8 +252,9 @@ Mapa.AlClicMapa(function(x, y)
     local id, piso = Mapa.MapaActual()
     if id ~= aColocar.mapa then return end
     if aColocar.nuevaEntrada then
+        local salida = aColocar.salida
         aColocar = nil
-        Mapa.AgregarEntrada(id, x, y, piso)
+        Mapa.AgregarEntrada(id, x, y, piso, salida)
         return true
     end
     Mapa.ColocarJefe(id, aColocar.e, x, y, piso)
@@ -496,15 +510,18 @@ local function CrearLista(p)
     entrada:SetWidth(90); entrada:SetHeight(20)
     entrada:SetPoint('RIGHT', boton, 'LEFT', -4, 0)
     entrada:SetText('+ Entrada')
-    entrada:SetScript('OnClick', function()
+    entrada:SetScript('OnClick', function(self)
         local id = Mapa.MapaActual()
-        aColocar = { mapa = id, nuevaEntrada = true }
-        Refrescar()
+        local function Poner(salida) aColocar = { mapa = id, nuevaEntrada = true, salida = salida }; Refrescar() end
+        Mapa.AbrirMenu(self, {
+            { texto = 'Poner una entrada', ir = function() Poner(false) end },
+            { texto = 'Poner una salida', ir = function() Poner(true) end },
+        })
     end)
     entrada:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-        GameTooltip:SetText('Poner una entrada', 1, 1, 1)
-        GameTooltip:AddLine('Pulsa en el mapa donde está la entrada o salida. Se pueden arrastrar después; clic derecho la quita.', nil, nil, nil, true)
+        GameTooltip:SetText('Entradas y salidas', 1, 1, 1)
+        GameTooltip:AddLine('Elige entrada o salida y pulsa en el mapa donde está. Se pueden arrastrar después; clic derecho para cambiarla o quitarla.', nil, nil, nil, true)
         GameTooltip:Show()
     end)
     entrada:SetScript('OnLeave', function() GameTooltip:Hide() end)
@@ -512,6 +529,27 @@ local function CrearLista(p)
     f.ayuda = Mapa.Texto(hijo, 'GameFontGreenSmall', 11)
     f.ayuda:SetWidth(FILA - 16)
     f.ficha = CrearFicha(f, hijo)
+
+    -- Tamaño de los iconos de jefe, al final de la lista
+    local barra = CreateFrame('Slider', 'RetailUIMapaTamanoJefes', hijo, 'OptionsSliderTemplate')
+    barra:SetWidth(FILA - 40); barra:SetHeight(16)
+    barra:SetMinMaxValues(0.8, 3)
+    barra:SetValueStep(0.1)
+    for _, parte in ipairs({ 'Low', 'High' }) do
+        local t = _G['RetailUIMapaTamanoJefes' .. parte]
+        if t then t:SetText('') end
+    end
+    barra:SetScript('OnValueChanged', function(self, v)
+        v = math.floor(v * 10 + 0.5) / 10
+        local texto = _G['RetailUIMapaTamanoJefesText']
+        if texto then texto:SetText(string.format('Tamaño de los iconos: %d%%', v / 1.4 * 100)) end
+        local db = Mapa.Ajustes and Mapa.Ajustes()
+        if db and db.tamanoJefes ~= v then
+            db.tamanoJefes = v
+            if Mapa.RefrescarPuntos then Mapa.RefrescarPuntos() end
+        end
+    end)
+    f.tamano = barra
 
     function f:Titulo()
         local id = Mapa.MapaActual()
@@ -526,14 +564,14 @@ local function CrearLista(p)
         for _, t in ipairs(self.miembros) do t:Hide() end
         if not datos then
             detalle = nil
-            self.info:Hide(); self.colocar:Hide(); self.entrada:Hide(); self.ayuda:Hide(); self.ficha:Hide(); self.vacio:Show(); self:Alto(40)
+            self.info:Hide(); self.colocar:Hide(); self.entrada:Hide(); self.ayuda:Hide(); self.ficha:Hide(); self.tamano:Hide(); self.vacio:Show(); self:Alto(40)
             return
         end
         -- Ficha del jefe elegido (si es de este mapa)
         local enMapa = false
         for _, e in ipairs(datos[3]) do enMapa = enMapa or e == elegido end
         if detalle and enMapa and not colocando then
-            self.vacio:Hide(); self.info:Hide(); self.colocar:Hide(); self.entrada:Hide(); self.ayuda:Hide()
+            self.vacio:Hide(); self.info:Hide(); self.colocar:Hide(); self.entrada:Hide(); self.ayuda:Hide(); self.tamano:Hide()
             self.ficha:Show()
             self:Alto(self.ficha:Mostrar(id, elegido))
             return
@@ -551,7 +589,7 @@ local function CrearLista(p)
         if colocando then
             self.ayuda:ClearAllPoints()
             self.ayuda:SetPoint('TOPLEFT', 8, y)
-            self.ayuda:SetText(aColocar and (aColocar.nuevaEntrada and 'Pulsa en el mapa donde está la entrada.'
+            self.ayuda:SetText(aColocar and (aColocar.nuevaEntrada and ('Pulsa en el mapa donde está la ' .. (aColocar.salida and 'salida.' or 'entrada.'))
                 or ('Pulsa en el mapa donde está: ' .. aColocar.e.nombre))
                 or 'Elige un jefe de la lista o arrastra los iconos del mapa.')
             self.ayuda:Show()
@@ -590,6 +628,12 @@ local function CrearLista(p)
                 y = y - 16
             end
         end
+        y = y - 22
+        self.tamano:ClearAllPoints()
+        self.tamano:SetPoint('TOPLEFT', 20, y)
+        self.tamano:SetValue(TamanoJefes())
+        self.tamano:Show()
+        y = y - 24
         self:Alto(-y + 8)
     end
     return f

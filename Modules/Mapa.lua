@@ -36,6 +36,7 @@ function Mapa.UsarClic()
 end
 
 local PREDETERMINADO = {
+    tamanoJefes = 1.4, -- tamaño de los iconos de jefe (deslizador en la pestaña Jefes)
     activado = true,
     escala = 100,       -- tamaño del mapa grande (%)
     transparencia = false, -- volverse transparente al caminar (apagado por defecto)

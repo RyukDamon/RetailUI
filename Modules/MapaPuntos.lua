@@ -27,6 +27,7 @@ local TIPOS = {
     worldboss  = { 2, 'Jefe de mundo', 'puntosLugares' },
     jefe       = { 2, 'Jefe', 'puntosJefes' },      -- dentro de mazmorras y bandas (MapaJefes.lua)
     entrada    = { 0, 'Entrada', 'puntosJefes' },   -- entradas y salidas dentro de mazmorras
+    salida     = { 0, 'Salida', 'puntosJefes' },
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },
     tram       = { 4, 'Tranvía', 'puntosTransporte' },
@@ -329,7 +330,12 @@ function Mapa.RefrescarPuntos()
                     local textura, recorte = Icono(p)
                     pin.icono:SetTexture(textura); pin.icono:SetTexCoord(unpack(recorte))
                     pin.brillo:SetTexCoord(unpack(recorte))
-                    pin:SetWidth(tam); pin:SetHeight(tam)
+                    -- p.color tiñe el icono (las salidas de mazmorra van en rojo)
+                    pin.icono:SetVertexColor(unpack(p.color or { 1, 1, 1 }))
+                    -- p.escala agranda o achica un punto (los jefes tienen su tamaño en los ajustes)
+                    local t = tam * (p.escala or 1)
+                    pin:SetWidth(t); pin:SetHeight(t)
+                    pin.numero:SetFont(STANDARD_TEXT_FONT, math.max(9, math.floor(11 * math.sqrt(p.escala or 1))), 'OUTLINE')
                     pin.numero:SetText(p.numero or '')
                     pin:ClearAllPoints()
                     pin:SetPoint('CENTER', capa, 'TOPLEFT', p.x * ancho, -p.y * alto)
