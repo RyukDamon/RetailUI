@@ -23,6 +23,7 @@ local function NombrePiso(i)
     if DungeonUsesTerrainMap and DungeonUsesTerrainMap() then n = i - 1 end
     return _G['DUNGEON_FLOOR_' .. mapa .. n] or string.format(FLOOR_NUMBER or 'Piso %d', i)
 end
+Mapa.NombrePiso = NombrePiso
 
 -- Partes de la ruta del mapa que se ve: { texto, ir = función, menu = mapas hermanos }
 -- Como en Retail, la flecha de cada parte despliega los mapas de su mismo nivel.

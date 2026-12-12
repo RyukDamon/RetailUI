@@ -28,6 +28,7 @@ local TIPOS = {
     jefe       = { 2, 'Jefe', 'puntosJefes' },      -- dentro de mazmorras y bandas (MapaJefes.lua)
     entrada    = { 0, 'Entrada', 'puntosJefes' },   -- entradas y salidas dentro de mazmorras
     salida     = { 0, 'Salida', 'puntosJefes' },
+    paso       = { 0, 'Paso a otro piso', 'puntosJefes' },
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },
     tram       = { 4, 'Tranvía', 'puntosTransporte' },
