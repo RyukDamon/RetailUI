@@ -233,9 +233,25 @@ function Mapa.CrearRuta(ventana)
     subir:SetScript('OnLeave', function() GameTooltip:Hide() end)
     barra.subir = subir
 
+    -- Botón «…»: junta las primeras partes cuando la ruta no cabe (como Retail)
+    local mas = NuevaParte(barra)
+    mas.texto:SetText('...')
+    mas.texto:ClearAllPoints(); mas.texto:SetPoint('LEFT', PUNTA + 8, 0)
+    ColorPlaca(mas, false)
+    mas.flecha:Show()
+    mas:Hide()
+    barra.mas = mas
+
+    -- Ancho de una parte según su texto y si lleva flecha
+    local function Ancho(b, i, conFlecha)
+        local ancho = math.ceil(b.texto:GetStringWidth()) + (i > 1 and PUNTA + 8 or 10) + PUNTA + 10
+        if conFlecha then ancho = ancho + 16 end
+        return math.max(ancho, 60)
+    end
+
     function barra:Refrescar()
         local ruta = Mapa.Ruta()
-        local anterior
+        local anchos, total = {}, 0
         for i, r in ipairs(ruta) do
             local b = self.partes[i] or NuevaParte(self)
             self.partes[i] = b
@@ -248,19 +264,54 @@ function Mapa.CrearRuta(ventana)
             -- La última parte es el mapa que se ve: no lleva a ningún lado
             b.ir = i < #ruta and r.ir or nil
             b.opciones = r.menu
-            local ancho = math.ceil(b.texto:GetStringWidth()) + (i > 1 and PUNTA + 8 or 10) + PUNTA + 10
-            if b.opciones then b.flecha:Show(); ancho = ancho + 16 else b.flecha:Hide() end
+            if b.opciones then b.flecha:Show() else b.flecha:Hide() end
             if i == #ruta then b.texto:SetTextColor(1, 0.82, 0) else b.texto:SetTextColor(1, 1, 1) end
-            b:SetWidth(math.max(ancho, 60))
+            anchos[i] = Ancho(b, i, b.opciones)
+            b:SetWidth(anchos[i])
+            total = total + anchos[i] - (i > 1 and PUNTA or 0)
+        end
+        -- Si no cabe, se esconden las partes desde la segunda (Mundo y la última siempre se ven)
+        local libre = (self:GetWidth() or 0) - 34
+        local escondidas = {}
+        if libre > 0 and total > libre then
+            total = total + Ancho(self.mas, 2, true) - PUNTA
+            local k = 2
+            while total > libre and k < #ruta do
+                escondidas[#escondidas + 1] = { texto = ruta[k].texto, ir = ruta[k].ir }
+                total = total - anchos[k] + PUNTA
+                k = k + 1
+            end
+        end
+        local anterior
+        local function Poner(b)
             b:ClearAllPoints()
             if anterior then b:SetPoint('LEFT', anterior, 'RIGHT', -PUNTA, 0) else b:SetPoint('LEFT', self.subir, 'RIGHT', 2, 0) end
             b:Show()
             anterior = b
         end
+        for i = 1, #ruta do
+            local b = self.partes[i]
+            if i > 1 and i <= #escondidas + 1 then
+                b:Hide()
+            else
+                Poner(b)
+                if i == 1 and #escondidas > 0 then
+                    self.mas.opciones = escondidas
+                    self.mas:SetWidth(Ancho(self.mas, 2, true))
+                    self.mas:SetFrameLevel(self:GetFrameLevel() + 19)
+                    self.mas.flecha:SetFrameLevel(self.mas:GetFrameLevel() + 1)
+                    Poner(self.mas)
+                end
+            end
+        end
+        if #escondidas == 0 then self.mas:Hide() end
         for i = #ruta + 1, #self.partes do self.partes[i]:Hide() end
         -- En el mapa del mundo ya no hay a dónde subir
         if #ruta <= 1 then self.subir:Disable() else self.subir:Enable() end
     end
+
+    -- Al cambiar el tamaño de la ventana (mapa chico o grande) se vuelve a acomodar
+    barra:SetScript('OnSizeChanged', function(self) if self:IsVisible() then self:Refrescar() end end)
 
     barra:RegisterEvent('WORLD_MAP_UPDATE')
     barra:SetScript('OnEvent', function(self) if self:IsVisible() then self:Refrescar() end end)

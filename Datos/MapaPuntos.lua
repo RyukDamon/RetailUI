@@ -191,7 +191,7 @@ DF.DatosPuntos = {
     { zona = 485, x = 0.574, y = 0.141, tipo = 'dungeon', nombre = 'Cámaras de Piedra', nivel = '77-79', mapa = 526 },
     { zona = 485, x = 0.420, y = 0.419, tipo = 'dungeon', nombre = 'Cámaras de Reflexión', nivel = '80', mapa = 603 },
     { zona = 485, x = 0.597, y = 0.119, tipo = 'dungeon', nombre = 'Cámaras de Relámpagos', nivel = '80', mapa = 525 },
-    { zona = 485, x = 0.519, y = 0.895, tipo = 'dungeon', nombre = 'El Bastión Violeta', nivel = '75-77', mapa = 536 },
+    { zona = 485, x = 0.492, y = 0.417, tipo = 'dungeon', nombre = 'El Bastión Violeta', nivel = '75-77', mapa = 536 },
     { zona = 485, x = 0.119, y = 0.568, tipo = 'dungeon', nombre = 'El Nexo', nivel = '71-73', mapa = 520 },
     { zona = 485, x = 0.133, y = 0.568, tipo = 'dungeon', nombre = 'El Oculus', nivel = '80', mapa = 528 },
     { zona = 485, x = 0.634, y = 0.508, tipo = 'dungeon', nombre = 'Fortaleza de Drak\'Tharon', nivel = '74-76', mapa = 534 },
