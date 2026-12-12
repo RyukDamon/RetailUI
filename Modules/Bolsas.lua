@@ -29,6 +29,7 @@ local PREDETERMINADO = {
     fijarBanco = true,    -- lo mismo para el banco
     brillo = 60,          -- intensidad del brillo de calidad (%)
     huecos = true,        -- número de huecos libres sobre el botón de la bolsa
+    acomodar = true,      -- llevar lo que llega a la bolsa asignada a su tipo
     monedas = 12,         -- cuántas monedas mostrar en la mochila (0 = ninguna)
     -- Texto de los objetos (cantidad y nivel)
     fuente = 'ARIALN',    -- clave de FUENTES
@@ -553,12 +554,52 @@ local ordenando
 local reloj = CreateFrame('Frame')
 reloj:Hide()
 
+-----------------------------------
+-- Bolsas asignadas (como en Retail): cada bolsa puede preferir unos tipos de objeto.
+-- No es una restricción: el ordenar llena primero esa bolsa con esos objetos y lo que
+-- llega nuevo se lleva ahí si hay sitio; lo que no cabe va a las demás bolsas.
+-- También se puede excluir una bolsa del ordenar. Se guarda por personaje.
+
+local CATEGORIAS = {
+    { 'equipo', 'Equipo' },
+    { 'consumible', 'Consumibles' },
+    { 'profesion', 'Materiales de profesión' },
+    { 'mision', 'Objetos de misión' },
+    { 'chatarra', 'Chatarra' },
+}
+Mochila.CATEGORIAS = CATEGORIAS
+
+local function Asignada(bolsa)
+    return yo and yo.asignar and yo.asignar[bolsa]
+end
+Mochila.Asignada = Asignada
+
+function Mochila.Asignar(bolsa, campo, valor)
+    if not yo then return end
+    yo.asignar = yo.asignar or {}
+    local a = yo.asignar[bolsa] or {}
+    a[campo] = valor or nil
+    yo.asignar[bolsa] = next(a) and a or nil
+end
+
+-- Una sola categoría por objeto (la primera que encaja)
+local function Categoria(o, bolsa, ranura)
+    if o.calidad == 0 then return 'chatarra' end
+    if o.clase == 12 or (GetContainerItemQuestInfo and GetContainerItemQuestInfo(bolsa, ranura)) then return 'mision' end
+    if o.clase == 1 or o.clase == 2 or (o.equipo ~= 99 and o.clase ~= 3) then return 'equipo' end
+    if o.clase == 4 then return 'consumible' end
+    if o.clase == 6 or o.clase == 9 or o.clase == 10 or o.clase == 5 then return 'profesion' end
+    return 'otros'
+end
+
 local function Lugares(lista)
-    -- Solo las bolsas normales; las de profesión o munición quedan como están
+    -- Solo las bolsas normales; las de profesión o munición quedan como están, y
+    -- también las excluidas del ordenar
     local lugares = {}
     for _, bolsa in ipairs(lista) do
         local _, tipo = GetContainerNumFreeSlots(bolsa)
-        if bolsa == BANCO_GENERAL or bolsa == 0 or tipo == 0 then
+        local a = Asignada(bolsa)
+        if (bolsa == BANCO_GENERAL or bolsa == 0 or tipo == 0) and not (a and a.ignorar) then
             for ranura = 1, GetContainerNumSlots(bolsa) do
                 lugares[#lugares + 1] = { bolsa, ranura }
             end
@@ -611,6 +652,7 @@ local function Leer(lugares)
                 -- Lo que identifica a un objeto al compararlo con su lugar de destino
                 clave = enlace .. '#' .. n,
             }
+            c[i].categoria = Categoria(c[i], l[1], l[2])
         end
     end
     return c
@@ -670,22 +712,66 @@ local function JuntarPilas(lugares, c, usados)
 end
 
 local function Destino(lugares, c)
-    local normales, basura = {}, {}
-    for i = 1, #lugares do
-        local o = c[i]
-        if o then
+    -- Ranuras de cada bolsa asignada (en orden) y las del resto
+    local asignadas, porBolsa, generales = {}, {}, {}
+    for i, l in ipairs(lugares) do
+        local a = Asignada(l[1])
+        if a and next(a) then
+            if not porBolsa[l[1]] then
+                porBolsa[l[1]] = { acepta = a, ranuras = {}, usadas = 0 }
+                asignadas[#asignadas + 1] = porBolsa[l[1]]
+            end
+            local t = porBolsa[l[1]].ranuras
+            t[#t + 1] = i
+        else
+            generales[#generales + 1] = i
+        end
+    end
+    local todos = {}
+    for i = 1, #lugares do if c[i] then todos[#todos + 1] = c[i] end end
+    table.sort(todos, Antes)
+    local destino, normales, basura = {}, {}, {}
+    for _, o in ipairs(todos) do
+        local puesto = false
+        for _, b in ipairs(asignadas) do
+            if b.acepta[o.categoria] and b.usadas < #b.ranuras then
+                b.usadas = b.usadas + 1
+                destino[b.ranuras[b.usadas]] = o.clave
+                puesto = true
+                break
+            end
+        end
+        if not puesto then
             if o.calidad == 0 then basura[#basura + 1] = o else normales[#normales + 1] = o end
         end
     end
-    table.sort(normales, Antes)
-    table.sort(basura, Antes)
-    -- Lo bueno desde la primera ranura; la chatarra (gris) pegada al final, en la
-    -- última ranura hacia atrás
-    local destino = {}
-    for k, o in ipairs(normales) do destino[k] = o.clave end
-    for k, o in ipairs(basura) do destino[#lugares - k + 1] = o.clave end
+    -- En el resto: lo bueno desde la primera ranura y la chatarra (gris) pegada al
+    -- final, en la última ranura hacia atrás. Si no cabe todo, lo que sobra entra en
+    -- los huecos libres de las bolsas asignadas.
+    local extra = {}
+    for _, b in ipairs(asignadas) do
+        for k = b.usadas + 1, #b.ranuras do extra[#extra + 1] = b.ranuras[k] end
+    end
+    -- Dos punteros por lista: lo bueno avanza desde el principio y la chatarra desde
+    -- el final; cuando se encuentran se pasa a los huecos de las asignadas
+    local listas = { generales, extra }
+    local function Repartir(objetos, desdeAtras)
+        for _, o in ipairs(objetos) do
+            for _, l in ipairs(listas) do
+                l.a, l.z = l.a or 1, l.z or #l
+                if l.a <= l.z then
+                    if desdeAtras then destino[l[l.z]] = o.clave; l.z = l.z - 1
+                    else destino[l[l.a]] = o.clave; l.a = l.a + 1 end
+                    break
+                end
+            end
+        end
+    end
+    Repartir(normales, false)
+    Repartir(basura, true)
     return destino
 end
+Mochila.Destino = Destino
 
 local function Vuelta(lugares)
     local c = Leer(lugares)
@@ -1046,7 +1132,7 @@ local function CrearAjustes(v)
     -- cambiar las columnas y el deslizador se escaparía del ratón
     local p = CreateFrame('Frame', 'DFMochilaAjustes', UIParent)
     p:SetWidth(230)
-    p:SetHeight(498)
+    p:SetHeight(522)
     p:SetPoint('CENTER', UIParent, 'CENTER', 0, 60)
     p:SetFrameStrata('DIALOG')
     p:SetToplevel(true)
@@ -1093,6 +1179,8 @@ local function CrearAjustes(v)
     p.boe = Casilla('DFMochilaBOE', 'Marcar BOE (se liga al equiparse, aún sin ligar)', -100, function(si) db.boe = si end)
     p.fijar = Casilla('DFMochilaFijar', 'Fijar la mochila (no se arrastra)', -124, function(si) db.fijar = si end)
     p.fijarBanco = Casilla('DFMochilaFijarBanco', 'Fijar el banco (no se arrastra)', -148, function(si) db.fijarBanco = si end)
+    p.acomodar = Casilla('DFMochilaAcomodar', 'Llevar lo nuevo a su bolsa asignada (clic derecho en una bolsa)', -172,
+        function(si) db.acomodar = si end)
 
     p.deslizadores = {
         Deslizador('DFMochilaColumnas', p, 'Columnas', 6, 24, 'columnas'),
@@ -1102,7 +1190,7 @@ local function CrearAjustes(v)
         Deslizador('DFMochilaBrillo', p, 'Brillo de la calidad (%)', 0, 100, 'brillo'),
     }
     -- 54 de separación: título y caja arriba, mínimo y máximo abajo, sin encimarse
-    for i, s in ipairs(p.deslizadores) do s:SetPoint('TOP', 0, -138 - i * 54) end
+    for i, s in ipairs(p.deslizadores) do s:SetPoint('TOP', 0, -162 - i * 54) end
 
     local restablecer = CreateFrame('Button', nil, p, 'UIPanelButtonTemplate')
     restablecer:SetWidth(120)
@@ -1128,6 +1216,7 @@ local function CrearAjustes(v)
         self.boe:SetChecked(db.boe)
         self.fijar:SetChecked(db.fijar)
         self.fijarBanco:SetChecked(db.fijarBanco)
+        self.acomodar:SetChecked(db.acomodar ~= false)
         for _, s in ipairs(self.deslizadores) do s:SetValue(db[s.campo]) end
         self.cargando = false
     end
@@ -1315,6 +1404,7 @@ local function CrearBanco()
         b:SetBackdropColor(0.08, 0.08, 0.1, 0.85)
         b:SetBackdropBorderColor(0.25, 0.25, 0.25, 1)
         EngancharResaltado(v, b)
+        Mochila.EngancharAsignar(b)
         v.ranuras[i] = b
     end
     v.extraAbajo = 36
@@ -1506,6 +1596,7 @@ local function Iniciar()
             CharacterBag2Slot = 3, CharacterBag3Slot = 4 }
         for nombre, bolsa in pairs(barra) do
             local b = _G[nombre]
+            Mochila.EngancharAsignar(b, bolsa)
             if b and b.HookScript then
                 b:HookScript('OnEnter', function() if ventana:IsShown() then ResaltarBolsa(ventana, bolsa) end end)
                 b:HookScript('OnLeave', function() if ventana:IsShown() then ResaltarBolsa(ventana, nil) end end)
@@ -1573,6 +1664,121 @@ eventos:SetScript('OnEvent', function(_, evento, a1, a2)
             sucioConteo = 1
         end
     end
+end)
+
+-----------------------------------
+-- Asignar bolsas: clic derecho en el botón de una bolsa (barra o banco)
+
+local menuAsignar
+function Mochila.MenuAsignar(bolsa)
+    if not yo then return end
+    menuAsignar = menuAsignar or CreateFrame('Frame', 'DFMenuAsignarBolsa', UIParent, 'UIDropDownMenuTemplate')
+    local nombre = bolsa == 0 and 'Mochila' or (GetBagName and GetBagName(bolsa)) or ('Bolsa ' .. bolsa)
+    local a = Asignada(bolsa) or {}
+    local items = { { text = nombre .. ': preferir', isTitle = true, notCheckable = true } }
+    for _, c in ipairs(CATEGORIAS) do
+        local campo = c[1]
+        items[#items + 1] = { text = c[2], checked = a[campo] and true or false, keepShownOnClick = true,
+            func = function() Mochila.Asignar(bolsa, campo, not (Asignada(bolsa) or {})[campo]) end }
+    end
+    items[#items + 1] = { text = 'Excluir del ordenar', checked = a.ignorar and true or false, keepShownOnClick = true,
+        func = function() Mochila.Asignar(bolsa, 'ignorar', not (Asignada(bolsa) or {}).ignorar) end }
+    items[#items + 1] = { text = 'Quitar todo', notCheckable = true,
+        func = function() if yo.asignar then yo.asignar[bolsa] = nil end end }
+    EasyMenu(items, menuAsignar, 'cursor', 0, 0, 'MENU')
+end
+
+-- Texto de lo asignado, para la descripción del botón de la bolsa
+function Mochila.TextoAsignada(bolsa)
+    local a = Asignada(bolsa)
+    if not a then return end
+    local r = {}
+    for _, c in ipairs(CATEGORIAS) do if a[c[1]] then r[#r + 1] = c[2] end end
+    if a.ignorar then r[#r + 1] = 'excluida del ordenar' end
+    if #r > 0 then return table.concat(r, ', ') end
+end
+
+local function EngancharAsignar(b, bolsa)
+    if not b or b.dfAsignar or not b.GetScript then return end
+    b.dfAsignar = true
+    if b.RegisterForClicks then b:RegisterForClicks('LeftButtonUp', 'RightButtonUp') end
+    local original = b:GetScript('OnClick')
+    b:SetScript('OnClick', function(self, boton, ...)
+        local id = bolsa or self:GetID()
+        if boton == 'RightButton' and not CursorHasItem() and db and db.activado
+            and (id == 0 or (GetContainerNumSlots(id) or 0) > 0) then
+            Mochila.MenuAsignar(id)
+            return
+        end
+        if original then return original(self, boton, ...) end
+    end)
+    b:HookScript('OnEnter', function(self)
+        if not GameTooltip:IsOwned(self) then return end
+        local id = bolsa or self:GetID()
+        local texto = Mochila.TextoAsignada(id)
+        if texto then GameTooltip:AddLine('Prefiere: ' .. texto, 0.4, 0.8, 1, true) end
+        if id == 0 or (GetContainerNumSlots(id) or 0) > 0 then
+            GameTooltip:AddLine('Clic derecho: asignar tipos de objeto', 0.6, 0.6, 0.6)
+        end
+        GameTooltip:Show()
+    end)
+end
+Mochila.EngancharAsignar = EngancharAsignar
+
+-- Lo que llega nuevo (botín, compras, correo) se lleva a la bolsa asignada a su tipo,
+-- si tiene sitio. Solo lo nuevo: lo que mueves tú a mano se queda donde lo pones.
+local foto
+function Mochila.Acomodar()
+    if not db or db.acomodar == false or not yo or not yo.asignar or not next(yo.asignar) then
+        foto = nil
+        return
+    end
+    if ordenando or CursorHasItem() then return true end
+    local lugares = Lugares(BOLSAS)
+    local c = Leer(lugares)
+    local totales, ranuras = {}, {}
+    for i, l in ipairs(lugares) do
+        local o = c[i]
+        if o then
+            if o.bloqueado then return true end
+            totales[o.id] = (totales[o.id] or 0) + o.n
+            ranuras[l[1] .. ':' .. l[2]] = o.clave
+        end
+    end
+    if foto then
+        for i, l in ipairs(lugares) do
+            local o = c[i]
+            local a = Asignada(l[1])
+            if o and not (a and a[o.categoria]) and foto.ranuras[l[1] .. ':' .. l[2]] ~= o.clave
+                and totales[o.id] > (foto.totales[o.id] or 0) then
+                for j, m in ipairs(lugares) do
+                    local am = Asignada(m[1])
+                    if not c[j] and am and am[o.categoria] then
+                        Mover(l, m)
+                        c[j], c[i] = o, nil
+                        ranuras[m[1] .. ':' .. m[2]], ranuras[l[1] .. ':' .. l[2]] = o.clave, nil
+                        break
+                    end
+                end
+            end
+        end
+    end
+    foto = { ranuras = ranuras, totales = totales }
+end
+
+local acomodo = CreateFrame('Frame')
+acomodo:Hide()
+acomodo:SetScript('OnUpdate', function(self, dt)
+    self.espera = self.espera - dt
+    if self.espera > 0 then return end
+    local ok, repetir = pcall(Mochila.Acomodar)
+    if ok and repetir then self.espera = 0.3 else self:Hide() end
+end)
+acomodo:RegisterEvent('BAG_UPDATE')
+acomodo:RegisterEvent('PLAYER_ENTERING_WORLD')
+acomodo:SetScript('OnEvent', function(self)
+    self.espera = 0.4
+    self:Show()
 end)
 
 -----------------------------------
