@@ -540,7 +540,18 @@ function Module:SaveLocalSettings()
     --DevTools_Dump({localSettings})
 end
 
+-- Los marcos del jugador, objetivo, foco y mascota son seguros: en combate no se pueden
+-- mover ni escalar. Lo que toque hacer entonces se aplica al salir del combate.
+local function EnCombate()
+    if InCombatLockdown and InCombatLockdown() then
+        RetailUIUnitframeFrame:RegisterEvent('PLAYER_REGEN_ENABLED') -- el marco se crea más abajo
+        return true
+    end
+end
+
 function Module:ApplySettings()
+    if EnCombate() then Module.ajustesPendientes = true return end
+    Module.ajustesPendientes = nil
     db = Module.db.profile
     local orig = defaults.profile
 
@@ -1938,8 +1949,10 @@ end
 
 function Module.ChangeToT()
     --TargetFrameToTTextureFrame:Hide()
-    TargetFrameToT:ClearAllPoints()
-    TargetFrameToT:SetPoint('BOTTOMRIGHT', TargetFrame, 'BOTTOMRIGHT', -35, -10 - 5)
+    if EnCombate() then Module.posicionesPendientes = true else
+        TargetFrameToT:ClearAllPoints()
+        TargetFrameToT:SetPoint('BOTTOMRIGHT', TargetFrame, 'BOTTOMRIGHT', -35, -10 - 5)
+    end
 
     TargetFrameToTTextureFrameTexture:SetTexture('')
     --TargetFrameToTTextureFrameTexture:SetTexCoord(Module.GetCoords('UI-HUD-UnitFrame-TargetofTarget-PortraitOn'))
@@ -2380,8 +2393,10 @@ function Module.ReApplyFocusFrame()
 end
 
 function Module.ChangeFocusToT()
-    FocusFrameToT:ClearAllPoints()
-    FocusFrameToT:SetPoint('BOTTOMRIGHT', FocusFrame, 'BOTTOMRIGHT', -35, -10 - 5)
+    if EnCombate() then Module.posicionesPendientes = true else
+        FocusFrameToT:ClearAllPoints()
+        FocusFrameToT:SetPoint('BOTTOMRIGHT', FocusFrame, 'BOTTOMRIGHT', -35, -10 - 5)
+    end
 
     FocusFrameToTTextureFrameTexture:SetTexture('')
 
@@ -2455,7 +2470,9 @@ end
 function Module.ChangePetFrame()
     local base = 'Interface\\Addons\\RetailUI\\Textures\\uiunitframe'
 
-    PetFrame:SetPoint('TOPLEFT', PlayerFrame, 'TOPLEFT', 100, -70)
+    if EnCombate() then Module.posicionesPendientes = true else
+        PetFrame:SetPoint('TOPLEFT', PlayerFrame, 'TOPLEFT', 100, -70)
+    end
     PetFrameTexture:SetTexture('')
     PetFrameTexture:Hide()
 
@@ -2651,7 +2668,21 @@ end
 
 function frame:OnEvent(event, arg1)
     --print(event, arg1)
-    if event == 'UNIT_POWER_UPDATE' and arg1 == 'focus' then
+    if event == 'PLAYER_REGEN_ENABLED' then
+        -- Lo que quedó pendiente en combate (p. ej. entrar al juego o a una zona peleando)
+        frame:UnregisterEvent('PLAYER_REGEN_ENABLED')
+        if Module.posicionesPendientes then
+            Module.posicionesPendientes = nil
+            TargetFrameToT:ClearAllPoints()
+            TargetFrameToT:SetPoint('BOTTOMRIGHT', TargetFrame, 'BOTTOMRIGHT', -35, -10 - 5)
+            if FocusFrameToT then
+                FocusFrameToT:ClearAllPoints()
+                FocusFrameToT:SetPoint('BOTTOMRIGHT', FocusFrame, 'BOTTOMRIGHT', -35, -10 - 5)
+            end
+            PetFrame:SetPoint('TOPLEFT', PlayerFrame, 'TOPLEFT', 100, -70)
+        end
+        if Module.ajustesPendientes then Module.ApplySettings() end
+    elseif event == 'UNIT_POWER_UPDATE' and arg1 == 'focus' then
         Module.UpdateFocusText()
     elseif event == 'UNIT_POWER_UPDATE' and arg1 == 'pet' then
     elseif event == 'UNIT_POWER_UPDATE' then

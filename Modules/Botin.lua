@@ -473,8 +473,11 @@ end
 local function ResultadoPlano(e)
     if e.todosPasaron then return 'todos pasaron' end
     if e.ganador then
+        -- «ganó Pepe con 100 (Codicia)»; sin tirada (maestro despojador), «para Pepe»
         local t = e.tiradas[e.ganador]
-        return e.ganador .. (t and t.v and (' (' .. t.v .. ')') or '')
+        local eleccion = t and t.e and NOMBRE_ELECCION[t.e]
+        if not (t and (t.v or eleccion)) then return 'para ' .. e.ganador end
+        return 'ganó ' .. e.ganador .. (t.v and (' con ' .. t.v) or '') .. (eleccion and (' (' .. eleccion .. ')') or '')
     end
     if e.modo == 'dados' then return 'tirando dados' end
     if e.modo == 'botin' then return 'sin repartir' end
@@ -816,7 +819,7 @@ function Botin.Lineas()
     local lineas, cabecera = {}, nil
     for _, x in ipairs(Encuentros()) do if x.clave == clave then cabecera = x end end
     for _, r in ipairs(filas) do
-        if r.entrada then lineas[#lineas + 1] = r.entrada.enlace .. ' - ' .. ResultadoPlano(r.entrada) end
+        if r.entrada then lineas[#lineas + 1] = r.entrada.enlace .. ': ' .. ResultadoPlano(r.entrada) end
     end
     if #lineas == 0 then return {} end
     table.insert(lineas, 1, 'Retail UI - Botín de ' .. (cabecera and cabecera.jefe or '?')
