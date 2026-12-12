@@ -54,7 +54,7 @@ local function EntradasEditables(id)
     g.entradas = g.entradas or {}
     if not g.entradas[id] then
         g.entradas[id] = {}
-        for _, en in ipairs(Entradas(id)) do g.entradas[id][#g.entradas[id] + 1] = { en[1], en[2], en[3], en[4], en[5] } end
+        for _, en in ipairs(Entradas(id)) do g.entradas[id][#g.entradas[id] + 1] = { en[1], en[2], en[3], en[4], en[5], en[6] } end
     end
     return g.entradas[id]
 end
@@ -150,6 +150,18 @@ local CLASES = {
     { 'salida', 'Solo salida', { 1, 0.45, 0.4 } },
     { 'paso', 'Paso a otro piso', { 0.45, 0.8, 1 } },
 }
+-- Iconos de una entrada: { clave guardada, nombre, tipo de punto }. nil = entrada de mazmorra.
+-- Es el mismo punto: solo cambia cómo se ve (una puerta, un portal, el teletransportador de ICC...).
+local ICONOS = {
+    { nil, 'Entrada', nil },
+    { 'puerta', 'Puerta', 'puerta' },
+    { 'portal', 'Portal', 'portalInst' },
+    { 'tele', 'Teletransportador', 'tele' },
+}
+local function IconoDe(clave)
+    for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
+    return ICONOS[1]
+end
 local function Clase(clave)
     for _, c in ipairs(CLASES) do if c[1] == clave then return c end end
     return CLASES[1]
@@ -166,6 +178,13 @@ local function ClicEntrada(pin, p, boton)
             Mapa.RefrescarPuntos()
         end
         local opciones = { { texto = p.nombre, titulo = true } }
+        -- Icono: cambia cómo se ve sin crear otro punto
+        for _, ic in ipairs(ICONOS) do
+            opciones[#opciones + 1] = { texto = 'Icono: ' .. ic[2], marcado = ic[1] == p.iconoElegido, ir = function()
+                EntradasEditables(p.mapa)[p.indice][6] = ic[1]
+                Mapa.RefrescarPuntos()
+            end }
+        end
         if p.destino then
             opciones[#opciones + 1] = { texto = 'Cambiar el piso al que lleva', ir = function()
                 MenuPisos(pin, function(d) Cambiar('paso', d) end)
@@ -189,7 +208,7 @@ local function MoverEntrada(p, x, y)
     local _, piso = Mapa.MapaActual()
     local lista = EntradasEditables(p.mapa)
     local viejo = lista[p.indice] or {}
-    lista[p.indice] = { Redondear(x), Redondear(y), piso or 0, viejo[4], viejo[5] }
+    lista[p.indice] = { Redondear(x), Redondear(y), piso or 0, viejo[4], viejo[5], viejo[6] }
     Mapa.RefrescarPuntos()
 end
 
@@ -208,12 +227,16 @@ Mapa.RegistrarFuente('jefes', {
         end
         for k, en in ipairs(Entradas(id)) do
             if EnPiso(en[3] or 0, piso) then
-                local c = Clase(en[4])
+                local c, ic = Clase(en[4]), IconoDe(en[6])
                 local destino = c[1] == 'paso' and en[5]
-                lista[#lista + 1] = { x = en[1], y = en[2], tipo = destino and 'paso' or c[1] == 'salida' and 'salida' or 'entrada',
-                    nombre = destino and ('Paso a ' .. NombrePiso(destino)) or c[2], clase = c[1],
-                    mapa = id, indice = k, destino = destino, numero = destino and ('→' .. destino) or nil,
-                    color = c[3], escala = TamanoJefes(),
+                local nombre = destino and ('Paso a ' .. NombrePiso(destino)) or c[2]
+                if ic[1] then nombre = ic[2] .. ': ' .. nombre end
+                lista[#lista + 1] = { x = en[1], y = en[2],
+                    tipo = destino and 'paso' or c[1] == 'salida' and 'salida' or 'entrada', clase = c[1], iconoElegido = ic[1],
+                    nombre = nombre, mapa = id, indice = k, destino = destino, numero = destino and ('→' .. destino) or nil,
+                    -- El color solo tiñe el icono de entrada; los demás iconos se ven tal cual
+                    color = not ic[1] and c[3] or nil, escala = TamanoJefes(),
+                    icono = ic[3] and (Mapa.IconoTipo(ic[3])) or nil, recorte = ic[3] and select(2, Mapa.IconoTipo(ic[3])) or nil,
                     Tooltip = TooltipEntrada, Clic = ClicEntrada, Mover = colocando and MoverEntrada or nil }
             end
         end

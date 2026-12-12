@@ -29,6 +29,10 @@ local TIPOS = {
     entrada    = { 0, 'Entrada y salida', 'puntosJefes' },   -- entradas y salidas dentro de mazmorras
     salida     = { 0, 'Salida', 'puntosJefes' },
     paso       = { 0, 'Paso a otro piso', 'puntosJefes' },
+    -- Iconos que se pueden elegir para una entrada (MapaJefes.lua)
+    puerta     = { 25, 'Puerta', 'puntosJefes' },
+    portalInst = { 7, 'Portal', 'puntosJefes' },
+    tele       = { 26, 'Teletransportador', 'puntosJefes' },
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },
     tram       = { 4, 'Tranvía', 'puntosTransporte' },
@@ -57,6 +61,11 @@ local function Icono(punto)
     local celda = TIPOS[punto.tipo][1]
     if punto.tipo == 'portal' and punto.faccion then celda = PORTAL_FACCION[punto.faccion] or celda end
     return TEXTURA, Celda(celda)
+end
+
+-- Textura y recorte del icono de un tipo (para que otros módulos usen la misma hoja)
+function Mapa.IconoTipo(tipo)
+    return TEXTURA, Celda(TIPOS[tipo][1])
 end
 
 -- Leyenda y filtro

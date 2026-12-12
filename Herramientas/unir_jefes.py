@@ -119,7 +119,9 @@ def lista(t):
     # Tabla de Lua con índices 1..n -> lista de Python
     if not isinstance(t, dict):
         return []
-    return [t[i] for i in range(1, len(t) + 1) if i in t]
+    # Respeta los huecos ({ x, y, piso, nil, nil, "puerta" } se guarda con [6] = ...)
+    claves = [k for k in t if isinstance(k, int) and k >= 1]
+    return [t.get(i) for i in range(1, max(claves) + 1)] if claves else []
 
 
 # -----------------------------------------------------------------
@@ -244,6 +246,13 @@ def main():
                         extra = ', "paso", %d' % int(en[4] if len(en) > 4 and en[4] else 1)
                     elif clase:
                         extra = ', "%s"' % clase
+                    icono = en[5] if len(en) > 5 else None
+                    if icono:
+                        # Icono elegido (puerta, portal, tele): sexto campo; los huecos van como nil
+                        partes = extra.split(', ')[1:] if extra else []
+                        while len(partes) < 2:
+                            partes.append('nil')
+                        extra = ', ' + ', '.join(partes) + ', "%s"' % icono
                     l.append('{ %s, %s, %d%s }' % (numero(en[0]), numero(en[1]), piso, extra))
                 nueva = ('    }, { ' + ', '.join(l) + ' } },') if l else '    } },'
                 if lineas[datos['cierre']] != nueva:
