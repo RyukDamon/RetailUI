@@ -104,11 +104,56 @@ function Nivel.Calcular(unidad)
     return medio, gs, faltan
 end
 
--- Texto de nivel sobre cada ranura
+-- Color del nivel de objeto por tramos (no por la calidad del objeto): así se ve de un
+-- vistazo qué pieza está atrasada. Mismos colores que las calidades del juego.
+local TRAMOS = {
+    { 297, 6 }, -- reliquia (dorado claro)
+    { 278, 5 }, -- legendario (naranja)
+    { 201, 4 }, -- épico (morado)
+    { 186, 3 }, -- raro (azul)
+    { 150, 2 }, -- poco común (verde)
+    { 0, 1 },   -- común (blanco)
+}
+function Nivel.ColorNivel(nivel)
+    local calidad = 1
+    for _, t in ipairs(TRAMOS) do
+        if (nivel or 0) >= t[1] then calidad = t[2] break end
+    end
+    local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
+    if c then return c.r, c.g, c.b end
+    return 1, 1, 1
+end
+
+-- Marco de cada ranura del color de la calidad del objeto. Con el parche, el marco
+-- blanco de Retail teñido; sin él, el brillo de los botones de acción.
+local function BordeRanura(boton)
+    if not boton.dfBorde then
+        local b = boton:CreateTexture(nil, 'OVERLAY')
+        if DF.Herramientas.HayParche and DF.Herramientas.HayParche() then
+            b:SetTexture('Interface\\Common\\WhiteIconFrame')
+            b:SetAllPoints(boton)
+        else
+            b:SetTexture('Interface\\Buttons\\UI-ActionButton-Border')
+            b:SetBlendMode('ADD')
+            b:SetPoint('CENTER', boton, 'CENTER', 0, 0)
+            b:SetWidth(boton:GetWidth() * 1.8)
+            b:SetHeight(boton:GetHeight() * 1.8)
+        end
+        b:Hide()
+        boton.dfBorde = b
+    end
+    return boton.dfBorde
+end
+
+-- Texto de nivel en cada ranura: abajo al centro, con contorno para leerse sobre el icono
 local function TextoRanura(boton)
     if not boton.dfNivel then
-        boton.dfNivel = boton:CreateFontString(nil, 'OVERLAY', 'NumberFontNormalSmall')
-        boton.dfNivel:SetPoint('TOPLEFT', 2, -2)
+        local capa = CreateFrame('Frame', nil, boton)
+        capa:SetAllPoints()
+        capa:SetFrameLevel((boton:GetFrameLevel() or 1) + 2)
+        boton.dfNivel = capa:CreateFontString(nil, 'OVERLAY', 'NumberFontNormalSmall')
+        boton.dfNivel:SetFont(STANDARD_TEXT_FONT, 12, 'OUTLINE')
+        boton.dfNivel:SetPoint('BOTTOM', 1, 2)
     end
     return boton.dfNivel
 end
@@ -118,14 +163,20 @@ local function Pintar(prefijo, unidad, resumen)
     for _, r in ipairs(RANURAS) do
         local boton = _G[prefijo .. r[2] .. 'Slot']
         if boton then
-            local texto = TextoRanura(boton)
+            local texto, borde = TextoRanura(boton), BordeRanura(boton)
             local enlace = unidad and GetInventoryItemLink(unidad, r[1])
             local calidad, nivel
             if enlace then _, _, calidad, nivel = GetItemInfo(enlace) end
+            local c = calidad and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
+            if c then
+                borde:SetVertexColor(c.r, c.g, c.b)
+                borde:Show()
+            else
+                borde:Hide()
+            end
             if nivel and nivel > 1 then
                 texto:SetText(nivel)
-                local c = calidad and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
-                if c then texto:SetTextColor(c.r, c.g, c.b) else texto:SetTextColor(1, 1, 1) end
+                texto:SetTextColor(Nivel.ColorNivel(nivel))
             else
                 texto:SetText('')
                 if enlace then faltan = true end
@@ -137,6 +188,7 @@ local function Pintar(prefijo, unidad, resumen)
         faltan = faltan or falta
         if medio > 0 then
             resumen.nivel:SetText(string.format('Nivel %.1f', medio))
+            resumen.nivel:SetTextColor(Nivel.ColorNivel(medio))
             resumen.gs:SetText('GearScore ' .. gs)
             resumen.gs:SetTextColor(ColorPuntos(gs))
         else
