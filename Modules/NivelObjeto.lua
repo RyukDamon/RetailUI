@@ -220,9 +220,13 @@ end
 -- Personaje propio
 local resumenPropio
 function Nivel.ActualizarPropio()
-    if not PaperDollFrame or not PaperDollFrame:IsVisible() then return end
-    if not resumenPropio and CharacterModelFrame then resumenPropio = CrearResumen(PaperDollFrame, CharacterModelFrame) end
-    if Pintar('Character', 'player', resumenPropio) then Reintentar('propio', function() return Pintar('Character', 'player', resumenPropio) end) end
+    -- Los huecos pueden estar en la ventana del juego o en la de Personaje (Personaje.lua)
+    local enJuego = PaperDollFrame and PaperDollFrame:IsVisible()
+    if not enJuego and not (CharacterHeadSlot and CharacterHeadSlot:IsVisible()) then return end
+    if enJuego and not resumenPropio and CharacterModelFrame then resumenPropio = CrearResumen(PaperDollFrame, CharacterModelFrame) end
+    -- El resumen va sobre el modelo solo en la ventana del juego (en la otra está en las estadísticas)
+    local resumen = enJuego and resumenPropio or nil
+    if Pintar('Character', 'player', resumen) then Reintentar('propio', function() return Pintar('Character', 'player', resumen) end) end
 end
 
 -- Inspección (se carga aparte, con Blizzard_InspectUI)

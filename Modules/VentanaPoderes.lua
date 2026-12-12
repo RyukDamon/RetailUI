@@ -1,4 +1,4 @@
--- Ventana de poderes, como en Retail: Talentos y Libro de hechizos (y lo que se registre)
+-- Ventana de poderes, como en Retail: Personaje, Libro de hechizos y Talentos (y lo que se registre)
 -- comparten un mismo lugar en la pantalla y se cambian con las pestañas de abajo.
 -- Este archivo solo une: cada módulo (Hechizos.lua, Talentos.lua...) sigue teniendo
 -- su propia ventana y se registra aquí con Poderes.Registrar. Si se quita un módulo,

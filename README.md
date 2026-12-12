@@ -35,6 +35,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Seguimiento de misiones** al estilo Retail.
 - **Ventana de botín** moderna, **barras de tirada** y **historial de botín** por jefe (con base de datos de jefes y objetos).
 - **Medidor de combate** (daño, sanación, interrupciones y disipaciones), con combates guardados, total, detalle por hechizo y compartir en el chat.
+- **Personaje** (tecla **C**) en una ventana grande con pestañas para el **libro de hechizos** (**P**) y los **talentos** (**N**): equipo y modelo, estadísticas, reputación, monedas, títulos, conjuntos de equipo y habilidades a la vista.
 - **Talentos** con los tres árboles juntos, glifos, doble especialización y **códigos para importar/exportar** (formato de la calculadora de Wowhead).
 - **Profesiones** con lista de recetas, búsqueda, filtros y materiales.
 - **Botón en el minimapa** con las **bandas guardadas de todos tus personajes** (como SavedInstances) y accesos rápidos.
@@ -50,6 +51,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 | `/escala` | Tamaño de la interfaz |
 | `/loot` o `/botin` | Historial de botín |
 | `/medidor` | Medidor de combate (`/medidor reiniciar` lo borra) |
+| `/personaje` | Ventana de personaje (también con la tecla **C**) |
 | `/talentos` | Ventana de talentos (también con la tecla **N**) |
 | `/bandas` o `/rui` | Bandas guardadas de todos tus personajes y accesos |
 | `/mochila` | Activa o desactiva la mochila unificada |

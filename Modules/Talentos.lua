@@ -1192,7 +1192,7 @@ end)
 
 if DF.Poderes then
     DF.Poderes.Registrar({
-        clave = 'talentos', texto = 'Talentos', orden = 2,
+        clave = 'talentos', texto = 'Talentos', orden = 3,
         Crear = function()
             if not Iniciar() or not db.activado then return end
             if not ventana then CrearVentana() end

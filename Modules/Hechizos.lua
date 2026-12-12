@@ -758,7 +758,7 @@ end)
 
 if DF.Poderes then
     DF.Poderes.Registrar({
-        clave = 'libro', texto = 'Libro de hechizos', orden = 3, seguro = true,
+        clave = 'libro', texto = 'Libro de hechizos', orden = 2, seguro = true,
         Crear = function()
             if not Iniciar() or not db.activado then return end
             if not ventana then CrearVentana() end
