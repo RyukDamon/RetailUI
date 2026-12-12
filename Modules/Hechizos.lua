@@ -22,17 +22,18 @@ local PREDETERMINADO = {
 local db
 
 local RUTA = 'Interface\\AddOns\\RetailUI\\Textures\\Libro\\'
-local MARCO_ICONO = 'Interface\\AddOns\\RetailUI\\assets\\uiactionbariconframe'
 
-local ANCHO_PAG, ALTO_PAG = 450, 470  -- cada hoja del libro
-local MARGEN = 30                      -- interior de la hoja
+-- Tamaño grande, como el libro de Retail (sus hojas son cuadradas). La ventana de
+-- talentos toma esta misma medida cuando está la ventana de poderes.
+local ANCHO_PAG, ALTO_PAG = 560, 560  -- cada hoja del libro
+local MARGEN = 40                      -- interior de la hoja (el dibujo del borde)
 local LOMO = 8                         -- separación entre las dos hojas
 local ARRIBA, ABAJO, LADO = 62, 12, 12 -- franjas de la ventana alrededor del libro
-local COLS, FILA, CABECERA = 3, 44, 40
+local COLS, FILA, CABECERA = 3, 50, 44 -- filas altas: el marco del icono sobresale abajo
 local ANCHO_COL = math.floor((ANCHO_PAG - 2 * MARGEN) / COLS)
 local ALTO_UTIL = ALTO_PAG - 2 * MARGEN - 34 -- deja sitio para «Página 1/2» y las flechas
 
-local TINTA = { 0.24, 0.13, 0.04 }      -- texto oscuro sobre el pergamino
+local TINTA = { 0.18, 0.106, 0.059 }   -- tinta del libro de Retail (2e1b0f)
 local TINTA_SUAVE = { 0.42, 0.3, 0.17 }
 
 local ventana, alternar
@@ -158,19 +159,24 @@ local function CrearBoton(i)
     b:SetFrameLevel(ventana.capa:GetFrameLevel())
     b:RegisterForClicks('LeftButtonUp')
     b:RegisterForDrag('LeftButton')
+    -- Placa suave detrás de cada hechizo, como en Retail (más clara al pasar el ratón)
+    b.placa = b:CreateTexture(nil, 'BACKGROUND')
+    b.placa:SetTexture(RUTA .. 'PlacaHechizo')
+    b.placa:SetPoint('TOPLEFT', -6, 6)
+    b.placa:SetPoint('BOTTOMRIGHT', 10, -10)
+    b.placa:SetAlpha(0.25)
     b.icono = b:CreateTexture(nil, 'ARTWORK')
     b.icono:SetWidth(32)
     b.icono:SetHeight(32)
-    b.icono:SetPoint('LEFT', 3, 0)
+    b.icono:SetPoint('LEFT', 6, 0)
     b.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    -- Marco ornamentado de Retail (sobresale a la izquierda y abajo, como en el juego);
+    -- las pasivas llevan icono redondo con un aro
     b.marco = b:CreateTexture(nil, 'OVERLAY')
-    b.marco:SetTexture(MARCO_ICONO)
-    b.marco:SetPoint('TOPLEFT', b.icono, -3, 3)
-    b.marco:SetPoint('BOTTOMRIGHT', b.icono, 3, -3)
     b.brillo = b:CreateTexture(nil, 'HIGHLIGHT')
-    b.brillo:SetTexture('Interface\\Buttons\\ButtonHilight-Square')
+    b.brillo:SetTexture(RUTA .. 'MarcoIconoBrillo')
     b.brillo:SetBlendMode('ADD')
-    b.brillo:SetAllPoints(b.icono)
+    b.brillo:SetAlpha(0.35)
     b.cd = CreateFrame('Cooldown', nil, b, 'CooldownFrameTemplate')
     b.cd:SetAllPoints(b.icono)
     b.nombre = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
@@ -183,8 +189,8 @@ local function CrearBoton(i)
     b.sub:SetPoint('TOPLEFT', b.nombre, 'BOTTOMLEFT', 0, -1)
     b.sub:SetText('Pasiva')
     Tinta(b.sub, TINTA_SUAVE)
-    b:SetScript('OnEnter', Ayuda)
-    b:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    b:SetScript('OnEnter', function(self) self.placa:SetAlpha(0.8); Ayuda(self) end)
+    b:SetScript('OnLeave', function(self) self.placa:SetAlpha(0.25); GameTooltip:Hide() end)
     b:SetScript('OnDragStart', function(self)
         if self.e and not self.e.pasiva then PickupSpell(self.e.indice, self.e.libro) end
     end)
@@ -193,9 +199,30 @@ local function CrearBoton(i)
 end
 
 -- Pone un hechizo en el botón (solo fuera de combate: cambia atributos seguros)
+local function PonerMarco(b, pasiva)
+    b.marco:ClearAllPoints(); b.brillo:ClearAllPoints()
+    if pasiva then
+        b.marco:SetTexture(RUTA .. 'AroPasiva')
+        b.marco:SetPoint('TOPLEFT', b.icono, -3, 3)
+        b.marco:SetPoint('BOTTOMRIGHT', b.icono, 3, -3)
+    else
+        b.marco:SetTexture(RUTA .. 'MarcoIcono')
+        b.marco:SetPoint('TOPLEFT', b.icono, -12, 3)
+        b.marco:SetPoint('BOTTOMRIGHT', b.icono, 3, -8)
+    end
+    b.brillo:SetAllPoints(b.marco)
+end
+
 local function Poner(b, e)
     b.e = e
-    b.icono:SetTexture(e.icono)
+    if e.pasiva and SetPortraitToTexture and e.icono then
+        b.icono:SetTexCoord(0, 1, 0, 1)
+        SetPortraitToTexture(b.icono, e.icono)
+    else
+        b.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        b.icono:SetTexture(e.icono)
+    end
+    PonerMarco(b, e.pasiva)
     b.nombre:SetText(e.nombre)
     b.nombre:ClearAllPoints()
     if e.pasiva then
@@ -230,10 +257,16 @@ local function CrearTitulo(i)
     t.texto = ventana.capa:CreateFontString(nil, 'OVERLAY', 'QuestTitleFont')
     Tinta(t.texto, TINTA)
     t.linea = ventana.capa:CreateTexture(nil, 'ARTWORK')
-    t.linea:SetTexture(RUTA .. 'Divider-H')
-    t.linea:SetHeight(14)
+    t.linea:SetTexture(RUTA .. 'Separador')
+    t.linea:SetHeight(8)
     t.linea:SetWidth(ANCHO_PAG - 2 * MARGEN + 10)
-    t.linea:SetAlpha(0.8)
+    -- Placa suave detrás del título
+    t.placa = ventana.capa:CreateTexture(nil, 'BACKGROUND')
+    t.placa:SetTexture(RUTA .. 'PlacaTitulo')
+    t.placa:SetWidth(280)
+    t.placa:SetHeight(70)
+    t.placa:SetPoint('LEFT', t.texto, 'LEFT', -50, -2)
+    t.placa:SetAlpha(0.65)
     titulos[i] = t
     return t
 end
@@ -262,7 +295,7 @@ local function Dibujar()
                 t.texto:SetText(p.titulo)
                 t.linea:ClearAllPoints()
                 t.linea:SetPoint('TOPLEFT', t.texto, 'BOTTOMLEFT', -6, -2)
-                t.texto:Show(); t.linea:Show()
+                t.texto:Show(); t.linea:Show(); t.placa:Show()
             else
                 nb = nb + 1
                 local b = botones[nb] or CrearBoton(nb)
@@ -274,7 +307,7 @@ local function Dibujar()
         end
     end
     for i = nb + 1, #botones do botones[i].e = nil; botones[i]:Hide() end
-    for i = nt + 1, #titulos do titulos[i].texto:Hide(); titulos[i].linea:Hide() end
+    for i = nt + 1, #titulos do titulos[i].texto:Hide(); titulos[i].linea:Hide(); titulos[i].placa:Hide() end
     if nb == 0 then
         ventana.vacio:SetText(filtro ~= '' and 'Ningún hechizo coincide con la búsqueda.' or 'No hay hechizos para mostrar.')
         ventana.vacio:Show()
@@ -296,7 +329,11 @@ local function Medidas()
     ventana:SetWidth(2 * LADO + porVista * ANCHO_PAG + (porVista - 1) * LOMO)
     ventana:SetHeight(ARRIBA + ALTO_PAG + ABAJO)
     local ultima = ventana.hojas[porVista]
-    if porVista == 2 then ventana.hojas[2]:Show(); ventana.lomo:Show() else ventana.hojas[2]:Hide(); ventana.lomo:Hide() end
+    if porVista == 2 then
+        ventana.hojas[2]:Show(); ventana.lomo:Show(); ventana.cinta:Show()
+    else
+        ventana.hojas[2]:Hide(); ventana.lomo:Hide(); ventana.cinta:Hide()
+    end
     ventana.siguiente:ClearAllPoints()
     ventana.siguiente:SetPoint('BOTTOMRIGHT', ultima, 'BOTTOMRIGHT', -MARGEN, MARGEN + 2)
     local icono = db.contraido and 'Interface\\Buttons\\UI-Panel-BiggerButton' or 'Interface\\Buttons\\UI-Panel-SmallerButton'
@@ -344,10 +381,9 @@ local function CrearHoja(v, espejo)
     h:SetWidth(ANCHO_PAG)
     h:SetHeight(ALTO_PAG)
     local fondo = h:CreateTexture(nil, 'BACKGROUND', nil, 1)
-    fondo:SetTexture(RUTA .. 'BookPage')
+    -- Las hojas del libro de Retail (cada lado tiene su dibujo)
+    fondo:SetTexture(RUTA .. (espejo and 'HojaIzquierda' or 'HojaDerecha'))
     fondo:SetAllPoints()
-    -- La hoja izquierda es la misma textura volteada, para que el libro quede parejo
-    if espejo then fondo:SetTexCoord(1, 0, 0, 1) end
     return h
 end
 
@@ -489,9 +525,20 @@ local function CrearVentana()
     v.capa:SetAllPoints()
     v.capa:SetFrameLevel(base + 3)
     v.lomo = v:CreateTexture(nil, 'BORDER')
-    v.lomo:SetTexture(0.12, 0.07, 0.03, 0.9)
-    v.lomo:SetPoint('TOPLEFT', v.hojas[1], 'TOPRIGHT', -6, -10)
-    v.lomo:SetPoint('BOTTOMRIGHT', v.hojas[2], 'BOTTOMLEFT', 6, 10)
+    v.lomo:SetTexture(0.04, 0.09, 0.1, 1) -- las tapas azules del libro de Retail
+    v.lomo:SetPoint('TOPLEFT', v.hojas[1], 'TOPRIGHT', -6, 0)
+    v.lomo:SetPoint('BOTTOMRIGHT', v.hojas[2], 'BOTTOMLEFT', 6, 0)
+    -- Cinta azul en el lomo, sobre las hojas
+    v.cinta = v.capa:CreateTexture(nil, 'BACKGROUND')
+    v.cinta:SetTexture(RUTA .. 'Cinta')
+    v.cinta:SetWidth(71)
+    v.cinta:SetHeight(387)
+    v.cinta:SetPoint('TOP', v.hojas[1], 'TOPRIGHT', LOMO / 2, 6)
+    -- Franja de madera de arriba, detrás de las pestañas y el buscador
+    v.cabecera = v:CreateTexture(nil, 'BORDER')
+    v.cabecera:SetTexture(RUTA .. 'Cabecera')
+    v.cabecera:SetPoint('TOPLEFT', 3, -21)
+    v.cabecera:SetPoint('BOTTOMRIGHT', v, 'TOPRIGHT', -3, -ARRIBA + 2)
 
     v.vacio = v.capa:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
     v.vacio:SetPoint('TOP', v.hojas[1], 'TOP', 0, -MARGEN - 40)
@@ -538,6 +585,7 @@ local function CrearVentana()
     end))
     if PanelTemplates_SelectTab then PanelTemplates_SelectTab(libro) end
     if PanelTemplates_DeselectTab then PanelTemplates_DeselectTab(talentos) end
+    v.abajo = { libro, talentos }
 
     local p = db.posicion
     if p then v:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else v:SetPoint('CENTER', 0, 20) end
@@ -710,6 +758,20 @@ if DF.Poderes then
             if not Iniciar() or not db.activado then return end
             if not ventana then CrearVentana() end
             return ventana
+        end,
+        -- Con las pestañas de la ventana de poderes sobran las propias del libro
+        ConPestanas = function()
+            for _, b in ipairs(ventana.abajo or {}) do b:Hide() end
+        end,
+        -- Contraído a una hoja solo mientras se está en el libro: al volver desde
+        -- talentos (que siempre es grande) se abre otra vez con las dos hojas
+        AlVolver = function()
+            if not db.contraido or Combate() then return end
+            local primera = (pagina - 1) * PorVista() + 1
+            db.contraido = false
+            pagina = math.floor((primera - 1) / PorVista()) + 1
+            Medidas()
+            Dibujar()
         end,
         tecla = function()
             local tecla = GetBindingKey and GetBindingKey('TOGGLESPELLBOOK')

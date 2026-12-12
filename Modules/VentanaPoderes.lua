@@ -39,7 +39,9 @@ end
 
 -- m = { clave = 'libro', texto = 'Libro de hechizos', orden = 3, seguro = true,
 --       Crear = function() return marco o nada end,       -- nada: el módulo está apagado
---       Puede = function() return true o false, 'aviso' end } -- opcional: si se puede abrir
+--       Puede = function() return true o false, 'aviso' end, -- opcional: si se puede abrir
+--       ConPestanas = function() end,  -- opcional: se pusieron las pestañas (esconder las propias)
+--       AlVolver = function() end }    -- opcional: se abre viniendo de otra ventana del grupo
 function Poderes.Registrar(m)
     for _, otro in ipairs(miembros) do
         if otro.clave == m.clave then return end
@@ -120,6 +122,10 @@ end
 -- Al abrirse una ventana (por su tecla, su botón o una pestaña) se cierran las otras
 local function AlMostrar(m)
     if not Ajustes() then return end
+    -- Se viene de otra ventana del grupo: el módulo puede volver a su forma grande
+    local antes = Poderes.ultima
+    Poderes.ultima = m.clave
+    if antes and antes ~= m.clave and m.AlVolver then pcall(m.AlVolver) end
     if db.posicion then
         Poner(m)
     else
@@ -232,6 +238,7 @@ local function Armar()
             m.pestanas[i] = b
             anterior = b
         end
+        if m.ConPestanas then pcall(m.ConPestanas) end
         m.marco:HookScript('OnShow', function() AlMostrar(m) end)
         m.marco:HookScript('OnDragStop', function(self)
             Guardar(self)
