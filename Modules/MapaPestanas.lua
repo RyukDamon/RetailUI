@@ -190,6 +190,7 @@ local function Texto(padre, plantilla, tam)
     t:SetJustifyH('LEFT')
     return t
 end
+Mapa.Texto = Texto
 
 local function Separador(padre)
     -- Franja de sección, como las pestañas de zona del registro
@@ -373,12 +374,21 @@ local function CrearLeyenda(p)
     return f
 end
 
--- Botones de pestaña, con el arte de las pestañas del libro de hechizos
+-- Botones de pestaña, con el arte de las pestañas del libro de hechizos.
+-- Cada pestaña que no es el registro de misiones ocupa el panel con su propio
+-- marco: { modo, nombre, icono, Crear = function(panel) return marco end }.
+-- El marco puede tener :Refrescar() y :Titulo() (texto de la cabecera).
 local PESTANAS = {
     { 'misiones', 'Misiones', 'Interface\\GossipFrame\\AvailableQuestIcon' },
-    { 'eventos', 'Eventos', 'Interface\\Icons\\INV_Misc_Note_02' },
-    { 'leyenda', 'Leyenda del mapa', 'Interface\\Icons\\INV_Misc_Map_01' },
+    { 'eventos', 'Eventos', 'Interface\\Icons\\INV_Misc_Note_02',
+        Crear = function(p) return CrearEventos(p) end },
+    { 'leyenda', 'Leyenda del mapa', 'Interface\\Icons\\INV_Misc_Map_01',
+        Crear = function(p) return CrearLeyenda(p) end },
 }
+-- Otros módulos agregan pestañas antes de que se cree el mapa
+function Mapa.RegistrarPestana(datos)
+    table.insert(PESTANAS, datos.posicion or #PESTANAS + 1, datos)
+end
 
 local function CrearBoton(contenedor, datos, anterior)
     local b = CreateFrame('CheckButton', 'RetailUIMapaPestana' .. datos[1], contenedor)
@@ -408,7 +418,7 @@ end
 
 function Mapa.CrearPestanas(ventana, p)
     local c = CreateFrame('Frame', 'RetailUIMapaPestanas', WorldMapFrame)
-    c:SetWidth(32); c:SetHeight(32 * 3 + 34)
+    c:SetWidth(32); c:SetHeight(32 * #PESTANAS + 17 * (#PESTANAS - 1))
     c:SetPoint('TOPLEFT', ventana, 'TOPRIGHT', -1, -72)
     c:SetFrameLevel(ventana:GetFrameLevel() + 12)
     c.botones = {}
@@ -421,8 +431,16 @@ function Mapa.CrearPestanas(ventana, p)
     end
     c:Hide()
 
-    p.eventos = CrearEventos(p)
-    p.leyenda = CrearLeyenda(p)
+    p.marcos = {}
+    for _, d in ipairs(PESTANAS) do
+        if d.Crear then
+            local m = d.Crear(p)
+            m:Hide()
+            p.marcos[d[1]] = { marco = m, nombre = d[2] }
+        end
+    end
+    p.eventos = p.marcos.eventos.marco
+    p.leyenda = p.marcos.leyenda.marco
     p.cabecera = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     p.cabecera:SetFont(FUENTE, 13)
     p.cabecera:SetPoint('TOP', 0, -8)
@@ -434,29 +452,29 @@ function Mapa.CrearPestanas(ventana, p)
     p:HookScript('OnHide', function() c:Hide() end)
     if p:IsShown() then c:Show() end
 
-    -- En Eventos y Leyenda se esconde todo lo del registro
+    -- En las otras pestañas se esconde todo lo del registro
     local original = p.Refrescar
     function p:Refrescar()
         local modo = Mapa.modo
         for _, b in ipairs(c.botones) do b:SetChecked(b.modo == modo) end
-        if modo == 'eventos' or modo == 'leyenda' then
+        local actual = self.marcos[modo]
+        for clave, m in pairs(self.marcos) do
+            if clave ~= modo then m.marco:Hide() end
+        end
+        if actual then
             self.pendiente = nil
             for _, w in ipairs({ self.desplazar, self.det, self.vacio, self.titulo, self.buscar,
                 self.engranaje, self.volver }) do
                 if w then w:Hide() end
             end
-            self.cabecera:SetText(modo == 'eventos' and 'Eventos' or 'Leyenda del mapa')
+            local m = actual.marco
+            self.cabecera:SetText(m.Titulo and m:Titulo() or actual.nombre)
             self.cabecera:Show()
-            if modo == 'eventos' then
-                self.leyenda:Hide(); self.eventos:Show(); self.eventos:Refrescar()
-            else
-                self.eventos:Hide(); self.leyenda:Show()
-            end
+            m:Show()
+            if m.Refrescar then m:Refrescar() end
             return
         end
         self.cabecera:Hide()
-        self.eventos:Hide()
-        self.leyenda:Hide()
         return original(self)
     end
 

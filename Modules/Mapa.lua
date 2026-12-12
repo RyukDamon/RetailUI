@@ -24,6 +24,7 @@ local PREDETERMINADO = {
     puntosLugares = true,    -- entradas de mazmorras y bandas, jefes de mundo
     puntosTransporte = true, -- barcos, zepelines, portales y tranvía
     puntosPortales = true,
+    puntosJefes = true,      -- jefes numerados dentro de mazmorras y bandas
     -- Servicios de las ciudades: los importantes encendidos, vendedores y reparaciones no
     puntosClase = true, puntosProfesion = true, puntosBanco = true, puntosBuzon = true,
     puntosSubasta = true, puntosBarberia = true, puntosVuelo = true, puntosPosada = true,

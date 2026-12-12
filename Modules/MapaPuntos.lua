@@ -25,6 +25,7 @@ local TIPOS = {
     dungeon    = { 0, 'Mazmorra', 'puntosLugares' },
     raid       = { 1, 'Banda', 'puntosLugares' },
     worldboss  = { 2, 'Jefe de mundo', 'puntosLugares' },
+    jefe       = { 2, 'Jefe', 'puntosJefes' },      -- dentro de mazmorras y bandas (MapaJefes.lua)
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },
     tram       = { 4, 'Tranvía', 'puntosTransporte' },
@@ -61,7 +62,7 @@ local function ItemLeyenda(tipo)
 end
 Mapa.LEYENDA_EXTRA = Mapa.LEYENDA_EXTRA or {}
 for _, it in ipairs({
-    { seccion = 'Lugares' }, 'dungeon', 'raid', 'worldboss',
+    { seccion = 'Lugares' }, 'dungeon', 'raid', 'worldboss', 'jefe',
     { seccion = 'Transporte' }, 'boat', 'zepp', 'portal', 'tram',
     { seccion = 'Servicios de las ciudades' },
     'banquero', 'subastador', 'posadero', 'vuelo', 'establos', 'buzon',
@@ -72,6 +73,7 @@ end
 local opciones = {
     { titulo = 'Puntos del mapa' },
     { 'Mazmorras, bandas y jefes', 'puntosLugares' },
+    { 'Jefes dentro de las mazmorras', 'puntosJefes' },
     { 'Barcos, zepelines y tranvía', 'puntosTransporte' },
     { 'Portales', 'puntosPortales' },
     { titulo = 'Servicios de las ciudades' },
@@ -202,9 +204,11 @@ end
 -- Capa de iconos sobre el mapa
 
 local capa, pines = nil, {}
+function Mapa.Pines() return pines end
 
 local function Tooltip(pin)
     local p = pin.punto
+    if p.Tooltip then return p.Tooltip(pin, p) end
     GameTooltip:SetOwner(pin, 'ANCHOR_RIGHT')
     GameTooltip:SetText(p.nombre or TIPOS[p.tipo][2], 1, 0.82, 0)
     if p.sub then GameTooltip:AddLine(p.sub, 0.7, 0.7, 0.7) end
@@ -228,6 +232,7 @@ end
 
 local function Clic(pin, boton)
     local p = pin.punto
+    if p.Clic then return p.Clic(pin, p, boton) end
     if boton == 'RightButton' then
         if p.aprendido and IsShiftKeyDown() then
             local zona = Aprendidos()[p.zona]
@@ -261,6 +266,10 @@ local function NuevoPin()
     brillo:SetBlendMode('ADD')
     brillo:SetAlpha(0.5)
     pin.brillo = brillo
+    -- Número del punto (jefes), abajo a la derecha del icono
+    pin.numero = pin:CreateFontString(nil, 'OVERLAY')
+    pin.numero:SetFont(STANDARD_TEXT_FONT, 11, 'OUTLINE')
+    pin.numero:SetPoint('BOTTOMRIGHT', 4, -2)
     pin:SetScript('OnEnter', Tooltip)
     pin:SetScript('OnLeave', function() GameTooltip:Hide() end)
     pin:SetScript('OnClick', Clic)
@@ -293,6 +302,7 @@ function Mapa.RefrescarPuntos()
                     pin.icono:SetTexture(textura); pin.icono:SetTexCoord(unpack(recorte))
                     pin.brillo:SetTexCoord(unpack(recorte))
                     pin:SetWidth(tam); pin:SetHeight(tam)
+                    pin.numero:SetText(p.numero or '')
                     pin:ClearAllPoints()
                     pin:SetPoint('CENTER', capa, 'TOPLEFT', p.x * ancho, -p.y * alto)
                     pin:Show()
@@ -361,7 +371,7 @@ local REGLAS = {
     { 'taberner', 'posadero' }, { 'de vuelo', 'vuelo' }, { 'de grifos', 'vuelo' },
     { 'de hipogrifos', 'vuelo' }, { 'jinetes del viento', 'vuelo' }, { 'de murciélagos', 'vuelo' },
     { 'de dracohalcones', 'vuelo' }, { 'establos', 'establos' }, { 'de batalla', 'batalla' },
-    { 'barber', 'barberia' }, { 'reparaci', 'reparar' }, { 'herrer', 'reparar' },
+    { 'barber', 'barberia' }, { 'peluquer', 'barberia' }, { 'reparaci', 'reparar' }, { 'herrer', 'reparar' },
     { 'armer', 'reparar' }, { 'armadura', 'reparar' },
     { 'mercader', 'vendedor' }, { 'proveedor', 'vendedor' }, { 'vendedor', 'vendedor' },
     { 'comerciante', 'vendedor' }, { 'suministros', 'vendedor' }, { 'artículos', 'vendedor' },

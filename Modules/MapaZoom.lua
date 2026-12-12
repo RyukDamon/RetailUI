@@ -10,6 +10,8 @@ local Mapa = DF.Mapa
 local ANCHO, ALTO = 1002, 668          -- tamaño del mapa en sus propias unidades
 local MAXIMO, PASO = 4, 1.25           -- zoom máximo y cuánto cambia con cada giro
 local ARRASTRE = 4                     -- píxeles para que un clic cuente como arrastre
+local SOSTENER = 0.3                   -- segundos: si se sostiene el botón, no es un clic
+local MANO = 'Interface\\CURSOR\\Pickup' -- cursor mientras se mueve el mapa
 
 local vista
 local base, zoom = 1, 1                -- escala que pone el juego y zoom propio
@@ -73,22 +75,31 @@ end
 -----------------------------------
 -- Arrastrar para mover (sin que el clic cambie de mapa)
 
+-- Un clic corto entra a la zona (lo de siempre); sostener o arrastrar mueve el mapa
 local arrastre
 local function Empezar(_, boton)
-    if boton ~= 'LeftButton' or zoom == 1 then return end
+    if boton ~= 'LeftButton' or not Grande() then return end
     local x, y = GetCursorPosition()
-    arrastre = { x = x, y = y, cx = cx, cy = cy, movido = false }
+    arrastre = { x = x, y = y, cx = cx, cy = cy, inicio = GetTime(), movido = false }
+end
+
+local function Terminar()
+    if arrastre and arrastre.movido and SetCursor then SetCursor(nil) end
+    arrastre = nil
 end
 
 local function Seguir()
     if not arrastre then return end
-    if not IsMouseButtonDown('LeftButton') then arrastre = nil; return end
+    if not IsMouseButtonDown('LeftButton') then Terminar(); return end
     local x, y = GetCursorPosition()
+    if not arrastre.movido then
+        local lejos = math.abs(x - arrastre.x) + math.abs(y - arrastre.y) >= ARRASTRE
+        if not lejos and GetTime() - arrastre.inicio < SOSTENER then return end
+        arrastre.movido = true
+        if SetCursor then SetCursor(MANO) end
+    end
     local e = vista:GetEffectiveScale() * base * zoom
-    local dx, dy = (x - arrastre.x) / e, (y - arrastre.y) / e
-    if not arrastre.movido and math.abs(x - arrastre.x) + math.abs(y - arrastre.y) < ARRASTRE then return end
-    arrastre.movido = true
-    cx, cy = arrastre.cx - dx, arrastre.cy + dy
+    cx, cy = arrastre.cx - (x - arrastre.x) / e, arrastre.cy + (y - arrastre.y) / e
     Aplicar()
 end
 
@@ -112,11 +123,16 @@ function Mapa.CrearVista()
     vista:SetWidth(ANCHO * base); vista:SetHeight(ALTO * base)
     Lugar()
 
-    -- Lo que cuelga del mapa y se dibuja con él pasa a estar dentro (así se recorta)
-    for _, nombre in ipairs({ 'WorldMapButton', 'WorldMapPOIFrame', 'WorldMapPlayer', 'WorldMapCorpse',
-        'WorldMapDeathRelease', 'WorldMapPing' }) do
-        local f = _G[nombre]
-        if f and f:GetParent() == WorldMapFrame then f:SetParent(WorldMapDetailFrame) end
+    -- Lo que se dibuja sobre el mapa pasa a estar dentro (así se recorta y sigue al zoom).
+    -- El juego le da al botón del mapa la misma escala que al mapa: dentro del mapa
+    -- ya la hereda, así que se deja en 1. Los números de misión se colocan con
+    -- la escala del juego ya multiplicada: su marco lleva 1 / esa escala.
+    WorldMapButton:SetParent(WorldMapDetailFrame)
+    WorldMapButton:SetScale(1)
+    hooksecurefunc(WorldMapButton, 'SetScale', function(self, e) if e ~= 1 then self:SetScale(1) end end)
+    if WorldMapPOIFrame then
+        WorldMapPOIFrame:SetParent(WorldMapDetailFrame)
+        WorldMapPOIFrame:SetScale(1 / base)
     end
     WorldMapDetailFrame:SetParent(vista)
     vista:SetScrollChild(WorldMapDetailFrame)
@@ -140,6 +156,7 @@ function Mapa.CrearVista()
         if moviendo then return end
         base = escala or 1
         vista:SetWidth(ANCHO * base); vista:SetHeight(ALTO * base)
+        if WorldMapPOIFrame then WorldMapPOIFrame:SetScale(1 / base) end
         if punto then Mover() end -- las distancias del punto dependen de la escala
         zoom, cx, cy = 1, 0, 0
         Aplicar()
@@ -151,12 +168,12 @@ function Mapa.CrearVista()
     boton:SetScript('OnMouseWheel', function(_, delta) Mapa.Acercar(delta) end)
     boton:HookScript('OnMouseDown', Empezar)
     vista:SetScript('OnUpdate', Seguir)
-    -- Si se arrastró, soltar no es un clic (no cambia de mapa)
-    local clic = boton:GetScript('OnClick')
-    boton:SetScript('OnClick', function(self, ...)
-        if arrastre and arrastre.movido then arrastre = nil; return end
-        arrastre = nil
-        if clic then return clic(self, ...) end
+    -- El juego cambia de mapa al soltar el botón: si se movió el mapa, no
+    local soltar = boton:GetScript('OnMouseUp')
+    boton:SetScript('OnMouseUp', function(self, ...)
+        local movido = arrastre and arrastre.movido
+        Terminar()
+        if not movido and soltar then return soltar(self, ...) end
     end)
 
     -- Al cambiar de mapa, de tamaño o al cerrar, vuelve a verse entero
