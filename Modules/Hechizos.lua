@@ -763,16 +763,6 @@ if DF.Poderes then
         ConPestanas = function()
             for _, b in ipairs(ventana.abajo or {}) do b:Hide() end
         end,
-        -- Contraído a una hoja solo mientras se está en el libro: al volver desde
-        -- talentos (que siempre es grande) se abre otra vez con las dos hojas
-        AlVolver = function()
-            if not db.contraido or Combate() then return end
-            local primera = (pagina - 1) * PorVista() + 1
-            db.contraido = false
-            pagina = math.floor((primera - 1) / PorVista()) + 1
-            Medidas()
-            Dibujar()
-        end,
         tecla = function()
             local tecla = GetBindingKey and GetBindingKey('TOGGLESPELLBOOK')
             return 'el libro se abre ' .. (tecla and ('con la tecla ' .. tecla) or 'con su tecla')

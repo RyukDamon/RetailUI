@@ -64,11 +64,12 @@ function Poderes.Miembros()
 end
 
 -----------------------------------
--- Lugar común: todas las ventanas se ponen con el centro de arriba en el mismo punto
+-- Lugar común: todas las ventanas se ponen con la esquina de arriba a la izquierda en el
+-- mismo punto (como en Retail: el libro contraído conserva el borde izquierdo)
 
 local function Guardar(marco)
     if not Ajustes() then return end
-    local x, arriba = marco:GetCenter(), marco:GetTop()
+    local x, arriba = marco:GetLeft(), marco:GetTop()
     if not (x and arriba) then return end
     local e = marco:GetEffectiveScale()
     db.posicion = { x * e, arriba * e }
@@ -79,7 +80,7 @@ local function Poner(m)
     if m.seguro and Combate() then return end -- las protegidas se ponen al salir del combate
     local e = m.marco:GetEffectiveScale()
     m.marco:ClearAllPoints()
-    m.marco:SetPoint('TOP', UIParent, 'BOTTOMLEFT', db.posicion[1] / e, db.posicion[2] / e)
+    m.marco:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', db.posicion[1] / e, db.posicion[2] / e)
 end
 
 local pendiente -- algo protegido quedó sin poner durante el combate
