@@ -5,8 +5,6 @@
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local Mapa = DF.Mapa
 
-local HOJA = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\RegistroMisiones'
-local PESTANA = { 0.001953, 0.126953, 0.289062, 0.332031 } -- placa oscura 64 x 22, bordes de 18
 local FUENTE = 'Fonts\\FRIZQT__.TTF'
 local COSMICO, MUNDO, TERRALLENDE = -1, 0, 3
 
@@ -26,8 +24,8 @@ local function NombrePiso(i)
     return _G['DUNGEON_FLOOR_' .. mapa .. n] or string.format(FLOOR_NUMBER or 'Piso %d', i)
 end
 
--- Partes de la ruta del mapa que se ve: { texto, ir = función, menu = mapas hijos }
--- Como en Retail, la flecha de cada parte despliega los mapas que tiene dentro.
+-- Partes de la ruta del mapa que se ve: { texto, ir = función, menu = mapas hermanos }
+-- Como en Retail, la flecha de cada parte despliega los mapas de su mismo nivel.
 function Mapa.Ruta()
     local c = GetCurrentMapContinent and GetCurrentMapContinent() or COSMICO
     local z = GetCurrentMapZone and GetCurrentMapZone() or 0
@@ -35,43 +33,44 @@ function Mapa.Ruta()
     local function Opcion(texto, marcado, ir) return { texto = texto, marcado = marcado, ir = ir } end
 
     local enAzeroth = c == MUNDO or (c > 0 and c ~= TERRALLENDE)
-    local partes = {}
-    partes[1] = { texto = 'Mundo', ir = function() SetMapZoom(COSMICO) end, menu = {
+    local mundos = {
         Opcion('Azeroth', enAzeroth, function() SetMapZoom(MUNDO) end),
         Opcion(continentes[TERRALLENDE] or 'Terrallende', c == TERRALLENDE, function() SetMapZoom(TERRALLENDE) end),
-    } }
+    }
+    local partes = {}
+    partes[1] = { texto = 'Mundo', inicio = true, ir = function() SetMapZoom(COSMICO) end }
     if enAzeroth then
-        local menu = {}
-        for i, nombre in ipairs(continentes) do
-            if i ~= TERRALLENDE then menu[#menu + 1] = Opcion(nombre, i == c, function() SetMapZoom(i) end) end
-        end
-        partes[#partes + 1] = { texto = 'Azeroth', ir = function() SetMapZoom(MUNDO) end, menu = menu }
-    end
-    local pisos = GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0
-    local menuPisos
-    if pisos > 0 then
-        local actual = GetCurrentMapDungeonLevel()
-        menuPisos = {}
-        for i = 1, pisos do menuPisos[i] = Opcion(NombrePiso(i), i == actual, function() SetDungeonMapLevel(i) end) end
+        partes[#partes + 1] = { texto = 'Azeroth', ir = function() SetMapZoom(MUNDO) end, menu = mundos }
     end
     if c > 0 then
-        local zonas = Lista(GetMapZones(c))
-        local menuZonas = {}
-        for i, nombre in ipairs(zonas) do
-            menuZonas[i] = Opcion(nombre, i == z, function() SetMapZoom(c, i) end)
+        local hermanos
+        if c == TERRALLENDE then
+            hermanos = mundos
+        else
+            hermanos = {}
+            for i, nombre in ipairs(continentes) do
+                if i ~= TERRALLENDE then hermanos[#hermanos + 1] = Opcion(nombre, i == c, function() SetMapZoom(i) end) end
+            end
         end
-        partes[#partes + 1] = { texto = continentes[c] or '?', ir = function() SetMapZoom(c) end,
-            menu = #menuZonas > 0 and menuZonas or nil }
+        partes[#partes + 1] = { texto = continentes[c] or '?', ir = function() SetMapZoom(c) end, menu = hermanos }
         if z > 0 then
-            partes[#partes + 1] = { texto = zonas[z] or '?', ir = function() SetMapZoom(c, z) end, menu = menuPisos }
+            local zonas = Lista(GetMapZones(c))
+            local menuZonas = {}
+            for i, nombre in ipairs(zonas) do
+                menuZonas[i] = Opcion(nombre, i == z, function() SetMapZoom(c, i) end)
+            end
+            partes[#partes + 1] = { texto = zonas[z] or '?', ir = function() SetMapZoom(c, z) end, menu = menuZonas }
         end
     elseif c == COSMICO and (GetMapInfo and GetMapInfo() or 'Cosmic') ~= 'Cosmic' then
         -- Mapa de una mazmorra o banda
-        partes[#partes + 1] = { texto = GetRealZoneText and GetRealZoneText() or '?', menu = menuPisos }
+        partes[#partes + 1] = { texto = GetRealZoneText and GetRealZoneText() or '?' }
     end
-    if menuPisos then
-        -- El piso que se ve, al final
-        partes[#partes + 1] = { texto = NombrePiso(math.max(GetCurrentMapDungeonLevel(), 1)) }
+    local pisos = GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0
+    if pisos > 0 then
+        local actual = GetCurrentMapDungeonLevel()
+        local menu = {}
+        for i = 1, pisos do menu[i] = Opcion(NombrePiso(i), i == actual, function() SetDungeonMapLevel(i) end) end
+        partes[#partes + 1] = { texto = NombrePiso(math.max(actual, 1)), menu = menu }
     end
     return partes
 end
@@ -103,35 +102,48 @@ end
 -----------------------------------
 -- Barra de ruta
 
+-- Pestaña con punta de flecha (Textures\\Mapa\\Ruta, 128 x 32 por fila):
+-- fila 1 marrón, fila 2 roja (Mundo), fila 3 brillo al pasar el ratón
+local RUTA_TEX = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Ruta'
+local PUNTA = 14
+local function TresPiezas(b, capa, fila, modo)
+    local t0, t1 = fila * 0.25, fila * 0.25 + 0.25
+    local p = {}
+    for k, c in ipairs({ { 0, 8 / 128 }, { 8 / 128, 100 / 128 }, { 100 / 128, 1 } }) do
+        local t = b:CreateTexture(nil, capa)
+        t:SetTexture(RUTA_TEX)
+        t:SetTexCoord(c[1], c[2], t0, t1)
+        if modo then t:SetBlendMode(modo) end
+        p[k] = t
+    end
+    p[1]:SetWidth(8); p[3]:SetWidth(28)
+    p[1]:SetPoint('TOPLEFT'); p[1]:SetPoint('BOTTOMLEFT')
+    p[3]:SetPoint('TOPRIGHT'); p[3]:SetPoint('BOTTOMRIGHT')
+    p[2]:SetPoint('TOPLEFT', p[1], 'TOPRIGHT'); p[2]:SetPoint('BOTTOMRIGHT', p[3], 'BOTTOMLEFT')
+    return p
+end
 local function Placa(b)
-    local corte = (PESTANA[2] - PESTANA[1]) * 18 / 64
-    local izq = b:CreateTexture(nil, 'BACKGROUND')
-    local med = b:CreateTexture(nil, 'BACKGROUND')
-    local der = b:CreateTexture(nil, 'BACKGROUND')
-    izq:SetTexture(HOJA); izq:SetTexCoord(PESTANA[1], PESTANA[1] + corte, PESTANA[3], PESTANA[4])
-    med:SetTexture(HOJA); med:SetTexCoord(PESTANA[1] + corte, PESTANA[2] - corte, PESTANA[3], PESTANA[4])
-    der:SetTexture(HOJA); der:SetTexCoord(PESTANA[2] - corte, PESTANA[2], PESTANA[3], PESTANA[4])
-    izq:SetWidth(18); der:SetWidth(18)
-    izq:SetPoint('TOPLEFT'); izq:SetPoint('BOTTOMLEFT')
-    der:SetPoint('TOPRIGHT'); der:SetPoint('BOTTOMRIGHT')
-    med:SetPoint('TOPLEFT', izq, 'TOPRIGHT'); med:SetPoint('BOTTOMRIGHT', der, 'BOTTOMLEFT')
+    b.piezas = TresPiezas(b, 'BACKGROUND', 0)
+    b.luz = TresPiezas(b, 'HIGHLIGHT', 2, 'ADD')
+end
+local function ColorPlaca(b, rojo)
+    local t0 = rojo and 0.25 or 0
+    for k, c in ipairs({ { 0, 8 / 128 }, { 8 / 128, 100 / 128 }, { 100 / 128, 1 } }) do
+        b.piezas[k]:SetTexCoord(c[1], c[2], t0, t0 + 0.25)
+    end
 end
 
 local function NuevaParte(barra)
     local b = CreateFrame('Button', nil, barra)
-    b:SetHeight(24)
+    b:SetHeight(26)
     Placa(b)
     b.texto = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
     b.texto:SetFont(FUENTE, 11)
     b.texto:SetPoint('LEFT', 10, 0)
-    local luz = b:CreateTexture(nil, 'HIGHLIGHT')
-    luz:SetPoint('TOPLEFT', 3, -3)
-    luz:SetPoint('BOTTOMRIGHT', -3, 3)
-    luz:SetTexture(1, 0.82, 0, 0.12)
     -- Flecha de los mapas hermanos
     b.flecha = CreateFrame('Button', nil, b)
     b.flecha:SetWidth(18); b.flecha:SetHeight(24)
-    b.flecha:SetPoint('RIGHT', -4, 0)
+    b.flecha:SetPoint('RIGHT', -PUNTA, 0)
     local t = b.flecha:CreateTexture(nil, 'ARTWORK')
     t:SetTexture('Interface\\Buttons\\Arrow-Down-Up')
     t:SetWidth(12); t:SetHeight(12)
@@ -152,9 +164,16 @@ end
 
 function Mapa.CrearRuta(ventana)
     local barra = CreateFrame('Frame', 'RetailUIMapaRuta', ventana)
-    barra:SetPoint('TOPLEFT', ventana, 'TOPLEFT', 60, -31)
-    barra:SetHeight(24)
-    barra:SetWidth(600)
+    barra:SetPoint('TOPLEFT', ventana, 'TOPLEFT', 60, -29)
+    barra:SetPoint('RIGHT', ventana, 'RIGHT', -6, 0)
+    barra:SetHeight(30)
+    -- Franja oscura hundida detrás de las pestañas, como en Retail
+    local fondo = barra:CreateTexture(nil, 'BACKGROUND')
+    fondo:SetPoint('TOPLEFT', 0, 0)
+    fondo:SetPoint('BOTTOMRIGHT', 0, 0)
+    fondo:SetTexture(0, 0, 0, 0.55)
+    local H = DF.Herramientas
+    if H and H.Borde9 then H.Borde9(barra, 'interior') end
     barra:SetFrameLevel(ventana:GetFrameLevel() + 10)
     barra.partes = {}
 
@@ -165,15 +184,19 @@ function Mapa.CrearRuta(ventana)
             local b = self.partes[i] or NuevaParte(self)
             self.partes[i] = b
             b.texto:SetText(r.texto)
+            b:SetFrameLevel(self:GetFrameLevel() + 20 - i) -- la punta tapa a la siguiente
+            ColorPlaca(b, r.inicio)
+            b.texto:ClearAllPoints()
+            b.texto:SetPoint('LEFT', i > 1 and PUNTA + 8 or 10, 0)
             -- La última parte es el mapa que se ve: no lleva a ningún lado
             b.ir = i < #ruta and r.ir or nil
             b.opciones = r.menu
-            local ancho = math.ceil(b.texto:GetStringWidth()) + 22
+            local ancho = math.ceil(b.texto:GetStringWidth()) + (i > 1 and PUNTA + 8 or 10) + PUNTA + 10
             if b.opciones then b.flecha:Show(); ancho = ancho + 16 else b.flecha:Hide() end
             if i == #ruta then b.texto:SetTextColor(1, 0.82, 0) else b.texto:SetTextColor(1, 1, 1) end
-            b:SetWidth(math.max(ancho, 50))
+            b:SetWidth(math.max(ancho, 60))
             b:ClearAllPoints()
-            if anterior then b:SetPoint('LEFT', anterior, 'RIGHT', -2, 0) else b:SetPoint('LEFT', self, 'LEFT', 0, 0) end
+            if anterior then b:SetPoint('LEFT', anterior, 'RIGHT', -PUNTA, 0) else b:SetPoint('LEFT', self, 'LEFT', 2, 0) end
             b:Show()
             anterior = b
         end

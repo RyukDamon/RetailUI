@@ -373,8 +373,46 @@ function Mapa.CrearPanel(nivel)
     p:EnableMouse(true)
     p.factor = 1
 
+    -- Engranaje: plegar o desplegar todas las zonas (solo en este panel)
+    local engranaje = CreateFrame('Button', 'RetailUIMapaEngranaje', p)
+    engranaje:SetWidth(16); engranaje:SetHeight(16)
+    engranaje:SetPoint('TOPRIGHT', -10, -7)
+    local icono = engranaje:CreateTexture(nil, 'ARTWORK')
+    icono:SetAllPoints()
+    icono:SetTexture(RUTA .. 'PanelFlechas')
+    icono:SetTexCoord(0, 0.125, 0.25, 0.375)
+    engranaje:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight', 'ADD')
+    engranaje:SetScript('OnClick', function(self)
+        local cabeceras = {}
+        for i = 1, GetNumQuestLogEntries() do
+            local titulo, _, _, _, cabecera = GetQuestLogTitle(i)
+            if cabecera and titulo then cabeceras[#cabeceras + 1] = titulo end
+        end
+        Mapa.AbrirMenu(self, {
+            { texto = 'Plegar todas las zonas', ir = function()
+                for _, t in ipairs(cabeceras) do plegadas[t] = true end
+                p:Pedir()
+            end },
+            { texto = 'Desplegar todas las zonas', ir = function()
+                for k in pairs(plegadas) do plegadas[k] = nil end
+                for i = GetNumQuestLogEntries(), 1, -1 do
+                    local _, _, _, _, cabecera, plegada = GetQuestLogTitle(i)
+                    if cabecera and plegada then ExpandQuestHeader(i) end
+                end
+                p:Pedir()
+            end },
+        })
+    end)
+    engranaje:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        GameTooltip:SetText('Opciones del registro', 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    engranaje:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    p.engranaje = engranaje
+
     p.titulo = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    p.titulo:SetPoint('TOPRIGHT', -12, -9)
+    p.titulo:SetPoint('RIGHT', engranaje, 'LEFT', -6, 0)
 
     local caja = CreateFrame('EditBox', 'RetailUIMapaBuscar', p, 'InputBoxTemplate')
     caja:SetPoint('TOPLEFT', 14, -5)
@@ -531,6 +569,7 @@ function Mapa.CrearPanel(nivel)
         self.vacio:Hide()
         self.titulo:Hide()
         self.buscar:Hide()
+        self.engranaje:Hide()
         self.volver:Show()
         self.det:Show()
         SelectQuestLogEntry(indice)
@@ -570,6 +609,7 @@ function Mapa.CrearPanel(nivel)
         self.volver:Hide()
         self.titulo:Show()
         self.buscar:Show()
+        self.engranaje:Show()
         self.desplazar:Show()
         local f = self.factor or 1
         local lista, cuantas = Mapa.EntradasPanel()
@@ -611,16 +651,15 @@ function Mapa.CrearPanel(nivel)
                 b.titulo:SetText(e.titulo)
                 local color = GetQuestDifficultyColor and GetQuestDifficultyColor(e.nivel or 0)
                 if color then b.titulo:SetTextColor(color.r, color.g, color.b) else b.titulo:SetTextColor(1, 0.82, 0) end
-                -- Número del mapa, o el signo de entrega si está completa
+                -- Número del mapa, el signo de entrega si está completa, o un
+                -- punto apagado si la misión es de otro mapa (al pulsarla se abre)
                 local n = numeros[e.id] or (e.completa and '?')
-                if n then
-                    Recorte(b.punto, PUNTOS, e.id == Mapa.elegida and R.numeroSel or R.numero)
-                    b.numero:SetText(n)
-                    if n == '?' then b.numero:SetTextColor(1, 0.82, 0) else b.numero:SetTextColor(1, 1, 1) end
-                    b.punto:Show(); b.numero:Show()
-                else
-                    b.punto:Hide(); b.numero:Hide()
-                end
+                Recorte(b.punto, PUNTOS, e.id == Mapa.elegida and R.numeroSel or R.numero)
+                b.numero:SetText(n or '•')
+                if n == '?' then b.numero:SetTextColor(1, 0.82, 0) else b.numero:SetTextColor(1, 1, 1) end
+                b.punto:SetAlpha(n and 1 or 0.55)
+                b.numero:SetAlpha(n and 1 or 0.7)
+                b.punto:Show(); b.numero:Show()
                 if e.tipo and ICONOS[e.tipo] then
                     local c = ICONOS[e.tipo]
                     b.tipo:SetTexCoord(c[1], c[2], c[3], c[4])
