@@ -88,12 +88,23 @@ local function IniciarMenu()
         info.isNotRadio = o.casilla
         info.keepShownOnClick = o.casilla
         info.notCheckable = o.marcado == nil and not o.casilla
-        info.func = function() if o.ir then o.ir() end end
+        info.func = function()
+            if not o.casilla then CloseDropDownMenus(); anclaAbierta = nil end
+            if o.ir then o.ir() end
+        end
         UIDropDownMenu_AddButton(info)
     end
 end
 
+local anclaAbierta
 function Mapa.AbrirMenu(ancla, opciones)
+    -- Pulsar otra vez donde se abrió lo cierra
+    if DropDownList1 and DropDownList1:IsShown() and anclaAbierta == ancla then
+        CloseDropDownMenus()
+        anclaAbierta = nil
+        return
+    end
+    anclaAbierta = ancla
     opcionesMenu = opciones
     UIDropDownMenu_Initialize(menu, IniciarMenu, 'MENU')
     ToggleDropDownMenu(1, nil, menu, ancla, 0, 0)
@@ -185,6 +196,7 @@ function Mapa.CrearRuta(ventana)
             self.partes[i] = b
             b.texto:SetText(r.texto)
             b:SetFrameLevel(self:GetFrameLevel() + 20 - i) -- la punta tapa a la siguiente
+            b.flecha:SetFrameLevel(b:GetFrameLevel() + 1) -- la flecha, encima de su pestaña
             ColorPlaca(b, r.inicio)
             b.texto:ClearAllPoints()
             b.texto:SetPoint('LEFT', i > 1 and PUNTA + 8 or 10, 0)
