@@ -35,7 +35,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Seguimiento de misiones** al estilo Retail.
 - **Ventana de botín** moderna, **barras de tirada** y **historial de botín** por jefe (con base de datos de jefes y objetos).
 - **Medidor de combate** (daño, sanación, interrupciones y disipaciones), con combates guardados, total, detalle por hechizo y compartir en el chat.
-- **Personaje** (tecla **C**) en una ventana grande con pestañas para el **libro de hechizos** (**P**) y los **talentos** (**N**): equipo y modelo, estadísticas, reputación, monedas, títulos, conjuntos de equipo y habilidades a la vista.
+- **Personaje** (tecla **C**) en una ventana grande: equipo en lista con el conjunto activo (crear, guardar, ponerse y ver las piezas de cada conjunto), modelo con GearScore y nivel de objeto, y estadísticas con iconos y resistencias. Pestañas para el **libro de hechizos** (**P**), los **talentos** (**N**), las monedas, las habilidades, la reputación y los títulos.
 - **Talentos** con los tres árboles juntos, glifos, doble especialización y **códigos para importar/exportar** (formato de la calculadora de Wowhead).
 - **Profesiones** con lista de recetas, búsqueda, filtros y materiales.
 - **Botón en el minimapa** con las **bandas guardadas de todos tus personajes** (como SavedInstances) y accesos rápidos.

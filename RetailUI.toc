@@ -104,6 +104,9 @@ Modules\Centro.lua
 # Une Personaje, Libro de hechizos y Talentos con pestañas; se puede quitar
 Modules\VentanaPoderes.lua
 Modules\Personaje.lua
+# Conjuntos de equipo y pestañas de monedas, habilidades, reputación y títulos; se pueden quitar
+Modules\PersonajeConjuntos.lua
+Modules\PersonajeListas.lua
 Modules\Talentos.lua
 Modules\Hechizos.lua
 Modules\Profesiones.lua

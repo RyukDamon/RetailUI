@@ -540,7 +540,7 @@ local options = {
                 activado = {
                     type = 'toggle',
                     name = 'Usar la ventana de personaje de Retail UI',
-                    desc = 'Equipo y modelo, estadísticas, reputación, monedas, títulos, conjuntos de equipo y habilidades en una sola ventana, con pestañas para el libro de hechizos y los talentos. Desactívalo para volver a la ventana original del juego. También con /personaje.',
+                    desc = 'Equipo con sus conjuntos, modelo y estadísticas en una ventana grande, con pestañas para el libro de hechizos, los talentos, las monedas, las habilidades, la reputación y los títulos. Desactívalo para volver a la ventana original del juego. También con /personaje.',
                     width = 'full',
                     order = 1,
                     get = function() local t = DF.Personaje and DF.Personaje.Ajustes(); return t and t.activado end,
