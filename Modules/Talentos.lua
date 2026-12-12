@@ -1,5 +1,7 @@
--- Talentos al estilo del juego actual: los tres árboles lado a lado con su fondo,
--- los glifos debajo, y códigos para compartir, importar y copiar de otros personajes.
+-- Talentos al estilo del juego actual (maqueta del usuario del 12-12): los tres árboles
+-- lado a lado con su fondo (el principal, con borde dorado), los glifos a la derecha con
+-- lo que hacen, las especializaciones debajo de los árboles, y códigos para compartir,
+-- importar y copiar de otros personajes.
 --  * Los puntos se ponen en vista previa (clic suma, clic derecho quita) y se
 --    confirman con «Aprender».
 --  * Los códigos son los de la calculadora de Wowhead (WotLK): se pueden pegar
@@ -17,7 +19,7 @@ local db, global
 
 local Aviso = DF.Herramientas.Aviso
 
--- Árboles grandes: ocupan todo el alto de la ventana; «Restablecer» va debajo, fuera del árbol
+-- Árboles grandes: ocupan casi todo el alto; debajo, los botones de especialización
 local ICONO, PASO_X, PASO_Y = 36, 60, 44
 local COLUMNAS, POR_NIVEL = 4, 5
 local ANCHO_ARBOL = COLUMNAS * PASO_X + 22
@@ -316,22 +318,34 @@ local function CrearArbol(v, n)
     a.icono:SetHeight(22)
     a.icono:SetPoint('TOPLEFT', 9, -8)
     a.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    -- «ARMAS (15)» y debajo «15 puntos invertidos»
     a.nombre = a:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    a.nombre:SetPoint('LEFT', a.icono, 'RIGHT', 6, 0)
-    a.puntos = a:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    a.puntos:SetPoint('TOPRIGHT', -10, -12)
+    a.nombre:SetPoint('TOPLEFT', a.icono, 'TOPRIGHT', 6, 1)
+    a.sub = a:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+    a.sub:SetPoint('BOTTOMLEFT', a.icono, 'BOTTOMRIGHT', 6, -1)
+    -- Borde dorado del árbol principal (el de más puntos)
+    a.resalte = CreateFrame('Frame', nil, a)
+    a.resalte:SetPoint('TOPLEFT', -3, 3)
+    a.resalte:SetPoint('BOTTOMRIGHT', 3, -3)
+    a.resalte:SetBackdrop({ edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border', edgeSize = 16 })
+    a.resalte:SetBackdropBorderColor(1, 0.8, 0.2, 1)
     -- Capa de las líneas, debajo de los botones
     a.capaLineas = CreateFrame('Frame', nil, a)
     a.capaLineas:SetAllPoints()
     a.capaLineas:SetFrameLevel(a:GetFrameLevel() + 1)
     a.lineas = {}
     a.botones = {}
-    -- Restablecer: quita los puntos sin confirmar de este árbol
-    a.restablecer = CreateFrame('Button', nil, a, 'UIPanelButtonTemplate')
-    a.restablecer:SetHeight(22)
-    a.restablecer:SetPoint('TOPLEFT', a, 'BOTTOMLEFT', 8, -4)
-    a.restablecer:SetPoint('TOPRIGHT', a, 'BOTTOMRIGHT', -8, -4)
-    a.restablecer:SetText('Restablecer')
+    -- Restablecer (botón redondo en la cabecera): quita los puntos sin confirmar de este árbol
+    a.restablecer = CreateFrame('Button', nil, a)
+    a.restablecer:SetWidth(18)
+    a.restablecer:SetHeight(18)
+    a.restablecer:SetPoint('TOPRIGHT', -9, -10)
+    a.restablecer.tex = a.restablecer:CreateTexture(nil, 'ARTWORK')
+    a.restablecer.tex:SetAllPoints()
+    a.restablecer.tex:SetTexture('Interface\\Buttons\\UI-RefreshButton')
+    a.restablecer:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square', 'ADD')
+    a.puntos = a:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+    a.puntos:SetPoint('RIGHT', a.restablecer, 'LEFT', -6, 0)
     a.restablecer:SetScript('OnClick', function()
         if not EsActivo() then return end
         local lista = Ordenados(n)
@@ -388,8 +402,24 @@ local function DibujarArbol(a)
     local nombre, icono, _, fondo = GetTalentTabInfo(n, Insp(), false, Grupo())
     local enArbol = PuntosArbol(n, true)
     a.icono:SetTexture(icono)
-    a.nombre:SetText(nombre or '')
+    a.nombre:SetText(string.upper(nombre or ''))
+    a.sub:SetText(enArbol == 1 and '1 punto invertido' or (enArbol .. ' puntos invertidos'))
     a.puntos:SetText(enArbol .. ' / ' .. MAX_PUNTOS_ARBOL)
+    -- El árbol con más puntos lleva el borde dorado y la cabecera dorada
+    local principal = enArbol > 0
+    for otro = 1, 3 do
+        local p = PuntosArbol(otro, true)
+        if otro ~= n and (p > enArbol or (p == enArbol and otro < n)) then principal = false end
+    end
+    if principal then
+        a.resalte:Show()
+        a.cabeza:SetTexture(0.35, 0.25, 0.02, 0.75)
+        a.nombre:SetTextColor(1, 0.82, 0)
+    else
+        a.resalte:Hide()
+        a.cabeza:SetTexture(0, 0, 0, 0.55)
+        a.nombre:SetTextColor(1, 1, 1)
+    end
     PonerFondo(a, fondo)
     local restantes = Restantes()
     local activo = EsActivo()
@@ -471,7 +501,11 @@ local function DibujarArbol(a)
     for k = GetNumTalents(n, Insp(), false) + 1, #a.botones do a.botones[k]:Hide() end
     -- Restablecer solo sirve si hay puntos sin aprender en este árbol
     local _, _, _, _, vistaArbol = GetTalentTabInfo(n, Insp(), false, Grupo())
-    if activo and (vistaArbol or 0) > 0 then a.restablecer:Enable() else a.restablecer:Disable() end
+    if activo and (vistaArbol or 0) > 0 then
+        a.restablecer:Enable(); a.restablecer.tex:SetDesaturated(false); a.restablecer:SetAlpha(1)
+    else
+        a.restablecer:Disable(); a.restablecer.tex:SetDesaturated(true); a.restablecer:SetAlpha(0.4)
+    end
 end
 
 -- Icono de la habilidad que mejora un glifo: «Glifo de Destripar» -> icono de Destripar.
@@ -510,15 +544,34 @@ StaticPopupDialogs['DF_CAMBIAR_GLIFO'] = {
 
 local function Apuntando() return SpellIsTargeting and SpellIsTargeting() end
 
+-- Lo que hace un glifo: la última línea de su descripción (con un tooltip oculto)
+local lector
+function Talentos.DescripcionGlifo(socket)
+    if not lector then
+        lector = CreateFrame('GameTooltip', 'DFTalentosLector', nil, 'GameTooltipTemplate')
+    end
+    lector:SetOwner(WorldFrame or UIParent, 'ANCHOR_NONE')
+    lector:ClearLines()
+    lector:SetGlyph(socket, Grupo())
+    for k = (lector:NumLines() or 0), 3, -1 do
+        local linea = _G['DFTalentosLectorTextLeft' .. k]
+        local texto = linea and linea:GetText()
+        if texto and texto ~= '' and texto ~= ' ' then return texto end
+    end
+    return ''
+end
+
+local ALTO_GLIFO, PASO_GLIFO = 40, 44
+
 local function CrearGlifo(v, i)
     local g = CreateFrame('Button', 'DFTalentosGlifo' .. i, v)
-    g:SetHeight(34)
+    g:SetHeight(ALTO_GLIFO)
     DF.Herramientas.Interior(g)
     g:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
     g:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
     g.icono = g:CreateTexture(nil, 'ARTWORK')
-    g.icono:SetWidth(26)
-    g.icono:SetHeight(26)
+    g.icono:SetWidth(30)
+    g.icono:SetHeight(30)
     g.icono:SetPoint('LEFT', 5, 0)
     g.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     -- Sello pequeño del glifo sobre la esquina del icono
@@ -526,10 +579,16 @@ local function CrearGlifo(v, i)
     g.sello:SetWidth(13)
     g.sello:SetHeight(13)
     g.sello:SetPoint('BOTTOMRIGHT', g.icono, 'BOTTOMRIGHT', 3, -3)
-    g.nombre = g:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-    g.nombre:SetPoint('LEFT', g.icono, 'RIGHT', 8, 0)
+    g.nombre = g:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+    g.nombre:SetPoint('TOPLEFT', g.icono, 'TOPRIGHT', 8, 0)
     g.nombre:SetPoint('RIGHT', -6, 0)
     g.nombre:SetJustifyH('LEFT')
+    -- Lo que hace, en verde y en una línea (se corta con «...»)
+    g.desc = g:CreateFontString(nil, 'OVERLAY', 'GameFontGreenSmall')
+    g.desc:SetPoint('BOTTOMLEFT', g.icono, 'BOTTOMRIGHT', 8, 0)
+    g.desc:SetPoint('RIGHT', -6, 0)
+    g.desc:SetHeight(12)
+    g.desc:SetJustifyH('LEFT')
     g:SetScript('OnClick', function(self, boton)
         local s = self.socket
         if not s then return end
@@ -611,6 +670,7 @@ local function DibujarGlifos(v)
             if d then
                 g.socket, g.activo, g.hechizo = d.socket, d.activo or false, d.hechizo or false
                 g.sello:Hide()
+                g.desc:SetText('')
                 if not d.activo then
                     g.icono:SetTexture('Interface\\PaperDoll\\UI-Backpack-EmptySlot')
                     g.nombre:SetText('|cff777777Bloqueado|r')
@@ -623,6 +683,7 @@ local function DibujarGlifos(v)
                         g.sello:Show()
                     end
                     g.nombre:SetText(nombre or '?')
+                    g.desc:SetText(Talentos.DescripcionGlifo(d.socket))
                 else
                     g.icono:SetTexture('Interface\\PaperDoll\\UI-Backpack-EmptySlot')
                     g.nombre:SetText('|cff999999Vacío|r')
@@ -635,6 +696,14 @@ local function DibujarGlifos(v)
     end
     Poner(mayores, 0)
     Poner(menores, 3)
+    -- «Glifos sublimes (2/3)»
+    local function Puestos(lista)
+        local n = 0
+        for _, d in ipairs(lista) do if d.hechizo then n = n + 1 end end
+        return n .. '/' .. #lista
+    end
+    v.textosGlifos[1]:SetText('Glifos sublimes (' .. Puestos(mayores) .. ')')
+    v.textosGlifos[2]:SetText('Glifos menores (' .. Puestos(menores) .. ')')
     MarcarHuecos(v)
 end
 
@@ -645,11 +714,16 @@ local function Refrescar()
     for n = 1, 3 do reparto[n] = PuntosArbol(n, true) end
     local nombreClase = insp and insp.nombreClase or UnitClass('player') or ''
     if insp then nombreClase = insp.nombre .. ' (' .. nombreClase .. ')' end
-    ventana.clase:SetText(string.format('|cff%02x%02x%02x%s:|r  %s', c.r * 255, c.g * 255, c.b * 255, nombreClase, table.concat(reparto, ' / ')))
+    -- «Guerrero · Nivel 80 — Especialización: Protección (Principal)»
+    local nivel = UnitLevel(insp and insp.unidad or 'player') or 0
+    ventana.clase:SetText(string.format('|cff%02x%02x%02x%s|r · Nivel %d — Especialización: |cffffffff%s|r (%s)',
+        c.r * 255, c.g * 255, c.b * 255, nombreClase, nivel, Talentos.NombreEsp(Grupo()), Grupo() == 1 and 'Principal' or 'Secundaria'))
     Talentos.PonerIconoClase()
     local restantes, vista = Restantes()
     local usados = reparto[1] + reparto[2] + reparto[3]
-    ventana.info:SetText('Nivel requerido: |cffffffff' .. math.max(10, 9 + usados) .. '|r     Puntos restantes: |cffffffff' .. restantes .. '|r')
+    -- «Puntos totales: 71/71 | Disponibles: 0» (y el nivel que piden los puntos sin aprender)
+    ventana.info:SetText('Puntos totales: |cffffffff' .. usados .. '/' .. (usados + restantes) .. '|r   |   Disponibles: |cffffffff' .. restantes .. '|r'
+        .. ((vista or 0) > 0 and ('   |   Nivel requerido: |cffffffff' .. math.max(10, 9 + usados) .. '|r') or ''))
     for _, a in ipairs(ventana.arboles) do DibujarArbol(a) end
     -- Los glifos del inspeccionado no se pueden leer: mirando a otro no se muestran
     for _, t in ipairs(ventana.textosGlifos) do if insp then t:Hide() else t:Show() end end
@@ -678,13 +752,20 @@ local function Refrescar()
     local activa = GetActiveTalentGroup and GetActiveTalentGroup() or 1
     for g, b in ipairs(ventana.esp) do
         if g <= num then
-            b:SetText((g == activa and '|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:0|t ' or '') .. Talentos.NombreEsp(g))
-            if PanelTemplates_TabResize then PanelTemplates_TabResize(b, 0, nil, ventana.maxTabWidth) end
-            -- La pestaña elegida se ve «abierta», como en la ventana de personaje
+            -- «✔ Protección (Activa)» o «Armas (Secundaria)», con el icono de su rama principal
+            b:SetText((g == activa and '|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:0|t ' or '') .. Talentos.NombreEsp(g)
+                .. (g == activa and ' |cff33ff33(Activa)|r' or (' |cff999999(' .. (g == 1 and 'Principal' or 'Secundaria') .. ')|r')))
+            local mejor, icono = -1, nil
+            for arbol = 1, 3 do
+                local p = PuntosArbol(arbol, false, g)
+                if p > mejor then mejor, icono = p, select(2, GetTalentTabInfo(arbol, false, false, g)) end
+            end
+            b.icono:SetTexture(icono)
+            -- La que se está mirando, con borde dorado
             if g == Grupo() then
-                if PanelTemplates_SelectTab then PanelTemplates_SelectTab(b) end
-            elseif PanelTemplates_DeselectTab then
-                PanelTemplates_DeselectTab(b)
+                b:SetBackdropBorderColor(1, 0.8, 0.2, 1); b:SetBackdropColor(0.3, 0.22, 0.02, 0.9)
+            else
+                b:SetBackdropBorderColor(0.45, 0.45, 0.5, 1); b:SetBackdropColor(0.06, 0.06, 0.07, 0.9)
             end
             b:Show()
         else
@@ -854,11 +935,14 @@ local function CrearVentana()
     v.panel = panel
 
     -- Glifos, uno debajo de otro
+    local tituloGlifos = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+    tituloGlifos:SetPoint('TOPLEFT', 14, -12)
+    tituloGlifos:SetText('GLIFOS')
     local glifos = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    glifos:SetPoint('TOPLEFT', 14, -14)
+    glifos:SetPoint('TOPLEFT', 14, -36)
     glifos:SetText('Glifos sublimes')
     local menores = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    menores:SetPoint('TOPLEFT', 14, -156)
+    menores:SetPoint('TOPLEFT', 14, -194)
     menores:SetText('Glifos menores')
     v.textosGlifos = { glifos, menores }
     v.glifos = {}
@@ -866,7 +950,7 @@ local function CrearVentana()
         local g = CrearGlifo(v, i)
         g:SetFrameLevel(panel:GetFrameLevel() + 2)
         local fila = (i - 1) % 3
-        g:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, (i <= 3 and -34 or -176) - fila * 38)
+        g:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, (i <= 3 and -54 or -212) - fila * PASO_GLIFO)
         g:SetPoint('RIGHT', panel, 'RIGHT', -12, 0)
         v.glifos[i] = g
     end
@@ -875,7 +959,7 @@ local function CrearVentana()
     v.aprender = BotonAbajo(v, 'Aprender', 100, function()
         if LearnPreviewTalents then LearnPreviewTalents(false) end
     end, 'Aprende los puntos puestos en vista previa')
-    v.aprender:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -300)
+    v.aprender:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -362)
     v.cancelar = BotonAbajo(v, 'Cancelar', 90, function()
         if ResetGroupPreviewTalentPoints then ResetGroupPreviewTalentPoints(false, Grupo()) end
     end, 'Quita todos los puntos sin aprender')
@@ -883,7 +967,7 @@ local function CrearVentana()
     local exportar = BotonAbajo(v, 'Importar / Exportar', 140, function()
         MostrarCodigo(Talentos.Enlace(true))
     end, 'Muestra el código de estos talentos para copiarlo, o pega uno (de Wowhead o de otro jugador) para importarlo')
-    exportar:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -334)
+    exportar:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -396)
     v.exportar = exportar
     local copiar = BotonAbajo(v, 'Copiar de...', 100, function(self) MenuCopiar(self) end,
         'Trae los talentos de otro de tus personajes de la misma clase')
@@ -898,7 +982,7 @@ local function CrearVentana()
         end)
     end, 'Envía el enlace de estos talentos al chat')
     -- El panel de glifos es angosto: Compartir baja a la fila de «Ventana clásica»
-    compartir:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -368)
+    compartir:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -430)
     v.compartir = compartir
     local clasica = BotonAbajo(v, 'Ventana clásica', 110, function()
         v:Hide()
@@ -910,42 +994,45 @@ local function CrearVentana()
     -- Mirando a otro personaje: copiar sus talentos a los tuyos o volver a los tuyos
     v.copiarAMi = BotonAbajo(v, 'Copiar a mis talentos', 150, function() Talentos.CopiarInspeccionado() end,
         'Pone sus talentos en tu vista previa (si sois de la misma clase). Después los revisas y pulsas «Aprender»')
-    v.copiarAMi:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -300)
+    v.copiarAMi:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -362)
     v.volver = BotonAbajo(v, 'Mis talentos', 100, function() Talentos.SalirInspeccion() end,
         'Vuelve a tus propios talentos')
     v.volver:SetPoint('LEFT', v.copiarAMi, 'RIGHT', 4, 0)
 
-    -- Especializaciones (doble especialización)
-    -- Pestañas debajo de la ventana, con la misma plantilla que las de la ventana de
-    -- personaje (así el parche del cliente las dibuja igual que «Personaje», «Mascotas»...)
-    v.maxTabWidth = 190
-    local function Pestana(n, texto, alClic, ayuda)
-        local b = CreateFrame('Button', 'DFTalentosPestana' .. n, v, 'CharacterFrameTabButtonTemplate')
-        b:SetID(n)
-        b:SetText(texto)
-        b:SetScript('OnClick', function(self)
+    -- Especializaciones (doble especialización): dos botones debajo de los árboles, con el
+    -- icono de su rama principal; clic: verla (y desde la franja de la derecha, activarla)
+    v.esp = {}
+    for g = 1, 2 do
+        local b = CreateFrame('Button', 'DFTalentosPestana' .. g, v)
+        b:SetWidth(240)
+        b:SetHeight(30)
+        b:SetBackdrop({ bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background', edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+            tile = true, tileSize = 16, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        b.icono = b:CreateTexture(nil, 'ARTWORK')
+        b.icono:SetWidth(22); b.icono:SetHeight(22)
+        b.icono:SetPoint('LEFT', 6, 0)
+        b.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        b.texto = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+        b.texto:SetPoint('LEFT', b.icono, 'RIGHT', 8, 0)
+        b.texto:SetPoint('RIGHT', -6, 0)
+        b.texto:SetJustifyH('LEFT')
+        b:SetFontString(b.texto)
+        b:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+        b:SetPoint('BOTTOMLEFT', v, 'BOTTOMLEFT', 12 + (g - 1) * 248, 12)
+        b:SetScript('OnClick', function()
             PlaySound('igCharacterInfoTab')
-            alClic(self)
+            grupoVisto = g
+            Refrescar()
         end)
         b:SetScript('OnEnter', function(self)
             GameTooltip:SetOwner(self, 'ANCHOR_TOP')
-            GameTooltip:SetText(ayuda, 1, 1, 1, 1, true)
+            GameTooltip:SetText('Ver esta especialización', 1, 1, 1)
+            GameTooltip:AddLine('Para usarla, pulsa «Activar esta especialización» a la derecha.', 0.7, 0.7, 0.7, true)
             GameTooltip:Show()
         end)
         b:SetScript('OnLeave', function() GameTooltip:Hide() end)
-        if PanelTemplates_TabResize then PanelTemplates_TabResize(b, 0, nil, v.maxTabWidth) end
-        return b
+        v.esp[g] = b
     end
-    v.esp = {}
-    for g = 1, 2 do
-        v.esp[g] = Pestana(g, 'Especialización ' .. g, function()
-            grupoVisto = g
-            Refrescar()
-        end, 'Ver esta especialización')
-    end
-    -- A la derecha: a la izquierda van las pestañas de la ventana de poderes
-    v.esp[2]:SetPoint('TOPRIGHT', v, 'BOTTOMRIGHT', -11, 2)
-    v.esp[1]:SetPoint('RIGHT', v.esp[2], 'LEFT', 16, 0)
     -- Franja de abajo, con su propio espacio: dice cuáles son los talentos activos o,
     -- si se mira la otra especialización, ofrece activarla (como la ventana clásica)
     local franja = panel:CreateTexture(nil, 'ARTWORK')
