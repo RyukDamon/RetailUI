@@ -641,6 +641,11 @@ for n, ranura in ipairs({ 'INVTYPE_HEAD', 'INVTYPE_NECK', 'INVTYPE_SHOULDER', 'I
     ORDEN_EQUIPO[ranura] = n
 end
 
+-- Clase del juego (Item.dbc) -> lugar en la lista de la casa de subastas, para los
+-- objetos que el juego aún no tiene en su caché (se sacan de la base del addon)
+local CLASE_A_ORDEN = { [2] = 1, [4] = 2, [1] = 3, [0] = 4, [16] = 5, [7] = 6, [6] = 7, [11] = 8, [9] = 9,
+    [3] = 10, [15] = 11, [5] = 11, [13] = 11, [12] = 12 }
+
 local function Leer(lugares)
     Ordenes()
     local c = {}
@@ -651,12 +656,22 @@ local function Leer(lugares)
             local nombre, _, calidad, nivel, _, clase, subclase, maximo, equipo = GetItemInfo(enlace)
             local id = IdDe(enlace)
             local n = cantidad or 1
+            local orden, ordenSub
+            if clase then
+                orden = ORDEN_CLASE[clase] or 99
+                ordenSub = ORDEN_SUBCLASE[clase] and ORDEN_SUBCLASE[clase][subclase] or 99
+            elseif DF.Datos and DF.Datos.Objeto then
+                -- Aún no está en la caché: la base del addon sabe su clase y su ranura
+                local c, sc, ranura = DF.Datos.Objeto(id)
+                orden, ordenSub = c and CLASE_A_ORDEN[c] or 99, sc and sc + 1 or 99
+                equipo = ranura and DF.Datos.RANURAS[ranura] or equipo
+            end
             c[i] = {
                 id = id, enlace = enlace, n = n, maximo = maximo or 1, bloqueado = bloqueado,
                 nombre = nombre or '', calidad = calidad or 1, nivel = nivel or 0,
                 prioridad = id == PIEDRA_HOGAR and 0 or 1,
-                clase = ORDEN_CLASE[clase] or 99,
-                subclase = ORDEN_SUBCLASE[clase] and ORDEN_SUBCLASE[clase][subclase] or 99,
+                clase = orden or 99,
+                subclase = ordenSub or 99,
                 equipo = ORDEN_EQUIPO[equipo or ''] or 99,
                 -- Lo que identifica a un objeto al compararlo con su lugar de destino
                 clave = enlace .. '#' .. n,

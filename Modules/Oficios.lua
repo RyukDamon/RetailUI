@@ -61,6 +61,34 @@ local PROFESIONES = {
     { clave = 'pesca', nombres = { 'pesca', 'fishing' },
         armas = { 'pescar', 'fishing' } },
 }
+-- Los mismos criterios con los números del juego (subclases de Item.dbc). Se usan con
+-- la base de objetos del addon, que sirve aunque el objeto no esté en la caché.
+--  receta: subclase de receta; comerciable, consumible, bolsa, arma: subclases
+local NUMEROS = {
+    sastreria = { receta = 2, comerciable = { 5 } },
+    peleteria = { receta = 1, comerciable = { 6 }, bolsa = { 7 } },
+    herreria = { receta = 4, comerciable = { 7, 10 } },
+    ingenieria = { receta = 3, comerciable = { 1, 2, 3, 7 }, bolsa = { 4 } },
+    joyeria = { receta = 10, comerciable = { 4, 7 }, bolsa = { 5 }, gema = true },
+    alquimia = { receta = 6, comerciable = { 9, 10 }, consumible = { 1, 2, 3 } },
+    inscripcion = { receta = 11, comerciable = { 9 }, consumible = { 4 }, bolsa = { 8 }, glifo = true },
+    encantamiento = { receta = 8, comerciable = { 12 }, consumible = { 6 }, bolsa = { 3 } },
+    mineria = { comerciable = { 7 }, bolsa = { 6 } },
+    herboristeria = { comerciable = { 9 }, bolsa = { 2 } },
+    desuello = { comerciable = { 6 } },
+    cocina = { receta = 5, comerciable = { 8 }, consumible = { 5 } },
+    ['primeros auxilios'] = { receta = 7, comerciable = { 5 }, consumible = { 7 } },
+    pesca = { receta = 9, arma = { 20 } },
+}
+for _, p in ipairs(PROFESIONES) do
+    p.n = NUMEROS[p.clave] or {}
+    for _, campo in ipairs({ 'comerciable', 'consumible', 'bolsa', 'arma' }) do
+        local t = {}
+        for _, v in ipairs(p.n[campo] or {}) do t[v] = true end
+        p.n[campo] = t
+    end
+end
+
 -- La navaja gnómica sirve para casi todo
 local NAVAJA = 40772
 for _, p in ipairs(PROFESIONES) do
@@ -124,6 +152,25 @@ function Oficios.Relacionado(enlace, p)
     local id = Id(enlace)
     if id and p.herramientas[id] then return true end
     if id and guardado and guardado[p.clave] and guardado[p.clave][id] then return true end
+    -- Base del addon: lo que fabrican y piden todas las recetas de la profesión
+    local D = DF.Datos
+    local recetas = D and D.Oficio and D.Oficio(p.clave)
+    if id and recetas and (recetas.fabrica[id] or recetas.usa[id]) then return true end
+    -- Por la clase del objeto (números del juego, sin depender del idioma)
+    local clase, subclase
+    if id and D and D.Objeto then clase, subclase = D.Objeto(id) end
+    if clase then
+        local K, n = D.CLASE, p.n
+        if clase == K.RECETA then return subclase == n.receta end
+        if clase == K.COMERCIABLE then return n.comerciable[subclase] == true end
+        if clase == K.CONSUMIBLE then return n.consumible[subclase] == true end
+        if clase == K.RECIPIENTE then return n.bolsa[subclase] == true end
+        if clase == K.ARMA then return n.arma[subclase] == true end
+        if clase == K.GEMA then return n.gema == true end
+        if clase == K.GLIFO then return n.glifo == true end
+        return false
+    end
+    -- Sin la base: por los nombres de tipo y subtipo que da el juego
     local _, _, _, _, _, tipo, subtipo = GetItemInfo(enlace)
     if not tipo then return false end
     local c = Clases()

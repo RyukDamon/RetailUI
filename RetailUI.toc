@@ -61,6 +61,10 @@ Modules\EditModePaneles.lua
 Modules\EditModeEventos.lua
 
 # Mochila única y banco
+# Bases de datos generadas de los archivos del cliente (objetos y recetas)
+Datos\Objetos.lua
+Datos\Oficios.lua
+Modules\Datos.lua
 Modules\Bolsas.lua
 Modules\Oficios.lua
 
