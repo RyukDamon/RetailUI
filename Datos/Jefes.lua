@@ -3,6 +3,9 @@
 -- Posiciones en el mapa del juego: wotlkdb.com; corregidas al matar al jefe.
 -- [areaID del mapa] = { jugadores, niveles, { { n, nombre, npc, x, y, piso, miembros }, ... } }
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
+-- Tamaño de los iconos del mapa que trae el addon (lo escribe «Unir jefes.bat»):
+-- jefes, entradas y pasos dentro de mazmorras; puntos del mundo (entradas, bandas, transportes)
+DF.TamanosMapa = { jefes = 1.4, puntos = 1.3 }
 DF.Jefes = {
     [522] = { "5", "71-78", { -- Ahnkahet
         { n = 1, nombre = "Ancestro Nadox", npc = 29309, x = 0.691, y = 0.260, piso = 1 },
@@ -72,8 +75,8 @@ DF.Jefes = {
         { n = 10, nombre = "Reina de Sangre Lana'thel", npc = 38004, x = 0.513, y = 0.439, piso = 6 },
         { n = 11, nombre = "Valithria Caminasueños", npc = 36789, x = 0.768, y = 0.739, piso = 5 },
         { n = 12, nombre = "Sindragosa <Reina de los Razaescarcha>", npc = 37755, x = 0.369, y = 0.235, piso = 4 },
-        { n = 13, nombre = "El Rey Exánime", npc = 36597, x = 0.496, y = 0.906, piso = 7 },
-    }, { { 0.457, 0.846, 2, "paso", 1 }, { 0.516, 0.181, 3, "paso", 5 }, { 0.517, 0.759, 3, "paso", 1 }, { 0.367, 0.922, 4, "paso", 5 }, { 0.251, 0.333, 4, "paso", 8 }, { 0.768, 0.938, 5, "paso", 4 }, { 0.519, 0.842, 5, "paso", 3 }, { 0.519, 0.535, 5, "paso", 7 }, { 0.520, 0.728, 5, "paso", 1 }, { 0.391, 0.077, 1 }, { 0.390, 0.869, 1, "paso", 2 }, { 0.614, 0.196, 5, "paso", 6 }, { 0.426, 0.185, 5, "paso", 6 }, { 0.793, 0.404, 6, "paso", 5 }, { 0.233, 0.393, 6, "paso", 5 } } },
+        { n = 13, nombre = "El Rey Exánime", npc = 36597, x = 0.498, y = 0.524, piso = 7 },
+    }, { { 0.457, 0.846, 2, "paso", 1, "cuevaAba" }, { 0.516, 0.181, 3, "paso", 5, "cuevaArr" }, { 0.517, 0.759, 3, "paso", 1, "portalAzul" }, { 0.367, 0.922, 4, "paso", 5, "cuevaArr" }, { 0.251, 0.333, 4, "paso", 8, "portalAzul" }, { 0.768, 0.938, 5, "paso", 4, "cuevaAba" }, { 0.519, 0.842, 5, "paso", 3, "cuevaAba" }, { 0.519, 0.535, 5, "paso", 7, "portal" }, { 0.520, 0.728, 5, "paso", 1, "portalAzul" }, { 0.391, 0.077, 1 }, { 0.390, 0.869, 1, "paso", 2, "cuevaArr" }, { 0.614, 0.196, 5, "paso", 6, "cuevaAba" }, { 0.426, 0.185, 5, "paso", 6, "cuevaAba" }, { 0.793, 0.404, 6, "paso", 5, "cuevaArr" }, { 0.233, 0.393, 6, "paso", 5, "cuevaArr" }, { 0.499, 0.387, 7, "entrada", nil, "cuevaArr" } } },
     [535] = { "10/25", "80+", { -- Naxxramas
         { n = 1, nombre = "Remendejo", npc = 16028, x = 0.542, y = 0.441, piso = 1 },
         { n = 2, nombre = "Grobbulus", npc = 15931, x = 0.501, y = 0.335, piso = 5 },
@@ -191,5 +194,5 @@ DF.Jefes = {
         { n = 4, nombre = "Moragg (Aleatorio)", npc = 29316, x = 0.755, y = 0.528, piso = 1 },
         { n = 5, nombre = "Lavanthor (Aleatorio)", npc = 29312, x = 0.675, y = 0.817, piso = 1 },
         { n = 6, nombre = "Cianigosa (Ola 18)", npc = 31134, x = 0.460, y = 0.545, piso = 1 },
-    }, { { 0.462, 0.936, 1 } } },
+    } },
 }

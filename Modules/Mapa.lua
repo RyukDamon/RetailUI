@@ -36,9 +36,11 @@ function Mapa.UsarClic()
 end
 
 local PREDETERMINADO = {
-    tamanoJefes = 1.4, -- tamaño de los iconos de jefe (deslizador en la pestaña Jefes)
+    -- tamanoJefes y tamanoPuntos no van aquí: si el jugador no los cambió, se usa
+    -- lo que trae el addon (Datos\Jefes.lua, DF.TamanosMapa, lo deja «Unir jefes.bat»)
     activado = true,
-    escala = 100,       -- tamaño del mapa grande (%)
+    escala = 115,       -- tamaño del mapa grande (%)
+    escalaChica = 100,  -- tamaño del mapa pequeño (%)
     transparencia = false, -- volverse transparente al caminar (apagado por defecto)
     opacidad = 60,      -- opacidad al moverte (%)
     objetivos = true,   -- mostrar los objetivos y la lista de misiones
@@ -60,6 +62,14 @@ local FUENTE = 'Fonts\\FRIZQT__.TTF'
 
 local db
 local nada = function() end
+
+-- Tamaño de los iconos: el del jugador si lo cambió; si no, el que trae el addon
+function Mapa.TamanoPuntos()
+    return db and db.tamanoPuntos or (DF.TamanosMapa and DF.TamanosMapa.puntos) or 1.3
+end
+function Mapa.TamanoJefes()
+    return db and db.tamanoJefes or (DF.TamanosMapa and DF.TamanosMapa.jefes) or 1.4
+end
 local oyentes = {}
 
 local function Grande()
@@ -115,7 +125,7 @@ local function Ajustar()
     if Grande() then
         WorldMapFrame:SetScale((db.escala or 100) / 100)
     else
-        WorldMapFrame:SetScale(1)
+        WorldMapFrame:SetScale((db.escalaChica or 100) / 100)
     end
     if Mapa.VistaMisiones then Mapa.VistaMisiones() end
     if Mapa.coordenadas then Mapa.coordenadas:Colocar() end
@@ -277,15 +287,49 @@ local function MenusJuego(mostrar)
     end
 end
 
+-- Mapa pequeño con la ventana de Retail: se esconden su marco viejo y sus menús,
+-- y el título de la ventana sirve para arrastrarlo (con el botón del juego)
+local function MapaChico(v)
+    PiezasJuego(false)
+    for _, f in ipairs({ WorldMapFrameMiniBorderLeft, WorldMapFrameMiniBorderRight }) do
+        if f then f:SetAlpha(0) end
+    end
+    MenusJuego(false)
+    v:ClearAllPoints()
+    v:SetPoint('TOPLEFT', Mapa.Marco(), 'TOPLEFT', -2, BANDA_ARRIBA)
+    v:SetPoint('BOTTOMRIGHT', Mapa.Marco(), 'BOTTOMRIGHT', 3, -3)
+    v.titulo:SetText('Mapa del mundo')
+    v:Show()
+    if Mapa.ruta then Mapa.ruta:Show(); Mapa.ruta:Refrescar() end
+    if Mapa.filtro then Mapa.filtro:Show() end
+    local nivel = v:GetFrameLevel() + 10
+    WorldMapFrameCloseButton:ClearAllPoints()
+    WorldMapFrameCloseButton:SetPoint('TOPRIGHT', v, 'TOPRIGHT', 2, 2)
+    WorldMapFrameCloseButton:SetFrameLevel(nivel)
+    if WorldMapFrameSizeUpButton then
+        WorldMapFrameSizeUpButton:ClearAllPoints()
+        WorldMapFrameSizeUpButton:SetPoint('RIGHT', WorldMapFrameCloseButton, 'LEFT', 8, 0)
+        WorldMapFrameSizeUpButton:SetFrameLevel(nivel)
+    end
+    if WorldMapTitleButton then
+        WorldMapTitleButton:ClearAllPoints()
+        WorldMapTitleButton:SetPoint('TOPLEFT', v, 'TOPLEFT', 60, 0)
+        WorldMapTitleButton:SetPoint('TOPRIGHT', v, 'TOPRIGHT', -50, 0)
+        WorldMapTitleButton:SetHeight(24)
+        WorldMapTitleButton:SetFrameLevel(nivel)
+    end
+end
+
 local function ColocarVentana()
     local v = Mapa.ventana
     if not v then return end
     if not Grande() then
-        v:Hide()
-        PiezasJuego(true)
-        MenusJuego(true)
-        if Mapa.filtro then Mapa.filtro:Hide() end
+        -- Mapa pequeño: la misma ventana de Retail, sin el registro de misiones
+        MapaChico(v)
         return
+    end
+    for _, f in ipairs({ WorldMapFrameMiniBorderLeft, WorldMapFrameMiniBorderRight }) do
+        if f then f:SetAlpha(1) end
     end
     local conPanel = Mapa.panel and Mapa.panel:IsShown()
     v:ClearAllPoints()

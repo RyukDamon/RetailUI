@@ -315,7 +315,20 @@ local options = {
                 objetivos = OpcionMapa('toggle', 'objetivos', 'Lista de misiones',
                     'Muestra los objetivos en el mapa y, en el mapa grande, la lista de misiones de la zona a su lado.', 2),
                 coordenadas = OpcionMapa('toggle', 'coordenadas', 'Coordenadas', 'Las tuyas y las del cursor, abajo a la izquierda del mapa.', 3),
-                escala = OpcionMapa('range', 'escala', 'Tamaño del mapa grande (%)', nil, 4, 50, 130),
+                escala = OpcionMapa('range', 'escala', 'Tamaño del mapa grande (%)', nil, 4, 50, 160),
+                escalaChica = OpcionMapa('range', 'escalaChica', 'Tamaño del mapa pequeño (%)', 'El mapa minimizado (botón de las flechas, arriba a la derecha).', 4.1, 50, 160),
+                tamanoPuntos = {
+                    type = 'range',
+                    name = 'Tamaño de los iconos del mapa (%)',
+                    desc = 'Entradas de mazmorras y bandas, jefes de mundo, transportes y servicios de las ciudades. Los de dentro de las mazmorras se cambian en la pestaña Jefes del mapa.',
+                    order = 4.2, min = 50, max = 250, step = 5,
+                    disabled = function() return not Mapa() or DF.Mapa.desactivadoPor ~= nil end,
+                    get = function() return Mapa() and math.floor(DF.Mapa.TamanoPuntos() * 100 + 0.5) or 100 end,
+                    set = function(_, v)
+                        DF.Mapa.Cambiar('tamanoPuntos', v / 100)
+                        if DF.Mapa.RefrescarPuntos then DF.Mapa.RefrescarPuntos() end
+                    end,
+                },
                 transparencia = OpcionMapa('toggle', 'transparencia', 'Transparente al moverte', 'El mapa se vuelve medio transparente mientras caminas, para ver lo que tienes delante.', 4.5),
                 opacidad = OpcionMapa('range', 'opacidad', 'Opacidad al moverte (%)', 'Qué tan visible queda el mapa mientras caminas (si está activado lo de arriba).', 5, 20, 100),
                 texto = OpcionMapa('range', 'texto', 'Tamaño de los textos del mapa (%)', 'Registro de misiones del lado del mapa y coordenadas.', 5.5, 60, 150),

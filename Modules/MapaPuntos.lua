@@ -314,6 +314,10 @@ local function NuevoPin()
     brillo:SetBlendMode('ADD')
     brillo:SetAlpha(0.5)
     pin.brillo = brillo
+    -- Marco alrededor del icono (por ejemplo, el dragón de los retratos de jefe)
+    pin.marco = pin:CreateTexture(nil, 'OVERLAY')
+    pin.marco:SetPoint('CENTER')
+    pin.marco:Hide()
     -- Número del punto (jefes), abajo a la derecha del icono
     pin.numero = pin:CreateFontString(nil, 'OVERLAY')
     pin.numero:SetFont(STANDARD_TEXT_FONT, 11, 'OUTLINE')
@@ -354,8 +358,16 @@ function Mapa.RefrescarPuntos()
                     -- p.color tiñe el icono (las salidas de mazmorra van en rojo)
                     pin.icono:SetVertexColor(unpack(p.color or { 1, 1, 1 }))
                     -- p.escala agranda o achica un punto (los jefes tienen su tamaño en los ajustes)
-                    local t = tam * (p.escala or 1)
+                    -- Los puntos sin tamaño propio usan el de los iconos del mapa (opciones)
+                    local t = tam * (p.escala or (Mapa.TamanoPuntos and Mapa.TamanoPuntos()) or 1)
                     pin:SetWidth(t); pin:SetHeight(t)
+                    if p.marco then
+                        pin.marco:SetTexture(p.marco[1])
+                        pin.marco:SetWidth(t * p.marco[2]); pin.marco:SetHeight(t * p.marco[2])
+                        pin.marco:Show()
+                    else
+                        pin.marco:Hide()
+                    end
                     pin.numero:SetFont(STANDARD_TEXT_FONT, math.max(9, math.floor(11 * math.sqrt(p.escala or 1))), 'OUTLINE')
                     pin.numero:SetText(p.numero or '')
                     pin:ClearAllPoints()

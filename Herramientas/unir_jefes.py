@@ -178,6 +178,7 @@ def main():
         archivos += glob.glob(os.path.join(c, 'WTF', 'Account', '*', 'SavedVariables', 'RetailUI.lua'))
     archivos.sort(key=os.path.getmtime)
     jefes, entradas, cuentas = {}, {}, set()
+    tamanos = {}  # tamaño de los iconos: el de la partida más nueva que lo cambió
     for ruta in archivos:
         try:
             db = leer_variable(ruta, 'RetailUIDB')
@@ -196,8 +197,16 @@ def main():
         for mapa, l in (g.get('entradas') or {}).items():
             entradas[mapa] = lista(l)
             cuentas.add(cuenta)
+        perfiles = (((db or {}).get('namespaces') or {}).get('Mapa') or {}).get('profiles') or {}
+        orden = sorted(perfiles, key=lambda k: k != 'Default')
+        for campo, clave in (('tamanoJefes', 'jefes'), ('tamanoPuntos', 'puntos')):
+            for nombre in orden:
+                v = (perfiles[nombre] or {}).get(campo) if isinstance(perfiles[nombre], dict) else None
+                if isinstance(v, (int, float)):
+                    tamanos[clave] = v
+                    break
 
-    if not jefes and not entradas:
+    if not jefes and not entradas and not tamanos:
         print('No hay nada colocado en ninguna cuenta (revisadas %d).' % len(archivos))
         print('Recuerda: el juego guarda al salir del personaje o con /reload.')
         return 0
@@ -215,6 +224,15 @@ def main():
         lineas = texto.split(fin)
         mapas = leer_jefes(lineas)
         cambios = 0
+        for k, l in enumerate(lineas):
+            m = re.match(r'DF\.TamanosMapa = \{ jefes = ([\d.]+), puntos = ([\d.]+) \}$', l)
+            if m:
+                j = tamanos.get('jefes', float(m.group(1)))
+                p = tamanos.get('puntos', float(m.group(2)))
+                nueva = 'DF.TamanosMapa = { jefes = %g, puntos = %g }' % (round(j, 2), round(p, 2))
+                if nueva != l:
+                    lineas[k] = nueva
+                    cambios += 1
         for mapa, datos in mapas.items():
             for n, npc, k in datos['entradas']:
                 p = jefes.get(npc) if npc else None

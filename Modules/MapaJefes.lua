@@ -26,6 +26,8 @@ function Mapa.RetratoJefe(id, e)
     return n and (RETRATOS .. n .. '.blp') or nil
 end
 local ENTERO = { 0, 1, 0, 1 }
+-- Dragón dorado alrededor del retrato (el del objetivo jefe de Retail); 2,08 veces el retrato
+Mapa.MARCO_JEFE = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\MarcoJefe', 2.08 }
 
 local function Aprendidos()
     local g = Mapa.global
@@ -61,9 +63,10 @@ end
 Mapa.EntradasDe = Entradas
 local function NombrePiso(i) return Mapa.NombrePiso and Mapa.NombrePiso(i) or ('Piso ' .. i) end
 
+-- Tamaño de jefes, entradas y pasos (Mapa.lua: el del jugador o el que trae el addon)
 local function TamanoJefes()
-    local db = Mapa.Ajustes and Mapa.Ajustes()
-    return db and db.tamanoJefes or 1.4
+    if Mapa.Ajustes then Mapa.Ajustes() end
+    return Mapa.TamanoJefes and Mapa.TamanoJefes() or 1.4
 end
 
 -----------------------------------
@@ -194,7 +197,7 @@ Mapa.RegistrarFuente('jefes', {
                 -- Con retrato, el jefe se ve con su cara; sin él, la calavera de siempre
                 local retrato = Mapa.RetratoJefe(id, e)
                 lista[#lista + 1] = { x = x, y = y, tipo = 'jefe', numero = e.n, nombre = e.nombre,
-                    icono = retrato, recorte = retrato and ENTERO or nil,
+                    icono = retrato, recorte = retrato and ENTERO or nil, marco = retrato and Mapa.MARCO_JEFE or nil,
                     entrada = e, mapa = id, aprendido = aprendido, Tooltip = Tooltip, Clic = Clic, escala = TamanoJefes(),
                     Mover = Editando() and editor.MoverJefe or nil }
             end
@@ -360,6 +363,10 @@ local function CrearFicha(f, hijo)
     d.retrato = d:CreateTexture(nil, 'ARTWORK')
     d.retrato:SetWidth(48); d.retrato:SetHeight(48)
     d.retrato:SetPoint('TOPLEFT', 6, -28)
+    d.marco = d:CreateTexture(nil, 'OVERLAY')
+    d.marco:SetTexture(Mapa.MARCO_JEFE[1])
+    d.marco:SetWidth(48 * Mapa.MARCO_JEFE[2]); d.marco:SetHeight(48 * Mapa.MARCO_JEFE[2])
+    d.marco:SetPoint('CENTER', d.retrato, 'CENTER')
     d.nombre = Mapa.Texto(d, 'GameFontNormalLarge', 15)
     d.nombre:SetPoint('TOPLEFT', 60, -32)
     d.nombre:SetWidth(FILA - 68)
@@ -405,6 +412,7 @@ local function CrearFicha(f, hijo)
     function d:Mostrar(id, e)
         self.nombre:SetText(e.nombre)
         PonerRetrato(self.retrato, id, e)
+        if Mapa.RetratoJefe(id, e) then self.marco:Show() else self.marco:Hide() end
         local nombres = {}
         for _, m in ipairs(e.miembros or {}) do nombres[#nombres + 1] = m[1] end
         self.miembros:SetText(table.concat(nombres, ', '))
@@ -469,8 +477,9 @@ local function CrearLista(p)
         v = math.floor(v * 10 + 0.5) / 10
         local texto = _G['RetailUIMapaTamanoJefesText']
         if texto then texto:SetText(string.format('Tamaño de los iconos: %d%%', v / 1.4 * 100 + 0.5)) end
+        -- Solo se guarda si el jugador lo cambia (si no, sigue el del addon)
         local db = Mapa.Ajustes and Mapa.Ajustes()
-        if db and db.tamanoJefes ~= v then
+        if db and math.abs(TamanoJefes() - v) > 0.001 then
             db.tamanoJefes = v
             if Mapa.RefrescarPuntos then Mapa.RefrescarPuntos() end
         end
