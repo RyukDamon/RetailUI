@@ -24,6 +24,21 @@ local ARRIBA_ARBOL = 34      -- cabecera del árbol
 local ALTO_ARBOL = ARRIBA_ARBOL + 11 * PASO_Y + 46
 local MAX_PUNTOS_ARBOL = 71
 
+-- Arte de Retail (de New Era UI y de Blizzard): fondo de cada árbol con el personaje
+-- de la especialización, y los marcos de los nodos (amarillo, verde, gris)
+local ARTE = 'Interface\\AddOns\\RetailUI\\Textures\\Talentos\\'
+local FONDOS_RETAIL = {}
+for _, n in ipairs({ 'WarriorArms', 'WarriorFury', 'WarriorProtection', 'PaladinHoly', 'PaladinProtection',
+    'PaladinCombat', 'HunterBeastMastery', 'HunterMarksmanship', 'HunterSurvival', 'RogueAssassination',
+    'RogueCombat', 'RogueSubtlety', 'PriestDiscipline', 'PriestHoly', 'PriestShadow', 'DeathKnightBlood',
+    'DeathKnightFrost', 'DeathKnightUnholy', 'ShamanElementalCombat', 'ShamanEnhancement', 'ShamanRestoration',
+    'MageArcane', 'MageFire', 'MageFrost', 'WarlockCurses', 'WarlockSummoning', 'WarlockDestruction',
+    'DruidBalance', 'DruidFeralCombat', 'DruidRestoration' }) do
+    FONDOS_RETAIL[n] = true
+end
+local NODO = { amarillo = 0, verde = 1, gris = 2 } -- celda del atlas (64 px cada una)
+local MARCO_NODO = ICONO + 8                      -- el marco de 40 sobre el botón de 32
+
 -- Nombre de la clase en las direcciones de Wowhead
 local SLUG = {
     WARRIOR = 'warrior', PALADIN = 'paladin', HUNTER = 'hunter', ROGUE = 'rogue', PRIEST = 'priest',
@@ -214,10 +229,16 @@ local function CrearBotonTalento(a, i)
     b:SetHeight(ICONO)
     b:SetFrameLevel(a:GetFrameLevel() + 3)
     b:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
-    b:SetBackdrop({ edgeFile = 'Interface\\Buttons\\WHITE8X8', edgeSize = 2 })
     b.icono = b:CreateTexture(nil, 'ARTWORK')
-    b.icono:SetPoint('TOPLEFT', 2, -2)
-    b.icono:SetPoint('BOTTOMRIGHT', -2, 2)
+    b.icono:SetPoint('TOPLEFT', 1, -1)
+    b.icono:SetPoint('BOTTOMRIGHT', -1, 1)
+    -- (30 px: el hueco del marco del nodo)
+    -- Marco del nodo de Retail, encima del icono (por dentro es transparente)
+    b.nodo = b:CreateTexture(nil, 'OVERLAY')
+    b.nodo:SetTexture(ARTE .. 'Nodos')
+    b.nodo:SetWidth(MARCO_NODO)
+    b.nodo:SetHeight(MARCO_NODO)
+    b.nodo:SetPoint('CENTER')
     b.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     b:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square', 'ADD')
     b.fondoRango = b:CreateTexture(nil, 'OVERLAY')
@@ -245,6 +266,13 @@ local function CrearBotonTalento(a, i)
     return b
 end
 
+-- Color del marco del nodo: amarillo, verde o gris
+local function PonerNodo(b, color)
+    local x = NODO[color] * 64
+    b.nodo:SetTexCoord(x / 256, (x + 40) / 256, 0, 40 / 64)
+end
+Talentos.PonerNodo = PonerNodo
+
 local function CrearArbol(v, n)
     local a = CreateFrame('Frame', nil, v)
     a.arbol = n
@@ -261,8 +289,16 @@ local function CrearArbol(v, n)
     a.sombra:SetPoint('TOPLEFT', 4, -4)
     a.sombra:SetPoint('BOTTOMRIGHT', -4, 4)
     a.sombra:SetTexture(0, 0, 0, 0.25)
-    a:SetBackdrop({ edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border', edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
-    a:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+    a.retail = a:CreateTexture(nil, 'BACKGROUND')
+    a.retail:SetPoint('TOPLEFT', 4, -4)
+    a.retail:SetPoint('BOTTOMRIGHT', -4, 4)
+    -- Borde fino de los recuadros de Retail (el de tooltip si no está la herramienta)
+    if DF.Herramientas.Borde9 then
+        DF.Herramientas.Borde9(a, 'interior')
+    else
+        a:SetBackdrop({ edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border', edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
+        a:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+    end
     -- Cabecera: icono, nombre y puntos
     a.cabeza = a:CreateTexture(nil, 'ARTWORK')
     a.cabeza:SetPoint('TOPLEFT', 4, -4)
@@ -312,11 +348,21 @@ end
 
 -- Fondo del árbol con las piezas de la imagen del juego (256+64 x 256+128)
 local function PonerFondo(a, fondo)
+    local p = a.piezas
+    -- Árboles de las clases: el fondo de Retail de esa especialización
+    if fondo and FONDOS_RETAIL[fondo] then
+        for _, t in pairs(p) do t:Hide() end
+        a.retail:SetTexture(ARTE .. 'Fondos\\' .. fondo)
+        a.retail:Show()
+        return
+    end
+    -- Los demás (las mascotas): el fondo del juego
+    a.retail:Hide()
+    for _, t in pairs(p) do t:Show() end
     local base = 'Interface\\TalentFrame\\' .. (fondo or '')
     -- La imagen útil mide 300 x 331 (256+44 de ancho, 256+75 de alto)
     local ancho, alto = ANCHO_ARBOL - 8, ALTO_ARBOL - 8
     local izq, arriba = ancho * 256 / 300, alto * 256 / 331
-    local p = a.piezas
     for _, t in pairs(p) do t:ClearAllPoints() end
     p.TopLeft:SetTexture(base .. '-TopLeft')
     p.TopLeft:SetPoint('TOPLEFT', 4, -4); p.TopLeft:SetWidth(izq); p.TopLeft:SetHeight(arriba)
@@ -361,21 +407,21 @@ local function DibujarArbol(a)
             if r > 0 then
                 b.icono:SetDesaturated(false)
                 if r >= maximo then
-                    b:SetBackdropBorderColor(1, 0.82, 0, 1)
+                    PonerNodo(b, 'amarillo')
                     b.rango:SetTextColor(1, 0.82, 0)
                 else
-                    b:SetBackdropBorderColor(0.1, 1, 0.1, 1)
+                    PonerNodo(b, 'verde')
                     b.rango:SetTextColor(0.1, 1, 0.1)
                 end
                 b.rango:Show(); b.fondoRango:Show()
             elseif disponible then
                 b.icono:SetDesaturated(false)
-                b:SetBackdropBorderColor(0.1, 1, 0.1, 1)
+                PonerNodo(b, 'verde')
                 b.rango:SetTextColor(0.1, 1, 0.1)
                 b.rango:Show(); b.fondoRango:Show()
             else
                 b.icono:SetDesaturated(true)
-                b:SetBackdropBorderColor(0.35, 0.35, 0.35, 1)
+                PonerNodo(b, 'gris')
                 b.rango:Hide(); b.fondoRango:Hide()
             end
             b:Show()
