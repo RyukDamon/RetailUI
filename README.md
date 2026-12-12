@@ -86,7 +86,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **AtlasLoot Enhanced** y **Deadly Boss Mods (DBM)**: de sus datos se generó la base de jefes y objetos del historial de botín (`Modules\BaseBotin.lua`).
 - **RetailUI**, de Dmitriy (licencia MIT): la cabecera, las barras y los botones del seguimiento de misiones (`Textures\Seguimiento`), y las runas, los puntos de combo y los iconos de rol (`Textures\Extra`).
 - **DialogUI (WotLK)**, de José López (Sxus) y Bset (licencia MIT): las hojas de pergamino del libro de hechizos (`Textures\Libro`).
-- **New Era UI**, de Ashgaroth: referencia de aspecto del mapa; de allí salen las texturas del registro de misiones de Retail que usa el panel del mapa (`Textures\Mapa`, arte de Blizzard).
+- **New Era UI**, de Ashgaroth: referencia de aspecto del mapa; de allí salen las texturas del registro de misiones de Retail que usa el panel del mapa (`Textures\Mapa`), y el borde de metal y los recuadros interiores de las ventanas (`Textures\Marco`); todo es arte de Blizzard.
 - **Wowhead**: el formato de los códigos de talentos es el de su calculadora de WotLK.
 - **Blizzard Entertainment**: texturas e iconos del juego.
 

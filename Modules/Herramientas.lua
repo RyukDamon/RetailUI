@@ -95,16 +95,15 @@ end
 
 -----------------------------------
 -- Aspecto de las ventanas (piel)
---  * «negro»: el marco de piedra y metal del parche del cliente (el de personaje,
---    amigos, libro...), con retrato redondo opcional e interiores de mármol.
---    Usa las texturas y los bordes del propio parche; sin el parche, un fondo
---    negro opaco con manchas.
+--  * «negro»: el marco de piedra y metal de Retail, con retrato redondo opcional
+--    e interiores de mármol. Con texturas propias del addon: se ve igual en el
+--    cliente limpio, sin parches.
 --  * «dorado»: piedra dorada de la ventana de logros e interiores café u oscuros.
 
 local LOGROS = 'Interface\\AchievementFrame\\UI-Achievement-AchievementBackground'
 local PERGAMINO = 'Interface\\AchievementFrame\\UI-Achievement-Parchment-Horizontal'
-local ROCA = 'Interface\\FrameGeneral\\UI-Background-Rock'
-local MARMOL = 'Interface\\FrameGeneral\\UI-Background-Marble'
+local ROCA = 'Interface\\AddOns\\RetailUI\\Bandas\\Media\\FrameGeneral\\UI-Background-Rock'
+local MARMOL = 'Interface\\AddOns\\RetailUI\\Bandas\\Media\\FrameGeneral\\UI-Background-Marble'
 local MANCHAS_OSCURAS = 'Interface\\DialogFrame\\UI-DialogBox-Background-Dark'
 
 local MARCO = {
@@ -128,7 +127,8 @@ end
 
 local function Piel() return (H.Ajustes() or {}).piel or 'negro' end
 
--- ¿Está el parche con los marcos modernos? (bordes de nueve piezas y sus texturas)
+-- ¿Está el parche del cliente con los marcos modernos? Solo para detalles que
+-- no tienen reemplazo propio; los bordes de las ventanas ya no dependen de él
 function H.HayParche()
     return type(NineSliceUtils) == 'table' and type(NineSliceUtils.ApplyLayoutByName) == 'function'
         and type(NineSliceUtils.GetLayout) == 'function' and NineSliceUtils.GetLayout('PortraitFrameTemplate') ~= nil
@@ -139,11 +139,77 @@ local function Mosaico(t)
     if t.SetVertTile then t:SetVertTile(true) end
 end
 
+-- Bordes de nueve piezas con texturas propias (las del borde de metal y los
+-- recuadros interiores de Retail, tomadas de New Era UI): se ven igual en el
+-- cliente limpio, sin parches
+local MARCOS = 'Interface\\AddOns\\RetailUI\\Textures\\Marco\\'
+local PIEZA = {
+    -- archivo, izquierda, derecha, arriba, abajo
+    retratoTL = { 'MetalEsquinas', 0.001953, 0.294922, 0.298828, 0.591797 },
+    metalTL   = { 'MetalEsquinas', 0.001953, 0.294922, 0.001953, 0.294922 },
+    metalTR   = { 'MetalEsquinas', 0.298828, 0.591797, 0.001953, 0.294922 },
+    metalBL   = { 'MetalEsquinas', 0.298828, 0.423828, 0.298828, 0.423828 },
+    metalBR   = { 'MetalEsquinas', 0.427734, 0.552734, 0.298828, 0.423828 },
+    metalT    = { 'MetalBordesH', 0, 1, 0.003906, 0.589844 },
+    metalB    = { 'MetalBordesH', 0, 0.5, 0.597656, 0.847656 },
+    metalL    = { 'MetalBordesV', 0.001953, 0.294922, 0, 1 },
+    metalR    = { 'MetalBordesV', 0.298828, 0.591797, 0, 1 },
+    interiorTL = { 'Interior', 0.757812, 0.804688, 0.554688, 0.601562 },
+    interiorTR = { 'Interior', 0.820312, 0.867188, 0.554688, 0.601562 },
+    interiorBL = { 'Interior', 0.632812, 0.679688, 0.554688, 0.601562 },
+    interiorBR = { 'Interior', 0.695312, 0.742188, 0.554688, 0.601562 },
+    interiorT  = { 'InteriorH', 0, 1, 0.906250, 0.929688 },
+    interiorB  = { 'InteriorH', 0, 1, 0.867188, 0.890625 },
+    interiorL  = { 'InteriorV', 0.484375, 0.531250, 0, 1 },
+    interiorR  = { 'InteriorV', 0.562500, 0.609375, 0, 1 },
+}
+-- Disposiciones: piezas de las esquinas, su tamaño, el grosor de los bordes y
+-- dónde van las esquinas (como las plantillas de Retail)
+local DISPOSICION = {
+    retrato = { capa = 'OVERLAY', TL = 'retratoTL', TR = 'metalTR', BL = 'metalBL', BR = 'metalBR',
+        T = 'metalT', B = 'metalB', L = 'metalL', R = 'metalR',
+        arriba = 75, abajo = 32, lado = 75, xi = -13, xd = 4, ya = 16, yb = -3 },
+    metal = { capa = 'OVERLAY', TL = 'metalTL', TR = 'metalTR', BL = 'metalBL', BR = 'metalBR',
+        T = 'metalT', B = 'metalB', L = 'metalL', R = 'metalR',
+        arriba = 75, abajo = 32, lado = 75, xi = -8, xd = 4, ya = 16, yb = -3 },
+    interior = { capa = 'BORDER', TL = 'interiorTL', TR = 'interiorTR', BL = 'interiorBL', BR = 'interiorBR',
+        T = 'interiorT', B = 'interiorB', L = 'interiorL', R = 'interiorR',
+        esquina = 6, arriba = 3, abajo = 3, lado = 3, xi = 0, xd = 0, ya = 0, yb = 0 },
+}
+local NOMBRES = { PortraitFrameTemplate = 'retrato', ButtonFrameTemplateNoPortrait = 'metal', InsetFrameTemplate = 'interior' }
+
+local function Pieza(f, capa, nombre)
+    local p = PIEZA[nombre]
+    local t = f:CreateTexture(nil, capa)
+    t:SetTexture(MARCOS .. p[1])
+    t:SetTexCoord(p[2], p[3], p[4], p[5])
+    return t
+end
+
+-- Dibuja el borde en el propio marco f. tipo: 'retrato', 'metal' o 'interior'
+function H.Borde9(f, tipo)
+    local d = DISPOSICION[tipo] or DISPOSICION.metal
+    local capa = d.capa
+    local tl, tr, bl, br = Pieza(f, capa, d.TL), Pieza(f, capa, d.TR), Pieza(f, capa, d.BL), Pieza(f, capa, d.BR)
+    local esqA = d.esquina or d.arriba
+    local esqB = d.esquina or d.abajo
+    tl:SetWidth(esqA); tl:SetHeight(esqA); tl:SetPoint('TOPLEFT', f, 'TOPLEFT', d.xi, d.ya)
+    tr:SetWidth(esqA); tr:SetHeight(esqA); tr:SetPoint('TOPRIGHT', f, 'TOPRIGHT', d.xd, d.ya)
+    bl:SetWidth(esqB); bl:SetHeight(esqB); bl:SetPoint('BOTTOMLEFT', f, 'BOTTOMLEFT', d.xi, d.yb)
+    br:SetWidth(esqB); br:SetHeight(esqB); br:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', d.xd, d.yb)
+    local t, b, l, r = Pieza(f, capa, d.T), Pieza(f, capa, d.B), Pieza(f, capa, d.L), Pieza(f, capa, d.R)
+    t:SetHeight(d.arriba); t:SetPoint('TOPLEFT', tl, 'TOPRIGHT'); t:SetPoint('TOPRIGHT', tr, 'TOPLEFT')
+    b:SetHeight(d.abajo); b:SetPoint('BOTTOMLEFT', bl, 'BOTTOMRIGHT'); b:SetPoint('BOTTOMRIGHT', br, 'BOTTOMLEFT')
+    l:SetWidth(d.lado); l:SetPoint('TOPLEFT', tl, 'BOTTOMLEFT'); l:SetPoint('BOTTOMLEFT', bl, 'TOPLEFT')
+    r:SetWidth(d.lado); r:SetPoint('TOPRIGHT', tr, 'BOTTOMRIGHT'); r:SetPoint('BOTTOMRIGHT', br, 'TOPRIGHT')
+    return { tl, tr, bl, br, t, b, l, r }
+end
+
 local function Borde(f, disposicion, nivel)
     local b = CreateFrame('Frame', nil, f)
     b:SetAllPoints()
     b:SetFrameLevel((f:GetFrameLevel() or 1) + (nivel or 0))
-    pcall(NineSliceUtils.ApplyLayoutByName, b, disposicion)
+    H.Borde9(b, NOMBRES[disposicion] or disposicion)
     return b
 end
 
@@ -155,7 +221,7 @@ function H.Material(f, conRetrato)
         if m[k] then m[k]:Hide() end
     end
     local piel = Piel()
-    if piel ~= 'dorado' and H.HayParche() then
+    if piel ~= 'dorado' then
         f:SetBackdrop(nil)
         if not m.fondo then
             m.fondo = f:CreateTexture(nil, 'BACKGROUND')
@@ -163,15 +229,7 @@ function H.Material(f, conRetrato)
             Mosaico(m.fondo)
             m.fondo:SetPoint('TOPLEFT', 2, -21)
             m.fondo:SetPoint('BOTTOMRIGHT', -2, 2)
-            local ok, t = pcall(f.CreateTexture, f, nil, 'BACKGROUND', '_UI-Frame-TitleTileBg')
-            if ok and t then
-                t:ClearAllPoints()
-                t:SetPoint('TOPLEFT', 2, -3)
-                t:SetPoint('TOPRIGHT', -25, -3)
-                m.titulo = t
-            else
-                m.fondo:SetPoint('TOPLEFT', 2, -2)
-            end
+            -- La franja oscura del título ya viene dibujada en el borde de metal.
             -- El borde de metal va por encima del contenido, como en las ventanas del juego
             m.borde = Borde(f, conRetrato and 'PortraitFrameTemplate' or 'ButtonFrameTemplateNoPortrait', 8)
             if conRetrato then
@@ -218,8 +276,8 @@ local function PintarPanel(f)
         paneles[#paneles + 1] = f
     end
     for _, k in pairs(p) do if k.Hide then k:Hide() end end
-    -- Negro con el parche: mármol con el borde hundido del juego
-    if Piel() ~= 'dorado' and H.HayParche() then
+    -- Negro: mármol con el borde hundido de Retail
+    if Piel() ~= 'dorado' then
         f:SetBackdrop(nil)
         if not p.marmol then
             p.marmol = f:CreateTexture(nil, 'BACKGROUND')

@@ -156,32 +156,24 @@ local function CrearVentana()
     v:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) - 2)
     local H = DF.Herramientas
     local ajustes = H and H.Ajustes and H.Ajustes() or {}
-    local metal = ajustes.piel ~= 'dorado' and H and H.HayParche and H.HayParche()
+    local metal = ajustes.piel ~= 'dorado' and H and H.Borde9
     v.fondos = {}
     local fondo = WorldMapFrame:CreateTexture(nil, 'BACKGROUND')
     v.fondos[1] = fondo
     if metal then
-        fondo:SetTexture('Interface\\FrameGeneral\\UI-Background-Rock')
+        fondo:SetTexture('Interface\\AddOns\\RetailUI\\Bandas\\Media\\FrameGeneral\\UI-Background-Rock')
         if fondo.SetHorizTile then fondo:SetHorizTile(true); fondo:SetVertTile(true) end
         fondo:SetPoint('TOPLEFT', v, 'TOPLEFT', 2, -21)
         fondo:SetPoint('BOTTOMRIGHT', v, 'BOTTOMRIGHT', -2, 2)
-        local ok, t = pcall(WorldMapFrame.CreateTexture, WorldMapFrame, nil, 'BACKGROUND', '_UI-Frame-TitleTileBg')
-        if ok and t then
-            t:ClearAllPoints()
-            t:SetPoint('TOPLEFT', v, 'TOPLEFT', 2, -3)
-            t:SetPoint('TOPRIGHT', v, 'TOPRIGHT', -25, -3)
-            v.fondos[2] = t
-        else
-            fondo:SetPoint('TOPLEFT', v, 'TOPLEFT', 2, -2)
-        end
-        pcall(NineSliceUtils.ApplyLayoutByName, v, 'PortraitFrameTemplate')
+        -- Borde de metal con retrato (texturas propias: se ve sin parches)
+        H.Borde9(v, 'retrato')
         local retrato = v:CreateTexture(nil, 'ARTWORK')
         retrato:SetWidth(61); retrato:SetHeight(61)
         retrato:SetPoint('TOPLEFT', -6, 8)
         retrato:SetTexture('Interface\\QuestFrame\\UI-QuestLog-BookIcon')
         v.retrato = retrato
     else
-        -- Piel dorada, o sin el parche del cliente: borde fino y fondo oscuro o de logros
+        -- Piel dorada: borde fino y fondo de la ventana de logros
         fondo:SetPoint('TOPLEFT', v, 'TOPLEFT', 4, -4)
         fondo:SetPoint('BOTTOMRIGHT', v, 'BOTTOMRIGHT', -4, 4)
         if ajustes.piel == 'dorado' then

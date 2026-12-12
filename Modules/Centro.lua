@@ -160,7 +160,7 @@ local function CrearVentana()
     v.linea:SetHeight(1)
     v.linea:SetPoint('TOPLEFT', 12, -52)
     v.linea:SetPoint('TOPRIGHT', -12, -52)
-    local actualizar = H.Boton(v, 'Interface\\Buttons\\UI-RefreshButton', 'Volver a leer las bandas de este personaje', function()
+    local actualizar = H.Boton(v, 'Interface\\Buttons\\UI-RotationRight-Button-Up', 'Volver a leer las bandas de este personaje', function()
         if RequestRaidInfo then RequestRaidInfo() end
         Centro.Leer()
     end)
