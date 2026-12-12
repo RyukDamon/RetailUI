@@ -8,6 +8,10 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Mapa = {}
 DF.Mapa = Mapa
+-- Marco del que se cuelga lo que va sobre el mapa y escala que le da el juego;
+-- MapaZoom.lua los cambia por la vista con zoom
+function Mapa.Marco() return WorldMapDetailFrame end
+function Mapa.EscalaBase() return WorldMapDetailFrame:GetScale() or 1 end
 
 local PREDETERMINADO = {
     activado = true,
@@ -19,7 +23,8 @@ local PREDETERMINADO = {
     coordenadas = true,
     puntosLugares = true,    -- entradas de mazmorras y bandas, jefes de mundo
     puntosTransporte = true, -- barcos, zepelines, portales y tranvía
-    puntosServicios = true,  -- NPC de las ciudades (se aprenden al hablar con ellos)
+    puntosServicios = true,
+    zoom = true,             -- acercar con la rueda (MapaZoom.lua; se aplica al recargar)  -- NPC de las ciudades (se aprenden al hablar con ellos)
     texto = 100,        -- tamaño de los textos del mapa: lista, coordenadas y descripción (%)
 }
 
@@ -49,7 +54,7 @@ end
 local function ColocarAreas()
     if not WorldMapLevelDropDown or Grande() then return end
     WorldMapLevelDropDown:ClearAllPoints()
-    WorldMapLevelDropDown:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPLEFT', -14, 2)
+    WorldMapLevelDropDown:SetPoint('TOPLEFT', Mapa.Marco(), 'TOPLEFT', -14, 2)
 end
 
 -- Tamaño de los textos del mapa
@@ -105,7 +110,7 @@ local function CrearCoordenadas()
         self.jugador:ClearAllPoints()
         self.cursor:ClearAllPoints()
         -- Abajo a la izquierda, dentro del mapa; el cursor justo encima
-        self.jugador:SetPoint('BOTTOMLEFT', WorldMapDetailFrame, 'BOTTOMLEFT', 6, 6)
+        self.jugador:SetPoint('BOTTOMLEFT', Mapa.Marco(), 'BOTTOMLEFT', 6, 6)
         self.cursor:SetPoint('BOTTOMLEFT', self.jugador, 'TOPLEFT', 0, 3)
         if db and db.coordenadas then self:Show() else self:Hide() end
     end
@@ -121,7 +126,7 @@ local function CrearCoordenadas()
         else
             self.jugador:SetText('Jugador: --')
         end
-        if WorldMapDetailFrame:IsMouseOver() then
+        if Mapa.Marco():IsMouseOver() then
             local cx, cy = GetCursorPosition()
             local escala = WorldMapDetailFrame:GetEffectiveScale()
             local ancho, alto = WorldMapDetailFrame:GetWidth(), WorldMapDetailFrame:GetHeight()
@@ -155,8 +160,8 @@ local function CrearVentana()
     -- así siempre queda debajo del mapa, sea cual sea el orden de niveles que
     -- el juego dé a sus marcos al abrirlo
     local v = CreateFrame('Frame', 'RetailUIMapaVentana', WorldMapFrame)
-    v:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPLEFT', -2, BANDA_ARRIBA)
-    v:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'BOTTOMRIGHT', 3, -3)
+    v:SetPoint('TOPLEFT', Mapa.Marco(), 'TOPLEFT', -2, BANDA_ARRIBA)
+    v:SetPoint('BOTTOMRIGHT', Mapa.Marco(), 'BOTTOMRIGHT', 3, -3)
     -- El borde va por encima del mapa y del panel, pero debajo de los puntos de misión
     v:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) - 2)
     local H = DF.Herramientas
@@ -256,11 +261,11 @@ local function ColocarVentana()
     end
     local conPanel = Mapa.panel and Mapa.panel:IsShown()
     v:ClearAllPoints()
-    v:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPLEFT', -2, BANDA_ARRIBA)
+    v:SetPoint('TOPLEFT', Mapa.Marco(), 'TOPLEFT', -2, BANDA_ARRIBA)
     if conPanel then
         v:SetPoint('BOTTOMRIGHT', Mapa.panel, 'BOTTOMRIGHT', 3, -3)
     else
-        v:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'BOTTOMRIGHT', 3, -3)
+        v:SetPoint('BOTTOMRIGHT', Mapa.Marco(), 'BOTTOMRIGHT', 3, -3)
     end
     v.titulo:SetText(conPanel and 'Mapa y registro de misiones' or 'Mapa del mundo')
     v:Show()
@@ -282,7 +287,7 @@ local function ColocarVentana()
 
     -- La ventana queda centrada en la pantalla: se mueve la guía del juego,
     -- de la que cuelgan el mapa y todo lo demás
-    local s = WorldMapDetailFrame:GetScale() or 1
+    local s = Mapa.EscalaBase()
     local izq, arriba
     if WORLDMAP_SETTINGS.size == WORLDMAP_FULLMAP_SIZE then
         izq, arriba = 10, -69
@@ -304,7 +309,7 @@ local FLECHAS = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\PanelFlechas'
 local function CrearBotonPanel()
     local b = CreateFrame('Button', 'RetailUIMapaBotonPanel', WorldMapFrame)
     b:SetWidth(32); b:SetHeight(32)
-    b:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'BOTTOMRIGHT', -2, 1)
+    b:SetPoint('BOTTOMRIGHT', Mapa.Marco(), 'BOTTOMRIGHT', -2, 1)
     b:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) + 5)
     b:SetNormalTexture(FLECHAS)
     b:SetPushedTexture(FLECHAS)
@@ -480,11 +485,13 @@ local function Iniciar()
     end)
     hooksecurefunc(WorldMapDetailFrame, 'SetScale', function(_, escala) blobEscala = escala end)
 
+    -- El mapa dentro de una vista con zoom (MapaZoom.lua): todo lo demás se cuelga de ella
+    if Mapa.CrearVista and db.zoom ~= false then Mapa.CrearVista() end
     Mapa.coordenadas = CrearCoordenadas()
     Mapa.ventana = CrearVentana()
     Mapa.panel = Mapa.CrearPanel((WORLDMAP_POI_FRAMELEVEL or 100) - 10)
-    Mapa.panel:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPRIGHT', 0, 0)
-    Mapa.panel:SetPoint('BOTTOMLEFT', WorldMapDetailFrame, 'BOTTOMRIGHT', 0, 0)
+    Mapa.panel:SetPoint('TOPLEFT', Mapa.Marco(), 'TOPRIGHT', 0, 0)
+    Mapa.panel:SetPoint('BOTTOMLEFT', Mapa.Marco(), 'BOTTOMRIGHT', 0, 0)
     Mapa.botonPanel = CrearBotonPanel()
     Mapa.ruta = Mapa.CrearRuta(Mapa.ventana)
     Mapa.filtro = Mapa.CrearFiltro()

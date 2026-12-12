@@ -282,7 +282,7 @@ Mapa.OPCIONES_FILTRO = {
 function Mapa.CrearFiltro()
     local b = CreateFrame('Button', 'RetailUIMapaFiltro', WorldMapFrame)
     b:SetWidth(32); b:SetHeight(32)
-    b:SetPoint('TOPRIGHT', WorldMapDetailFrame, 'TOPRIGHT', -6, -6)
+    b:SetPoint('TOPRIGHT', Mapa.Marco(), 'TOPRIGHT', -6, -6)
     b:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) + 5)
     local fondo = b:CreateTexture(nil, 'BACKGROUND')
     fondo:SetTexture('Interface\\Minimap\\UI-Minimap-Background')

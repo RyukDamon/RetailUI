@@ -236,7 +236,8 @@ function Mapa.RefrescarPuntos()
         local id, piso = Mapa.MapaActual()
         local ancho, alto = WorldMapDetailFrame:GetWidth(), WorldMapDetailFrame:GetHeight()
         -- En el mapa pequeño los iconos se achican menos que el mapa
-        local tam = 20 / math.sqrt(math.max(WorldMapDetailFrame:GetScale() or 1, 0.4))
+        -- Los iconos van dentro del mapa: se compensa el zoom para que no crezcan
+        local tam = 20 / math.sqrt(math.max(Mapa.EscalaBase(), 0.4)) / (Mapa.Zoom and Mapa.Zoom() or 1)
         for _, fuente in ipairs(fuentes) do
             for _, p in ipairs(fuente.Obtener(id, piso) or {}) do
                 local tipo = TIPOS[p.tipo]
