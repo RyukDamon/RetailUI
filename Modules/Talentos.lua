@@ -17,11 +17,14 @@ local db, global
 
 local Aviso = DF.Herramientas.Aviso
 
-local ICONO, PASO_X, PASO_Y = 32, 50, 39
+-- Árboles grandes: ocupan todo el alto de la ventana; «Restablecer» va debajo, fuera del árbol
+local ICONO, PASO_X, PASO_Y = 36, 60, 44
 local COLUMNAS, POR_NIVEL = 4, 5
 local ANCHO_ARBOL = COLUMNAS * PASO_X + 22
 local ARRIBA_ARBOL = 34      -- cabecera del árbol
-local ALTO_ARBOL = ARRIBA_ARBOL + 11 * PASO_Y + 46
+local ALTO_ARBOL = ARRIBA_ARBOL + 6 + 10 * PASO_Y + ICONO + 12
+-- Margen a los lados para que las 4 columnas queden centradas en el árbol
+local MARGEN_ARBOL = (ANCHO_ARBOL - (COLUMNAS - 1) * PASO_X - ICONO) / 2
 local MAX_PUNTOS_ARBOL = 71
 local ARRIBA_VENTANA = 56    -- los árboles y el panel de la derecha empiezan aquí
 -- Misma medida que el libro de hechizos abierto (Hechizos.MedidaGrande), como en Retail
@@ -40,7 +43,7 @@ for _, n in ipairs({ 'WarriorArms', 'WarriorFury', 'WarriorProtection', 'Paladin
     FONDOS_RETAIL[n] = true
 end
 local NODO = { amarillo = 0, verde = 1, gris = 2 } -- celda del atlas (64 px cada una)
-local MARCO_NODO = ICONO + 8                      -- el marco de 40 sobre el botón de 32
+local MARCO_NODO = math.floor(ICONO * 1.25 + 0.5) -- el marco (40 sobre 32) a escala del botón
 
 -- Nombre de la clase en las direcciones de Wowhead
 local SLUG = {
@@ -223,7 +226,7 @@ local function Linea(arbol, n)
 end
 
 local function Centro(nivel, columna)
-    return 11 + (columna - 1) * PASO_X + ICONO / 2, -(ARRIBA_ARBOL + 6 + (nivel - 1) * PASO_Y + ICONO / 2)
+    return MARGEN_ARBOL + (columna - 1) * PASO_X + ICONO / 2, -(ARRIBA_ARBOL + 6 + (nivel - 1) * PASO_Y + ICONO / 2)
 end
 
 local function CrearBotonTalento(a, i)
@@ -326,8 +329,8 @@ local function CrearArbol(v, n)
     -- Restablecer: quita los puntos sin confirmar de este árbol
     a.restablecer = CreateFrame('Button', nil, a, 'UIPanelButtonTemplate')
     a.restablecer:SetHeight(22)
-    a.restablecer:SetPoint('BOTTOMLEFT', 8, 8)
-    a.restablecer:SetPoint('BOTTOMRIGHT', -8, 8)
+    a.restablecer:SetPoint('TOPLEFT', a, 'BOTTOMLEFT', 8, -4)
+    a.restablecer:SetPoint('TOPRIGHT', a, 'BOTTOMRIGHT', -8, -4)
     a.restablecer:SetText('Restablecer')
     a.restablecer:SetScript('OnClick', function()
         if not EsActivo() then return end
@@ -894,13 +897,14 @@ local function CrearVentana()
             return { 'Talentos de ' .. quien .. ' (' .. table.concat(r, '/') .. '): ' .. Talentos.Enlace(false) }
         end)
     end, 'Envía el enlace de estos talentos al chat')
-    compartir:SetPoint('LEFT', copiar, 'RIGHT', 4, 0)
+    -- El panel de glifos es angosto: Compartir baja a la fila de «Ventana clásica»
+    compartir:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -368)
     v.compartir = compartir
     local clasica = BotonAbajo(v, 'Ventana clásica', 110, function()
         v:Hide()
         Talentos.Clasica()
     end, 'Abre la ventana de talentos original del juego')
-    clasica:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -368)
+    clasica:SetPoint('LEFT', compartir, 'RIGHT', 4, 0)
     v.clasica = clasica
 
     -- Mirando a otro personaje: copiar sus talentos a los tuyos o volver a los tuyos

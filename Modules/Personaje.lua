@@ -372,10 +372,6 @@ Lista('conjuntos', 'Conjuntos', {
     Cuantos = function() return GetNumEquipmentSets and GetNumEquipmentSets() or 0 end,
     Fila = function(i)
         local nombre, icono = GetEquipmentSetInfo(i)
-        return { texto = nombre, icono = icono }
-    end,
-    Fila = function(i)
-        local nombre, icono = GetEquipmentSetInfo(i)
         return { texto = nombre, icono = icono, marcada = nombre == Personaje.elegido }
     end,
     -- Clic: elegirlo; doble clic: equiparlo
@@ -390,7 +386,13 @@ Lista('conjuntos', 'Conjuntos', {
     Ayuda = function(i)
         local nombre = GetEquipmentSetInfo(i)
         if GameTooltip.SetEquipmentSet then GameTooltip:SetEquipmentSet(nombre) else GameTooltip:SetText(nombre or '', 1, 1, 1) end
-        GameTooltip:AddLine('Clic: elegirlo. Doble clic: equiparlo', 0.6, 0.6, 0.6)
+        GameTooltip:AddLine('Clic: elegirlo. Doble clic: equiparlo. «+»: ver sus piezas', 0.6, 0.6, 0.6)
+    end,
+    Ayudar = function(f)
+        if not f.indice then return end
+        GameTooltip:SetOwner(f, 'ANCHOR_RIGHT')
+        LISTAS.conjuntos.Ayuda(f.indice)
+        GameTooltip:Show()
     end,
     vacio = 'No tienes conjuntos de equipo. Con «Nuevo» guardas el equipo que llevas puesto.',
 })
@@ -512,9 +514,12 @@ function Personaje.DibujarLista()
     local lado = ventana.lado
     local l = LISTAS[db.lado] or LISTAS.reputacion
     for _, t in ipairs(lado.pestanas) do t:Marcar(t.clave == l.clave) end
-    local total = l.Cuantos()
+    -- Los conjuntos van como fichas grandes; las demás listas, en filas
+    local enFichas = l.clave == 'conjuntos'
+    local cuantos = l.Cuantos()
+    local total = enFichas and 0 or cuantos
     local visibles = lado.visibles
-    FauxScrollFrame_Update(lado.desplazar, total, visibles, ALTO_FILA)
+    if not enFichas then FauxScrollFrame_Update(lado.desplazar, total, visibles, ALTO_FILA) end
     local desde = FauxScrollFrame_GetOffset(lado.desplazar) or 0
     for k = 1, visibles do
         local b = filas[k] or CrearFila(lado, k)
@@ -531,8 +536,9 @@ function Personaje.DibujarLista()
             b:Hide()
         end
     end
-    if total == 0 and l.vacio then lado.vacio:SetText(l.vacio); lado.vacio:Show() else lado.vacio:Hide() end
-    Personaje.BotonesConjuntos(l.clave == 'conjuntos')
+    Personaje.DibujarFichas(enFichas)
+    if cuantos == 0 and l.vacio then lado.vacio:SetText(l.vacio); lado.vacio:Show() else lado.vacio:Hide() end
+    Personaje.BotonesConjuntos(enFichas)
 end
 
 function Personaje.Lado(clave)
@@ -643,9 +649,11 @@ local function CrearVentana()
     lado.desplazar:SetPoint('TOPLEFT', 8, -40)
     lado.desplazar:SetPoint('BOTTOMRIGHT', -30, 40)
     lado.desplazar:SetScript('OnVerticalScroll', function(self, d)
-        FauxScrollFrame_OnVerticalScroll(self, d, ALTO_FILA, Personaje.DibujarLista)
+        FauxScrollFrame_OnVerticalScroll(self, d, db.lado == 'conjuntos' and 46 or ALTO_FILA, Personaje.DibujarLista)
     end)
     lado.visibles = math.floor((alto - ARRIBA - 12 - 40 - 40) / ALTO_FILA)
+    lado.altoUtil = alto - ARRIBA - 12 - 40 - 40
+    lado.anchoUtil = anchoLado - 8 - 32
     lado.vacio = lado:CreateFontString(nil, 'OVERLAY', 'GameFontDisable')
     lado.vacio:SetPoint('TOPLEFT', 16, -56)
     lado.vacio:SetPoint('RIGHT', -16, 0)
@@ -691,6 +699,155 @@ function Personaje.Encabezado()
     ventana.nivel:SetText(texto)
     if c then ventana.nivel:SetTextColor(c.r, c.g, c.b) end
     if ventana.retrato and SetPortraitTexture then SetPortraitTexture(ventana.retrato, 'player') end
+end
+
+-----------------------------------
+-- Conjuntos como fichas a todo el ancho (como en Retail): icono grande, nombre,
+-- cuántas piezas lleva puestas y una flecha que despliega las piezas del conjunto.
+
+local ALTO_FICHA, LADO_PIEZA = 46, 28
+local fichas = {}
+Personaje.abiertos = {}
+
+-- Piezas de un conjunto: { hueco, idObjeto, puesta }
+function Personaje.Piezas(nombre)
+    local r = {}
+    local ids = GetEquipmentSetItemIDs and GetEquipmentSetItemIDs(nombre)
+    if not ids then return r end
+    for hueco = 1, 19 do
+        local id = ids[hueco]
+        if id and id > 1 then -- 0 vacío, 1 ignorado
+            local puesto = GetInventoryItemID and GetInventoryItemID('player', hueco)
+            r[#r + 1] = { hueco, id, puesto == id }
+        end
+    end
+    return r
+end
+
+local function CrearPieza(f, i)
+    local p = CreateFrame('Button', nil, f)
+    p:SetWidth(LADO_PIEZA); p:SetHeight(LADO_PIEZA)
+    p.tex = p:CreateTexture(nil, 'ARTWORK')
+    p.tex:SetPoint('TOPLEFT', 2, -2); p.tex:SetPoint('BOTTOMRIGHT', -2, 2)
+    p.marco = p:CreateTexture(nil, 'BACKGROUND')
+    p.marco:SetAllPoints()
+    p:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square', 'ADD')
+    p:SetScript('OnEnter', function(self)
+        if not self.id then return end
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        GameTooltip:SetHyperlink('item:' .. self.id)
+        GameTooltip:AddLine(self.puesta and 'Lo llevas puesto' or 'No lo llevas puesto', self.puesta and 0.2 or 1, self.puesta and 1 or 0.5, 0.2)
+        GameTooltip:Show()
+    end)
+    p:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    f.piezas[i] = p
+    return p
+end
+
+local function CrearFicha(lado, k)
+    local f = CreateFrame('Button', nil, lado)
+    f:SetHeight(ALTO_FICHA)
+    f:RegisterForClicks('LeftButtonUp')
+    f.fondo = f:CreateTexture(nil, 'BACKGROUND')
+    f.fondo:SetAllPoints()
+    f.elegida = f:CreateTexture(nil, 'BORDER')
+    f.elegida:SetAllPoints()
+    f.elegida:SetTexture(1, 0.82, 0, 0.16)
+    f.raya = f:CreateTexture(nil, 'ARTWORK')
+    f.raya:SetHeight(1)
+    f.raya:SetPoint('BOTTOMLEFT'); f.raya:SetPoint('BOTTOMRIGHT')
+    f.raya:SetTexture(1, 0.82, 0, 0.25)
+    f.brillo = f:CreateTexture(nil, 'HIGHLIGHT')
+    f.brillo:SetPoint('TOPLEFT'); f.brillo:SetPoint('RIGHT')
+    f.brillo:SetHeight(ALTO_FICHA)
+    f.brillo:SetTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight')
+    f.brillo:SetBlendMode('ADD')
+    f.icono = f:CreateTexture(nil, 'ARTWORK')
+    f.icono:SetWidth(38); f.icono:SetHeight(38)
+    f.icono:SetPoint('TOPLEFT', 4, -4)
+    f.nombre = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+    f.nombre:SetPoint('TOPLEFT', f.icono, 'TOPRIGHT', 8, -2)
+    f.nombre:SetJustifyH('LEFT')
+    f.detalle = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+    f.detalle:SetPoint('TOPLEFT', f.nombre, 'BOTTOMLEFT', 0, -3)
+    f.detalle:SetJustifyH('LEFT')
+    f.puesto = f:CreateTexture(nil, 'OVERLAY')
+    f.puesto:SetWidth(22); f.puesto:SetHeight(22)
+    f.puesto:SetPoint('TOPRIGHT', -30, -12)
+    f.puesto:SetTexture('Interface\\Buttons\\UI-CheckBox-Check')
+    f.flecha = CreateFrame('Button', nil, f)
+    f.flecha:SetWidth(20); f.flecha:SetHeight(20)
+    f.flecha:SetPoint('TOPRIGHT', -6, -13)
+    f.flecha:SetScript('OnClick', function(self)
+        local n = self:GetParent().conjunto
+        Personaje.abiertos[n] = not Personaje.abiertos[n] or nil
+        Personaje.DibujarLista()
+    end)
+    f.piezas = {}
+    f:SetScript('OnClick', function(self)
+        LISTAS.conjuntos.Clic(self.indice)
+        Personaje.DibujarLista()
+    end)
+    f:SetScript('OnEnter', function(self) LISTAS.conjuntos.Ayudar(self) end)
+    f:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    fichas[k] = f
+    return f
+end
+
+function Personaje.DibujarFichas(ver)
+    local lado = ventana.lado
+    if not ver then
+        for _, f in ipairs(fichas) do f:Hide() end
+        return
+    end
+    local total = GetNumEquipmentSets and GetNumEquipmentSets() or 0
+    local desde = FauxScrollFrame_GetOffset(lado.desplazar) or 0
+    local ancho = lado.anchoUtil
+    local porFila = math.max(1, math.floor((ancho - 12) / (LADO_PIEZA + 2)))
+    local y, k, cabe = -40, 0, 0
+    for i = desde + 1, total do
+        local nombre, icono = GetEquipmentSetInfo(i)
+        local piezas = Personaje.Piezas(nombre)
+        local abierta = Personaje.abiertos[nombre]
+        local filasPiezas = abierta and math.max(1, math.ceil(#piezas / porFila)) or 0
+        local alto = ALTO_FICHA + (abierta and filasPiezas * (LADO_PIEZA + 2) + 6 or 0)
+        if k > 0 and -y + alto > lado.altoUtil then break end
+        k = k + 1
+        local f = fichas[k] or CrearFicha(lado, k)
+        f.indice, f.conjunto = i, nombre
+        f:ClearAllPoints()
+        f:SetPoint('TOPLEFT', 8, y)
+        f:SetWidth(ancho)
+        f:SetHeight(alto)
+        f.icono:SetTexture(icono)
+        f.nombre:SetText(nombre)
+        local puestas = 0
+        for _, p in ipairs(piezas) do if p[3] then puestas = puestas + 1 end end
+        local completo = #piezas > 0 and puestas == #piezas
+        f.detalle:SetText(#piezas .. ' objetos · puestos: ' .. puestas .. (completo and '' or (' · faltan: ' .. (#piezas - puestas))))
+        if completo then f.puesto:Show() else f.puesto:Hide() end
+        f.fondo:SetTexture(0, 0, 0, completo and 0.65 or 0.45)
+        if nombre == Personaje.elegido then f.elegida:Show() else f.elegida:Hide() end
+        local signo = abierta and 'Interface\\Buttons\\UI-MinusButton-Up' or 'Interface\\Buttons\\UI-PlusButton-Up'
+        f.flecha:SetNormalTexture(signo)
+        for j, p in ipairs(abierta and piezas or {}) do
+            local b = f.piezas[j] or CrearPieza(f, j)
+            local fila, col = math.floor((j - 1) / porFila), (j - 1) % porFila
+            b:ClearAllPoints()
+            b:SetPoint('TOPLEFT', 6 + col * (LADO_PIEZA + 2), -(ALTO_FICHA + fila * (LADO_PIEZA + 2)))
+            b.id, b.puesta = p[2], p[3]
+            b.tex:SetTexture(GetItemIcon and GetItemIcon(p[2]) or nil)
+            b.tex:SetVertexColor(1, 1, 1)
+            if p[3] then b.marco:SetTexture(0.2, 0.8, 0.2, 0.8) else b.marco:SetTexture(0.4, 0.4, 0.4, 0.8) end
+            b:Show()
+        end
+        for j = (abierta and #piezas or 0) + 1, #f.piezas do f.piezas[j]:Hide() end
+        f:Show()
+        y = y - alto - 4
+        cabe = cabe + 1
+    end
+    for j = k + 1, #fichas do fichas[j]:Hide() end
+    FauxScrollFrame_Update(lado.desplazar, total, math.max(1, cabe), ALTO_FICHA)
 end
 
 -----------------------------------
