@@ -664,6 +664,7 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
         -- La ventana se crea ya: sus botones seguros no se pueden preparar en combate
         CrearVentana()
         if db.activado then Reemplazar(true) end
+        Pestanas(); Dibujar()
         return
     end
     if not ventana then return end
@@ -677,6 +678,9 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
             if UISpecialFrames[i] == 'DFLibro' then table.remove(UISpecialFrames, i) end
         end
         if ventana.buscar then ventana.buscar:ClearFocus() end
+        -- Este aviso llega justo antes de que el juego bloquee los botones seguros:
+        -- se deja el libro dibujado para que al abrirlo en combate tenga sus hechizos
+        if not Combate() then Medidas(); Pestanas(); Dibujar() end
     elseif evento == 'PLAYER_REGEN_ENABLED' then
         local esta = false
         for _, n in ipairs(UISpecialFrames) do if n == 'DFLibro' then esta = true end end
@@ -685,11 +689,12 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
             pendiente = nil
             PonerTeclas()
             Medidas()
-            if ventana:IsShown() then Pestanas(); Dibujar() end
+            Pestanas(); Dibujar()
         end
     elseif evento == 'UNIT_PET' and arg1 ~= 'player' then
         return
-    elseif ventana:IsShown() then
+    else
+        -- Se dibuja aunque esté cerrado, así siempre está listo para abrirse en combate
         Pestanas()
         Dibujar()
     end
