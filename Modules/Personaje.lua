@@ -11,7 +11,7 @@ local H = DF.Herramientas
 local Personaje = {}
 DF.Personaje = Personaje
 
-local PREDETERMINADO = { profile = { activado = true, escala = 0.9, lado = 'reputacion' } }
+local PREDETERMINADO = { profile = { activado = true, escala = 0.9, lado = 'conjuntos' } }
 local db
 local ventana
 
@@ -123,9 +123,9 @@ function Personaje.Estadisticas()
     local N = DF.NivelObjeto
     if N and N.Calcular then
         local medio, gs = N.Calcular('player')
-        local l = { { 'Nivel medio', medio and medio > 0 and string.format('%.1f', medio) or '-' } }
-        if gs and gs > 0 then l[2] = { 'GearScore', tostring(gs) } end
-        s[#s + 1] = { 'Nivel de objeto', l }
+        local l = {}
+        if gs and gs > 0 then l[1] = { 'GearScore', tostring(gs) } end
+        s[#s + 1] = { 'Nivel de objeto', l, grande = medio and medio > 0 and string.format('%.1f', medio) or '-' }
     end
     local l = {}
     for i, nombre in ipairs(ATRIBUTOS) do
@@ -187,6 +187,7 @@ function Personaje.Estadisticas()
 end
 
 local cabeceras, lineas = {}, {}
+local grande -- el número grande del nivel de objeto
 
 local function Cabecera(p, i)
     local c = cabeceras[i]
@@ -230,6 +231,16 @@ function Personaje.DibujarEstadisticas()
         c.texto:SetText(sec[1])
         c:Show()
         y = y - 26
+        -- El nivel de objeto en grande, como en Retail
+        if sec.grande then
+            if not grande then grande = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormalHuge') end
+            local g = grande
+            g:ClearAllPoints(); g:SetPoint('TOP', 0, y - 2)
+            g:SetText(sec.grande)
+            g:SetTextColor(0.64, 0.21, 0.93)
+            g:Show()
+            y = y - 32
+        end
         for _, fila in ipairs(sec[2]) do
             nl = nl + 1
             local l = Linea(p, nl)
@@ -252,11 +263,11 @@ end
 -- = { valor, max, r, g, b, texto }, derecha, marcada }, Clic(i, boton) y Ayuda(i).
 
 local LISTAS = {}
-local ORDEN_LISTAS = {}
+-- Orden de las pestañas de la derecha
+local ORDEN_LISTAS = { 'conjuntos', 'monedas', 'habilidades', 'reputacion', 'titulos' }
 local function Lista(clave, nombre, datos)
     datos.clave, datos.nombre = clave, nombre
     LISTAS[clave] = datos
-    ORDEN_LISTAS[#ORDEN_LISTAS + 1] = clave
 end
 
 -- Reputación
@@ -363,18 +374,25 @@ Lista('conjuntos', 'Conjuntos', {
         local nombre, icono = GetEquipmentSetInfo(i)
         return { texto = nombre, icono = icono }
     end,
+    Fila = function(i)
+        local nombre, icono = GetEquipmentSetInfo(i)
+        return { texto = nombre, icono = icono, marcada = nombre == Personaje.elegido }
+    end,
+    -- Clic: elegirlo; doble clic: equiparlo
     Clic = function(i)
         local nombre = GetEquipmentSetInfo(i)
-        if Combate() then Aviso('en combate no se puede cambiar de equipo.') return end
-        if EquipmentManager_EquipSet then EquipmentManager_EquipSet(nombre)
-        elseif UseEquipmentSet then UseEquipmentSet(nombre) end
+        local ahora = GetTime and GetTime() or 0
+        if Personaje.elegido == nombre and Personaje.clicConjunto and ahora - Personaje.clicConjunto < 0.4 then
+            Personaje.Equipar(nombre)
+        end
+        Personaje.elegido, Personaje.clicConjunto = nombre, ahora
     end,
     Ayuda = function(i)
         local nombre = GetEquipmentSetInfo(i)
         if GameTooltip.SetEquipmentSet then GameTooltip:SetEquipmentSet(nombre) else GameTooltip:SetText(nombre or '', 1, 1, 1) end
-        GameTooltip:AddLine('Clic: equiparlo', 0.6, 0.6, 0.6)
+        GameTooltip:AddLine('Clic: elegirlo. Doble clic: equiparlo', 0.6, 0.6, 0.6)
     end,
-    vacio = 'No tienes conjuntos de equipo. Usa «Gestionar conjuntos» para guardar el equipo que llevas puesto.',
+    vacio = 'No tienes conjuntos de equipo. Con «Nuevo» guardas el equipo que llevas puesto.',
 })
 
 -- Habilidades (armas, defensa, idiomas...): en WotLK importan
@@ -514,7 +532,7 @@ function Personaje.DibujarLista()
         end
     end
     if total == 0 and l.vacio then lado.vacio:SetText(l.vacio); lado.vacio:Show() else lado.vacio:Hide() end
-    if l.clave == 'conjuntos' then lado.gestionar:Show() else lado.gestionar:Hide() end
+    Personaje.BotonesConjuntos(l.clave == 'conjuntos')
 end
 
 function Personaje.Lado(clave)
@@ -575,7 +593,11 @@ local function CrearVentana()
     v:SetScript('OnDragStop', function(self) self:StopMovingOrSizing() end)
     tinsert(UISpecialFrames, 'DFPersonaje')
 
-    v.titulo = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    -- El nombre va en un marco por encima del borde de metal (que tapa lo de la ventana)
+    v.arriba = CreateFrame('Frame', nil, v)
+    v.arriba:SetAllPoints()
+    v.arriba:SetFrameLevel(v:GetFrameLevel() + 12)
+    v.titulo = v.arriba:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     v.titulo:SetPoint('TOP', 0, -6)
     local cerrar = CreateFrame('Button', nil, v, 'UIPanelCloseButton')
     cerrar:SetPoint('TOPRIGHT', 2, 2)
@@ -629,11 +651,7 @@ local function CrearVentana()
     lado.vacio:SetPoint('RIGHT', -16, 0)
     lado.vacio:SetJustifyH('LEFT')
     -- Conjuntos: el gestor del juego (guardar, cambiar icono, borrar) al lado de la ventana
-    lado.gestionar = CreateFrame('Button', nil, lado, 'UIPanelButtonTemplate')
-    lado.gestionar:SetWidth(160); lado.gestionar:SetHeight(22)
-    lado.gestionar:SetPoint('BOTTOM', 0, 10)
-    lado.gestionar:SetText('Gestionar conjuntos')
-    lado.gestionar:SetScript('OnClick', function() Personaje.Gestor() end)
+    Personaje.CrearGestor(lado)
 
     v:SetPoint('CENTER', 0, 20)
     v:SetScript('OnShow', function()
@@ -649,7 +667,7 @@ local function CrearVentana()
     end)
     v:SetScript('OnHide', function()
         if PlaySound then PlaySound('igCharacterInfoClose') end
-        if GearManagerDialog and GearManagerDialog:IsShown() then GearManagerDialog:Hide() end
+        if ventana.lado.editor then ventana.lado.editor:Hide() end
     end)
     -- Las estadísticas cambian a menudo: se redibujan como mucho cada 0,2 s
     local espera = 0
@@ -675,17 +693,221 @@ function Personaje.Encabezado()
     if ventana.retrato and SetPortraitTexture then SetPortraitTexture(ventana.retrato, 'player') end
 end
 
--- El gestor de conjuntos del juego, pegado a la derecha de la ventana
-function Personaje.Gestor()
-    local g = GearManagerDialog
-    if not g then return end
-    if g:IsShown() then g:Hide() return end
-    Guardar(g)
-    g:SetParent(ventana)
-    g:ClearAllPoints()
-    g:SetPoint('TOPLEFT', ventana, 'TOPRIGHT', 2, -40)
-    g:SetFrameStrata('DIALOG')
-    g:Show()
+-----------------------------------
+-- Conjuntos de equipo, todo dentro de la ventana:
+-- abajo Equipar, Guardar (el equipo puesto en el elegido), Eliminar y Nuevo;
+-- «Nuevo» abre en la misma lista el nombre y los iconos.
+
+local MAX_CONJUNTOS = 10
+local POR_FILA, FILAS_ICONOS, LADO_ICONO = 7, 9, 34
+
+function Personaje.Equipar(nombre)
+    if not nombre then return end
+    if Combate() then Aviso('en combate no se puede cambiar de equipo.') return end
+    if EquipmentManager_EquipSet then EquipmentManager_EquipSet(nombre)
+    elseif UseEquipmentSet then UseEquipmentSet(nombre) end
+end
+
+-- Iconos para un conjunto: lo que llevas puesto (índice negativo) y los de macros
+function Personaje.Iconos()
+    local t = {}
+    for hueco = 1, 19 do
+        local tex = GetInventoryItemTexture and GetInventoryItemTexture('player', hueco)
+        if tex then t[#t + 1] = { tex, -hueco } end
+    end
+    for i = 1, (GetNumMacroIcons and GetNumMacroIcons() or 0) do
+        t[#t + 1] = { GetMacroIconInfo(i), i }
+    end
+    return t
+end
+
+-- Índice del icono que ya usa un conjunto (para guardarlo sin cambiarle el icono)
+local function IndiceDeIcono(tex)
+    for _, ic in ipairs(Personaje.Iconos()) do
+        if ic[1] and tex and ic[1]:lower() == tex:lower() then return ic[2] end
+    end
+    return 1
+end
+
+local function Grabar(nombre, indice)
+    if SaveEquipmentSet then SaveEquipmentSet(nombre, indice) end
+    Personaje.elegido = nombre
+    Personaje.DibujarLista()
+end
+Personaje.Grabar = Grabar
+
+StaticPopupDialogs['DF_PERSONAJE_BORRAR_CONJUNTO'] = {
+    text = '¿Borrar el conjunto de equipo «%s»?',
+    button1 = 'Borrar', button2 = 'Cancelar',
+    OnAccept = function(self)
+        if DeleteEquipmentSet then DeleteEquipmentSet(self.data) end
+        Personaje.elegido = nil
+        Personaje.DibujarLista()
+    end,
+    timeout = 0, whileDead = 1, hideOnEscape = 1,
+}
+StaticPopupDialogs['DF_PERSONAJE_GUARDAR_CONJUNTO'] = {
+    text = '¿Guardar en «%s» el equipo que llevas puesto?',
+    button1 = 'Guardar', button2 = 'Cancelar',
+    OnAccept = function(self) Grabar(self.data.nombre, self.data.indice) end,
+    timeout = 0, whileDead = 1, hideOnEscape = 1,
+}
+
+local function Confirmar(clave, nombre, datos)
+    local d = StaticPopup_Show and StaticPopup_Show(clave, nombre)
+    if d then d.data = datos end
+    return d
+end
+
+-- Guarda el equipo puesto en un conjunto (pregunta si ya existe)
+function Personaje.GuardarConjunto(nombre, indice)
+    if not nombre or nombre == '' then return end
+    local existe = GetEquipmentSetInfoByName and GetEquipmentSetInfoByName(nombre)
+    if existe then
+        Confirmar('DF_PERSONAJE_GUARDAR_CONJUNTO', nombre, { nombre = nombre, indice = indice or IndiceDeIcono(existe) })
+        return
+    end
+    if (GetNumEquipmentSets and GetNumEquipmentSets() or 0) >= MAX_CONJUNTOS then
+        Aviso('ya tienes ' .. MAX_CONJUNTOS .. ' conjuntos de equipo, el máximo.')
+        return
+    end
+    Grabar(nombre, indice or 1)
+    return true
+end
+
+local function Boton(p, texto, ancho, fn)
+    local b = CreateFrame('Button', nil, p, 'UIPanelButtonTemplate')
+    b:SetWidth(ancho); b:SetHeight(22)
+    b:SetText(texto)
+    b:SetScript('OnClick', fn)
+    return b
+end
+
+function Personaje.CrearGestor(lado)
+    local botones = {}
+    lado.botonesConjuntos = botones
+    botones.equipar = Boton(lado, 'Equipar', 80, function() Personaje.Equipar(Personaje.elegido) end)
+    botones.guardar = Boton(lado, 'Guardar', 80, function()
+        if Personaje.elegido then Personaje.GuardarConjunto(Personaje.elegido) end
+    end)
+    botones.eliminar = Boton(lado, 'Eliminar', 80, function()
+        if Personaje.elegido then Confirmar('DF_PERSONAJE_BORRAR_CONJUNTO', Personaje.elegido, Personaje.elegido) end
+    end)
+    botones.nuevo = Boton(lado, 'Nuevo', 80, function() Personaje.Editor(true) end)
+    botones.equipar:SetPoint('BOTTOMLEFT', 10, 10)
+    botones.guardar:SetPoint('LEFT', botones.equipar, 'RIGHT', 4, 0)
+    botones.eliminar:SetPoint('LEFT', botones.guardar, 'RIGHT', 4, 0)
+    botones.nuevo:SetPoint('BOTTOMRIGHT', -10, 10)
+
+    -- Editor de un conjunto nuevo: tapa la lista mientras está abierto
+    local e = CreateFrame('Frame', nil, lado)
+    lado.editor = e
+    e:SetPoint('TOPLEFT', 8, -38)
+    e:SetPoint('BOTTOMRIGHT', -8, 8)
+    e:SetFrameLevel(lado:GetFrameLevel() + 8)
+    e:EnableMouse(true)
+    e.fondo = e:CreateTexture(nil, 'BACKGROUND')
+    e.fondo:SetAllPoints()
+    e.fondo:SetTexture(0.03, 0.03, 0.035, 0.97)
+    e.etiqueta = e:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    e.etiqueta:SetPoint('TOPLEFT', 10, -10)
+    e.etiqueta:SetText('Nombre del conjunto (se guarda el equipo que llevas puesto)')
+    e.nombre = CreateFrame('EditBox', 'DFPersonajeNombreConjunto', e, 'InputBoxTemplate')
+    e.nombre:SetWidth(220); e.nombre:SetHeight(20)
+    e.nombre:SetPoint('TOPLEFT', 16, -30)
+    e.nombre:SetAutoFocus(false)
+    e.nombre:SetMaxLetters(16)
+    e.nombre:SetScript('OnEscapePressed', function() Personaje.Editor(false) end)
+    e.nombre:SetScript('OnEnterPressed', function() Personaje.AceptarEditor() end)
+    e.iconoTexto = e:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    e.iconoTexto:SetPoint('TOPLEFT', 10, -62)
+    e.iconoTexto:SetText('Icono')
+    e.iconos = {}
+    for i = 1, POR_FILA * FILAS_ICONOS do
+        local b = CreateFrame('CheckButton', nil, e)
+        b:SetWidth(LADO_ICONO); b:SetHeight(LADO_ICONO)
+        local f, c = math.floor((i - 1) / POR_FILA), (i - 1) % POR_FILA
+        b:SetPoint('TOPLEFT', 12 + c * (LADO_ICONO + 6), -82 - f * (LADO_ICONO + 6))
+        b.tex = b:CreateTexture(nil, 'ARTWORK')
+        b.tex:SetAllPoints()
+        b:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square', 'ADD')
+        b:SetCheckedTexture('Interface\\Buttons\\CheckButtonHilight', 'ADD')
+        b:SetScript('OnClick', function(self)
+            e.elegido = self.indice
+            Personaje.DibujarIconos()
+        end)
+        e.iconos[i] = b
+    end
+    e.desplazar = CreateFrame('ScrollFrame', 'DFPersonajeIconos', e, 'FauxScrollFrameTemplate')
+    e.desplazar:SetPoint('TOPLEFT', e.iconos[1], 'TOPLEFT', 0, 0)
+    e.desplazar:SetPoint('BOTTOMRIGHT', e.iconos[#e.iconos], 'BOTTOMRIGHT', 0, 0)
+    e.desplazar:SetScript('OnVerticalScroll', function(self, d)
+        FauxScrollFrame_OnVerticalScroll(self, d, LADO_ICONO + 6, Personaje.DibujarIconos)
+    end)
+    -- Los iconos por encima del marco que desplaza, para que reciban los clics
+    for _, b in ipairs(e.iconos) do b:SetFrameLevel(e.desplazar:GetFrameLevel() + 2) end
+    e.aceptar = Boton(e, 'Aceptar', 90, function() Personaje.AceptarEditor() end)
+    e.cancelar = Boton(e, 'Cancelar', 90, function() Personaje.Editor(false) end)
+    e.cancelar:SetPoint('BOTTOMRIGHT', -2, 2)
+    e.aceptar:SetPoint('RIGHT', e.cancelar, 'LEFT', -4, 0)
+    e:Hide()
+end
+
+function Personaje.BotonesConjuntos(ver)
+    local lado = ventana and ventana.lado
+    if not lado or not lado.botonesConjuntos then return end
+    local hay = Personaje.elegido and GetEquipmentSetInfoByName and GetEquipmentSetInfoByName(Personaje.elegido)
+    if not hay then Personaje.elegido = nil end
+    for clave, b in pairs(lado.botonesConjuntos) do
+        if ver then b:Show() else b:Hide() end
+        if clave ~= 'nuevo' then
+            if hay then b:Enable() else b:Disable() end
+        end
+    end
+    if not ver then lado.editor:Hide() end
+end
+
+function Personaje.DibujarIconos()
+    local e = ventana.lado.editor
+    local lista = e.lista or {}
+    FauxScrollFrame_Update(e.desplazar, math.ceil(#lista / POR_FILA), FILAS_ICONOS, LADO_ICONO + 6)
+    local desde = (FauxScrollFrame_GetOffset(e.desplazar) or 0) * POR_FILA
+    for i, b in ipairs(e.iconos) do
+        local ic = lista[desde + i]
+        if ic then
+            b.indice = ic[2]
+            b.tex:SetTexture(ic[1])
+            b:SetChecked(ic[2] == e.elegido)
+            b:Show()
+        else
+            b.indice = nil
+            b:Hide()
+        end
+    end
+end
+
+function Personaje.Editor(abrir)
+    local e = ventana and ventana.lado.editor
+    if not e then return end
+    if not abrir then
+        e.nombre:ClearFocus()
+        e:Hide()
+        return
+    end
+    e.lista = Personaje.Iconos()
+    e.elegido = e.lista[1] and e.lista[1][2] or 1
+    e.nombre:SetText('')
+    e:Show()
+    e.nombre:SetFocus()
+    Personaje.DibujarIconos()
+end
+
+function Personaje.AceptarEditor()
+    local e = ventana.lado.editor
+    local nombre = (e.nombre:GetText() or ''):gsub('^%s+', ''):gsub('%s+$', '')
+    if nombre == '' then Aviso('escribe un nombre para el conjunto.') return end
+    Personaje.GuardarConjunto(nombre, e.elegido)
+    Personaje.Editor(false)
 end
 
 -----------------------------------

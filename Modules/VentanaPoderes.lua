@@ -198,7 +198,8 @@ local function NuevaPestana(m, objetivo, indice)
                 local f = self:GetFrameRef('s' .. i)
                 if self:GetAttribute('clave' .. i) == objetivo then f:Show() else f:Hide() end
             end
-            self:CallMethod('Elegir')
+            -- En 3.3.5 CallMethod es del dueño del código (control), no de self
+            control:CallMethod('Elegir')
         ]=])
         b.Elegir = function(self)
             if PlaySound then PlaySound('igCharacterInfoTab') end
