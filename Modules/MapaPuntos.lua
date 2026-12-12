@@ -17,7 +17,7 @@ local TEXTURA = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Puntos'
 -- Recorte de la celda i (desde 0) de la hoja de iconos: 8 x 4 iconos de 32
 local function Celda(i)
     local x, y = i % 8, math.floor(i / 8)
-    return { x / 8, (x + 1) / 8, y / 4, (y + 1) / 4 }
+    return { x / 8, (x + 1) / 8, y / 8, (y + 1) / 8 }
 end
 
 -- [tipo] = { celda, nombre, campo de los ajustes que lo muestra }
@@ -30,8 +30,17 @@ local TIPOS = {
     salida     = { 0, 'Salida', 'puntosJefes' },
     paso       = { 0, 'Paso a otro piso', 'puntosJefes' },
     -- Iconos que se pueden elegir para una entrada (MapaJefes.lua)
+    -- (puertas, cuevas y portales: arte de Retail, atlas de iconos de Blizzard)
     puerta     = { 25, 'Puerta', 'puntosJefes' },
-    portalInst = { 7, 'Portal', 'puntosJefes' },
+    puertaArr  = { 27, 'Puerta (subir)', 'puntosJefes' },
+    puertaAba  = { 28, 'Puerta (bajar)', 'puntosJefes' },
+    puertaIzq  = { 29, 'Puerta (izquierda)', 'puntosJefes' },
+    puertaDer  = { 30, 'Puerta (derecha)', 'puntosJefes' },
+    cuevaArr   = { 31, 'Cueva (subir)', 'puntosJefes' },
+    cuevaAba   = { 32, 'Cueva (bajar)', 'puntosJefes' },
+    portalInst = { 33, 'Portal', 'puntosJefes' },
+    portalAzul = { 34, 'Portal azul', 'puntosJefes' },
+    portalRojo = { 35, 'Portal rojo', 'puntosJefes' },
     tele       = { 26, 'Teletransportador', 'puntosJefes' },
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },

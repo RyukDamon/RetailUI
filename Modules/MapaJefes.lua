@@ -155,7 +155,15 @@ local CLASES = {
 local ICONOS = {
     { nil, 'Entrada', nil },
     { 'puerta', 'Puerta', 'puerta' },
+    { 'puertaArr', 'Puerta (subir)', 'puertaArr' },
+    { 'puertaAba', 'Puerta (bajar)', 'puertaAba' },
+    { 'puertaIzq', 'Puerta (izquierda)', 'puertaIzq' },
+    { 'puertaDer', 'Puerta (derecha)', 'puertaDer' },
+    { 'cuevaArr', 'Cueva (subir)', 'cuevaArr' },
+    { 'cuevaAba', 'Cueva (bajar)', 'cuevaAba' },
     { 'portal', 'Portal', 'portalInst' },
+    { 'portalAzul', 'Portal azul', 'portalAzul' },
+    { 'portalRojo', 'Portal rojo', 'portalRojo' },
     { 'tele', 'Teletransportador', 'tele' },
 }
 local function IconoDe(clave)
@@ -178,13 +186,17 @@ local function ClicEntrada(pin, p, boton)
             Mapa.RefrescarPuntos()
         end
         local opciones = { { texto = p.nombre, titulo = true } }
-        -- Icono: cambia cómo se ve sin crear otro punto
-        for _, ic in ipairs(ICONOS) do
-            opciones[#opciones + 1] = { texto = 'Icono: ' .. ic[2], marcado = ic[1] == p.iconoElegido, ir = function()
-                EntradasEditables(p.mapa)[p.indice][6] = ic[1]
-                Mapa.RefrescarPuntos()
-            end }
-        end
+        -- Icono: cambia cómo se ve sin crear otro punto (segundo menú)
+        opciones[#opciones + 1] = { texto = 'Cambiar icono...', ir = function()
+            local iconos = { { texto = 'Icono', titulo = true } }
+            for _, ic in ipairs(ICONOS) do
+                iconos[#iconos + 1] = { texto = ic[2], marcado = ic[1] == p.iconoElegido, ir = function()
+                    EntradasEditables(p.mapa)[p.indice][6] = ic[1]
+                    Mapa.RefrescarPuntos()
+                end }
+            end
+            Mapa.AbrirMenu(pin, iconos)
+        end }
         if p.destino then
             opciones[#opciones + 1] = { texto = 'Cambiar el piso al que lleva', ir = function()
                 MenuPisos(pin, function(d) Cambiar('paso', d) end)
