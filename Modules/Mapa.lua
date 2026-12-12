@@ -13,6 +13,28 @@ DF.Mapa = Mapa
 function Mapa.Marco() return WorldMapDetailFrame end
 function Mapa.EscalaBase() return WorldMapDetailFrame:GetScale() or 1 end
 
+-- Punto del mapa bajo el cursor (0 a 1), o nada si está fuera
+function Mapa.CursorEnMapa()
+    local m = WorldMapDetailFrame
+    local cx, cy = GetCursorPosition()
+    local e = m:GetEffectiveScale()
+    local px = (cx / e - m:GetLeft()) / m:GetWidth()
+    local py = (m:GetTop() - cy / e) / m:GetHeight()
+    if px >= 0 and py >= 0 and px <= 1 and py <= 1 then return px, py end
+end
+
+-- Otros módulos pueden quedarse con un clic en el mapa (por ejemplo, para
+-- colocar algo): fn(x, y) devuelve true si lo usó, y entonces el mapa no cambia
+local alClic = {}
+function Mapa.AlClicMapa(fn) alClic[#alClic + 1] = fn end
+function Mapa.UsarClic()
+    local x, y = Mapa.CursorEnMapa()
+    if not x then return end
+    for _, fn in ipairs(alClic) do
+        if fn(x, y) then return true end
+    end
+end
+
 local PREDETERMINADO = {
     activado = true,
     escala = 100,       -- tamaño del mapa grande (%)

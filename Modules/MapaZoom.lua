@@ -11,7 +11,7 @@ local ANCHO, ALTO = 1002, 668          -- tamaño del mapa en sus propias unidad
 local MAXIMO, PASO = 4, 1.25           -- zoom máximo y cuánto cambia con cada giro
 local ARRASTRE = 4                     -- píxeles para que un clic cuente como arrastre
 local SOSTENER = 0.3                   -- segundos: si se sostiene el botón, no es un clic
-local MANO = 'Interface\\CURSOR\\Pickup' -- cursor mientras se mueve el mapa
+local MANO = 'Interface\\AddOns\\RetailUI\\Textures\\UI-Cursor-Move' -- la mano del modo editar
 
 local vista
 local base, zoom = 1, 1                -- escala que pone el juego y zoom propio
@@ -96,7 +96,7 @@ local function Seguir()
         local lejos = math.abs(x - arrastre.x) + math.abs(y - arrastre.y) >= ARRASTRE
         if not lejos and GetTime() - arrastre.inicio < SOSTENER then return end
         arrastre.movido = true
-        if SetCursor then SetCursor(MANO) end
+        if SetCursor then pcall(SetCursor, MANO) end
     end
     local e = vista:GetEffectiveScale() * base * zoom
     cx, cy = arrastre.cx - (x - arrastre.x) / e, arrastre.cy + (y - arrastre.y) / e
@@ -173,7 +173,9 @@ function Mapa.CrearVista()
     boton:SetScript('OnMouseUp', function(self, ...)
         local movido = arrastre and arrastre.movido
         Terminar()
-        if not movido and soltar then return soltar(self, ...) end
+        if movido then return end
+        if select(1, ...) == 'LeftButton' and Mapa.UsarClic() then return end
+        if soltar then return soltar(self, ...) end
     end)
 
     -- Al cambiar de mapa, de tamaño o al cerrar, vuelve a verse entero
