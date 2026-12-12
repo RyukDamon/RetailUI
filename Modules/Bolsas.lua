@@ -337,12 +337,15 @@ local function AplicarTexto(b)
     if cantidad then cantidad:SetTextColor(c.r, c.g, c.b) end
 end
 
--- ¿Se liga al equiparse y aún no está ligado? Se lee del texto del objeto,
--- con un tooltip oculto; se recuerda por ranura mientras el objeto no cambie.
+-- ¿Se liga al equiparse y aún no está ligado? ¿Está ligado a la cuenta? Se lee del
+-- texto del objeto, con un tooltip oculto; se recuerda por ranura mientras el objeto
+-- no cambie. Devuelve 'boe', 'cuenta' o nil.
 local escaner
 local TEXTO_BOE = ITEM_BIND_ON_EQUIP or 'Binds when equipped'
 local TEXTO_LIGADO = ITEM_SOULBOUND or 'Soulbound'
-local function EsBOE(bolsa, ranura, enlace)
+local TEXTO_CUENTA = { [ITEM_BIND_TO_ACCOUNT or 'Binds to account'] = true,
+    [ITEM_ACCOUNTBOUND or 'Account Bound'] = true }
+local function Ligadura(bolsa, ranura, enlace)
     if not escaner then
         escaner = CreateFrame('GameTooltip', 'DFMochilaEscaner', nil, 'GameTooltipTemplate')
     end
@@ -353,17 +356,20 @@ local function EsBOE(bolsa, ranura, enlace)
     else
         escaner:SetBagItem(bolsa, ranura)
     end
-    local boe = false
+    local tipo
     for i = 2, math.min(6, escaner:NumLines() or 0) do
         local linea = _G['DFMochilaEscanerTextLeft' .. i]
         local t = linea and linea:GetText()
-        if t == TEXTO_LIGADO then boe = false break end
-        if t == TEXTO_BOE then boe = true break end
+        if t == TEXTO_LIGADO then break end
+        if t == TEXTO_BOE then tipo = 'boe' break end
+        if t and TEXTO_CUENTA[t] then tipo = 'cuenta' break end
     end
     escaner:Hide()
-    return boe
+    return tipo
 end
+local function EsBOE(bolsa, ranura, enlace) return Ligadura(bolsa, ranura, enlace) == 'boe' end
 Mochila.EsBOE = EsBOE
+Mochila.Ligadura = Ligadura
 
 local function Estilizar(b)
     local n = b:GetName()
@@ -478,12 +484,22 @@ local function ActualizarBoton(v, b)
         end
     end
     AplicarAspecto(b)
+    -- Cómo se liga (se lee una vez por objeto y ranura): BOE o ligado a la cuenta
+    local ligadura
+    if enlace and calidad and calidad >= 1 then
+        if b.ligEnlace == enlace and b.ligRanura == bolsa .. ':' .. ranura then
+            ligadura = b.ligTipo
+        else
+            ligadura = Ligadura(bolsa, ranura, enlace)
+            b.ligEnlace, b.ligRanura, b.ligTipo = enlace, bolsa .. ':' .. ranura, ligadura
+        end
+    end
     local r, g, a, resaltar
+    local cc = DF.Herramientas.ColorCalidad(calidad, ligadura == 'cuenta')
     if esMision or idMision then
         r, g, a, resaltar = 1, 0.82, 0, true
-    elseif calidad and calidad > 1 and ITEM_QUALITY_COLORS[calidad] then
-        local c = ITEM_QUALITY_COLORS[calidad]
-        r, g, a, resaltar = c.r, c.g, c.b, true
+    elseif cc and (calidad > 1 or ligadura == 'cuenta') then
+        r, g, a, resaltar = cc.r, cc.g, cc.b, true
     end
     local tipo = v.tipos and v.tipos[bolsa]
     local ct = tipo and COLOR_TIPO[tipo]
@@ -518,16 +534,9 @@ local function ActualizarBoton(v, b)
     b.nivel:SetText(texto)
     -- Marca BOE solo en lo que se equipa (armas, armaduras, bolsas)
     local boe = false
-    if db.boe and enlace and calidad and calidad >= 1 then
+    if db.boe and ligadura == 'boe' then
         local ranuraEquipo = select(9, GetItemInfo(enlace))
-        if ranuraEquipo and ranuraEquipo ~= '' then
-            if b.boeEnlace == enlace and b.boeRanura == bolsa .. ':' .. ranura then
-                boe = b.boeSi
-            else
-                boe = EsBOE(bolsa, ranura, enlace)
-                b.boeEnlace, b.boeRanura, b.boeSi = enlace, bolsa .. ':' .. ranura, boe
-            end
-        end
+        boe = ranuraEquipo and ranuraEquipo ~= '' and true or false
     end
     b.boe:SetText(boe and 'BOE' or '')
     if calidad == 0 then b.chatarra:Show() else b.chatarra:Hide() end

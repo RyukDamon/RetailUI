@@ -22,6 +22,15 @@ function H.Copiar(t)
 end
 
 -- Redondea al entero más cercano (o con esos decimales)
+-- Color de una calidad de objeto. Las reliquias (ligadas a la cuenta) en celeste,
+-- como lo que se liga a la cuenta en Retail; cuenta = true fuerza ese color.
+local CELESTE = { r = 0, g = 0.8, b = 1 }
+H.CELESTE = CELESTE
+function H.ColorCalidad(calidad, cuenta)
+    if cuenta or calidad == 7 then return CELESTE end
+    return calidad and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
+end
+
 function H.Redondear(n, decimales)
     local m = 10 ^ (decimales or 0)
     return math.floor(n * m + 0.5) / m

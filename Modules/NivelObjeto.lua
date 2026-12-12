@@ -149,7 +149,7 @@ local function Pintar(prefijo, unidad, resumen)
             local enlace = unidad and GetInventoryItemLink(unidad, r[1])
             local calidad, nivel
             if enlace then _, _, calidad, nivel = GetItemInfo(enlace) end
-            local c = calidad and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
+            local c = DF.Herramientas.ColorCalidad(calidad)
             if c and calidad >= 2 then -- grises y blancos sin marco, como en Retail
                 borde:SetVertexColor(c.r, c.g, c.b, INTENSIDAD)
                 borde:Show()
