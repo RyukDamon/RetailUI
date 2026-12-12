@@ -81,6 +81,7 @@ Modules\MapaPestanas.lua
 Datos\Mapas.lua
 Datos\MapaPuntos.lua
 Datos\NPCsConocidos.lua
+Datos\NPCsCiudades.lua
 Modules\MapaPuntos.lua
 Modules\MapaZoom.lua
 

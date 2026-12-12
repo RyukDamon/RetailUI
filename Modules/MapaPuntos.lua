@@ -28,26 +28,28 @@ local TIPOS = {
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },
     tram       = { 4, 'Tranvía', 'puntosTransporte' },
-    portal     = { 7, 'Portal', 'puntosTransporte' },
-    banquero   = { 8, 'Banquero', 'puntosServicios' },
-    subastador = { 9, 'Subastador', 'puntosServicios' },
-    posadero   = { 10, 'Posadero', 'puntosServicios' },
-    vuelo      = { 11, 'Maestro de vuelo', 'puntosServicios' },
-    establos   = { 12, 'Maestro de establos', 'puntosServicios' },
-    buzon      = { 13, 'Buzón', 'puntosServicios' },
-    reparar    = { 14, 'Reparaciones', 'puntosServicios' },
-    clase      = { 15, 'Instructor de clase', 'puntosServicios' },
-    profesion  = { 16, 'Instructor de profesión', 'puntosServicios' },
-    batalla    = { 21, 'Maestro de batalla', 'puntosServicios' },
-    barberia   = { 22, 'Barbería', 'puntosServicios' },
-    vendedor   = { 24, 'Vendedor', 'puntosServicios' },
+    portal     = { 7, 'Portal', 'puntosPortales' },
+    -- Servicios: cada uno con su casilla en el filtro (Mapa.lua dice cuáles
+    -- vienen encendidos; vendedores y reparaciones vienen apagados)
+    banquero   = { 8, 'Banquero', 'puntosBanco' },
+    subastador = { 9, 'Subastador', 'puntosSubasta' },
+    posadero   = { 10, 'Posadero', 'puntosPosada' },
+    vuelo      = { 11, 'Maestro de vuelo', 'puntosVuelo' },
+    establos   = { 12, 'Maestro de establos', 'puntosEstablos' },
+    buzon      = { 13, 'Buzón', 'puntosBuzon' },
+    reparar    = { 14, 'Reparaciones', 'puntosReparar' },
+    clase      = { 15, 'Instructor de clase', 'puntosClase' },
+    profesion  = { 16, 'Instructor de profesión', 'puntosProfesion' },
+    batalla    = { 21, 'Maestro de batalla', 'puntosBatalla' },
+    barberia   = { 22, 'Barbería', 'puntosBarberia' },
+    vendedor   = { 24, 'Vendedor', 'puntosVendedor' },
 }
 local PORTAL_FACCION = { Alianza = 5, Horda = 6 }
 Mapa.TIPOS_PUNTO = TIPOS
 
 -- Icono de un punto (los portales de un bando llevan su color)
 local function Icono(punto)
-    if punto.icono then return punto.icono, { 0.07, 0.93, 0.07, 0.93 } end
+    if punto.icono then return punto.icono, punto.recorte or { 0.07, 0.93, 0.07, 0.93 } end
     local celda = TIPOS[punto.tipo][1]
     if punto.tipo == 'portal' and punto.faccion then celda = PORTAL_FACCION[punto.faccion] or celda end
     return TEXTURA, Celda(celda)
@@ -61,18 +63,24 @@ Mapa.LEYENDA_EXTRA = Mapa.LEYENDA_EXTRA or {}
 for _, it in ipairs({
     { seccion = 'Lugares' }, 'dungeon', 'raid', 'worldboss',
     { seccion = 'Transporte' }, 'boat', 'zepp', 'portal', 'tram',
-    { seccion = 'Servicios (se aprenden al hablar con ellos)' },
+    { seccion = 'Servicios de las ciudades' },
     'banquero', 'subastador', 'posadero', 'vuelo', 'establos', 'buzon',
     'reparar', 'vendedor', 'clase', 'profesion', 'batalla', 'barberia',
 }) do
     Mapa.LEYENDA_EXTRA[#Mapa.LEYENDA_EXTRA + 1] = type(it) == 'string' and ItemLeyenda(it) or it
 end
-for _, o in ipairs({
+local opciones = {
     { titulo = 'Puntos del mapa' },
     { 'Mazmorras, bandas y jefes', 'puntosLugares' },
-    { 'Barcos, zepelines y portales', 'puntosTransporte' },
-    { 'Servicios de las ciudades', 'puntosServicios' },
-}) do
+    { 'Barcos, zepelines y tranvía', 'puntosTransporte' },
+    { 'Portales', 'puntosPortales' },
+    { titulo = 'Servicios de las ciudades' },
+}
+for _, tipo in ipairs({ 'clase', 'profesion', 'banquero', 'buzon', 'subastador', 'barberia', 'vuelo',
+    'posadero', 'establos', 'batalla', 'reparar', 'vendedor' }) do
+    opciones[#opciones + 1] = { TIPOS[tipo][2], TIPOS[tipo][3] }
+end
+for _, o in ipairs(opciones) do
     Mapa.OPCIONES_FILTRO[#Mapa.OPCIONES_FILTRO + 1] = o
 end
 
@@ -152,9 +160,43 @@ Mapa.RegistrarFuente('servicios', {
         local npcs = Aprendidos()
         Agregar(npcs and npcs[id], true)
         Agregar(DF.NPCsConocidos and DF.NPCsConocidos[id], false)
+        Agregar(Mapa.NPCsCiudad(id), false)
         return lista
     end,
 })
+
+-- NPC de las capitales (Datos\NPCsCiudades.lua): se clasifican por su título la
+-- primera vez que se mira la ciudad. Los NPC de un mismo lugar con el mismo
+-- servicio forman un solo punto (una tienda).
+local ciudades = {}
+function Mapa.NPCsCiudad(id)
+    if ciudades[id] then return ciudades[id] end
+    local datos = DF.NPCsCiudades and DF.NPCsCiudades[id]
+    if not datos then return end
+    local puntos = {}
+    for i, lugar in ipairs(datos) do
+        local grupos = {}
+        for _, npc in ipairs(lugar[4]) do
+            local tipo, icono, recorte = Mapa.Clasificar(npc[3])
+            if tipo then
+                local g = tipo .. (icono or '')
+                local p = grupos[g]
+                if p then
+                    p.otros = p.otros or {}
+                    p.otros[#p.otros + 1] = npc[2] .. (npc[3] and (', ' .. npc[3]) or '')
+                else
+                    p = { x = lugar[1], y = lugar[2], piso = lugar[3], tipo = tipo, icono = icono, recorte = recorte,
+                        nombre = npc[2], sub = npc[3] }
+                    grupos[g] = p
+                    -- La clave del NPC es la misma que al aprenderlo: si se aprendió, gana lo aprendido
+                    puntos['npc' .. npc[1]] = p
+                end
+            end
+        end
+    end
+    ciudades[id] = puntos
+    return puntos
+end
 
 -----------------------------------
 -- Capa de iconos sobre el mapa
@@ -168,6 +210,7 @@ local function Tooltip(pin)
     if p.sub then GameTooltip:AddLine(p.sub, 0.7, 0.7, 0.7) end
     if p.nombre and p.nombre ~= TIPOS[p.tipo][2] then GameTooltip:AddLine(TIPOS[p.tipo][2], 1, 1, 1) end
     if p.nivel then GameTooltip:AddLine('Nivel ' .. p.nivel, 1, 1, 1) end
+    for _, otro in ipairs(p.otros or {}) do GameTooltip:AddLine(otro, 0.9, 0.9, 0.9) end
     if p.faccion then GameTooltip:AddLine(p.faccion, 1, 1, 1) end
     if p.mapa then
         GameTooltip:AddLine('Clic: ver el mapa de la mazmorra', 0, 1, 0)
@@ -286,7 +329,7 @@ end
 local PRIORIDAD = { vendedor = 1, reparar = 2 }
 
 local PROFESIONES = {
-    { 'alquimia', 'Trade_Alchemy' }, { 'herrer', 'Trade_BlackSmithing' },
+    { 'alquimia', 'Trade_Alchemy' }, { 'herrer', 'Trade_BlackSmithing' }, { 'forja', 'Trade_BlackSmithing' },
     { 'encantamiento', 'Trade_Engraving' }, { 'ingenier', 'Trade_Engineering' },
     { 'herborister', 'Trade_Herbalism' }, { 'miner', 'Trade_Mining' },
     { 'desuello', 'INV_Misc_Pelt_Wolf_01' }, { 'peleter', 'Trade_LeatherWorking' },
@@ -300,6 +343,18 @@ local function Profesion(titulo)
     end
 end
 
+-- Clases según cómo se nombran en los títulos («Instructora de magos»)
+local CLASES = {
+    { 'guerrer', 'WARRIOR' }, { 'paladin', 'PALADIN' }, { 'cazador', 'HUNTER' }, { 'pícar', 'ROGUE' },
+    { 'sacerdot', 'PRIEST' }, { 'caballero', 'DEATHKNIGHT' }, { 'chamán', 'SHAMAN' }, { 'chaman', 'SHAMAN' },
+    { 'mag[oa]', 'MAGE' }, { 'portal', 'MAGE' }, { 'brujo', 'WARLOCK' }, { 'bruja', 'WARLOCK' }, { 'druida', 'DRUID' },
+}
+local function Clase(titulo)
+    for _, c in ipairs(CLASES) do
+        if titulo:find(c[1]) then return c[2] end
+    end
+end
+
 -- Qué es un NPC según su título: tipo y, si tiene, icono propio
 local REGLAS = {
     { 'banquer', 'banquero' }, { 'subastador', 'subastador' }, { 'posader', 'posadero' },
@@ -310,14 +365,22 @@ local REGLAS = {
     { 'armer', 'reparar' }, { 'armadura', 'reparar' },
     { 'mercader', 'vendedor' }, { 'proveedor', 'vendedor' }, { 'vendedor', 'vendedor' },
     { 'comerciante', 'vendedor' }, { 'suministros', 'vendedor' }, { 'artículos', 'vendedor' },
+    { 'pertrechos', 'vendedor' }, { 'componentes', 'vendedor' }, { 'alimentos', 'vendedor' },
+    { 'objetos comerciables', 'vendedor' }, { 'intendente', 'vendedor' }, { 'camarer', 'vendedor' },
 }
 function Mapa.Clasificar(titulo)
     if not titulo then return end
     local t = strlower(titulo)
-    if t:find('^instructora? ') or t:find('^maestr[oa] ') and Profesion(t) and not t:find('vuelo') then
+    if t:find('^instructora? de vuelo') then return end -- enseña a volar, no es maestro de vuelo
+    if (t:find('^instructora? ') or t:find('^maestr[oa] ')) and not t:find('vuelo') then
         local icono = Profesion(t)
         if icono then return 'profesion', icono end
-        if t:find('^instructora? ') then return 'clase' end
+        local clase = Clase(t)
+        if clase and t:find('^instructora? ') then
+            local c = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[clase]
+            if c then return 'clase', 'Interface\\WorldStateFrame\\Icons-Classes', c end
+            return 'clase'
+        end
     end
     for _, r in ipairs(REGLAS) do
         if t:find(r[1], 1, true) then return r[2] end
@@ -349,13 +412,16 @@ end
 function Mapa.Aprender(tipo, unidad, nombre, icono)
     local npcs = Aprendidos()
     if not npcs or not TIPOS[tipo] then return end
-    local clave, sub
+    local clave, sub, recorte
     if unidad then
         local npc = IdNPC(unidad)
         clave = npc and ('npc' .. npc) or UnitName(unidad)
         nombre = nombre or UnitName(unidad)
         sub = Titulo(unidad)
-        if tipo == 'profesion' or tipo == 'clase' then icono = icono or select(2, Mapa.Clasificar(sub)) end
+        if tipo == 'profesion' or tipo == 'clase' then
+            local t, i, r = Mapa.Clasificar(sub)
+            if t == tipo then icono, recorte = i, r end
+        end
     end
     local id, piso, x, y = Mapa.PosicionJugador()
     if not id or id == 0 then return end
@@ -364,7 +430,7 @@ function Mapa.Aprender(tipo, unidad, nombre, icono)
     npcs[id] = npcs[id] or {}
     local viejo = npcs[id][clave]
     if viejo and (PRIORIDAD[viejo.tipo] or 9) > (PRIORIDAD[tipo] or 9) then return end
-    npcs[id][clave] = { tipo = tipo, nombre = nombre, sub = sub, icono = icono or (viejo and viejo.icono),
+    npcs[id][clave] = { tipo = tipo, nombre = nombre, sub = sub, icono = icono or (viejo and viejo.icono), recorte = recorte,
         x = math.floor(x * 1000 + 0.5) / 1000, y = math.floor(y * 1000 + 0.5) / 1000, piso = piso }
     Mapa.RefrescarPuntos()
 end

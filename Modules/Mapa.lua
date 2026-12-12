@@ -23,7 +23,11 @@ local PREDETERMINADO = {
     coordenadas = true,
     puntosLugares = true,    -- entradas de mazmorras y bandas, jefes de mundo
     puntosTransporte = true, -- barcos, zepelines, portales y tranvía
-    puntosServicios = true,
+    puntosPortales = true,
+    -- Servicios de las ciudades: los importantes encendidos, vendedores y reparaciones no
+    puntosClase = true, puntosProfesion = true, puntosBanco = true, puntosBuzon = true,
+    puntosSubasta = true, puntosBarberia = true, puntosVuelo = true, puntosPosada = true,
+    puntosEstablos = true, puntosBatalla = true, puntosReparar = false, puntosVendedor = false,
     zoom = true,             -- acercar con la rueda (MapaZoom.lua; se aplica al recargar)  -- NPC de las ciudades (se aprenden al hablar con ellos)
     texto = 100,        -- tamaño de los textos del mapa: lista, coordenadas y descripción (%)
 }
