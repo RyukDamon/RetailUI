@@ -315,6 +315,7 @@ local options = {
                 objetivos = OpcionMapa('toggle', 'objetivos', 'Lista de misiones',
                     'Muestra los objetivos en el mapa y, en el mapa grande, la lista de misiones de la zona a su lado.', 2),
                 coordenadas = OpcionMapa('toggle', 'coordenadas', 'Coordenadas', 'Las tuyas y las del cursor, abajo a la izquierda del mapa.', 3),
+                marcoJefes = OpcionMapa('toggle', 'marcoJefes', 'Marco de dragón en los jefes', 'El dragón dorado alrededor del retrato de cada jefe en el mapa de mazmorras y bandas. Apágalo para ver solo la cara.', 3.5),
                 escala = OpcionMapa('range', 'escala', 'Tamaño del mapa grande (%)', nil, 4, 50, 160),
                 escalaChica = OpcionMapa('range', 'escalaChica', 'Tamaño del mapa pequeño (%)', 'El mapa minimizado (botón de las flechas, arriba a la derecha).', 4.1, 50, 160),
                 tamanoPuntos = {

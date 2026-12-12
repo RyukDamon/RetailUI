@@ -50,6 +50,7 @@ local PREDETERMINADO = {
     puntosTransporte = true, -- barcos, zepelines, portales y tranvía
     puntosPortales = true,
     puntosJefes = true,      -- jefes numerados dentro de mazmorras y bandas
+    marcoJefes = true,       -- marco de dragón alrededor del retrato de los jefes
     -- Servicios de las ciudades: los importantes encendidos, vendedores y reparaciones no
     puntosClase = true, puntosProfesion = true, puntosBanco = true, puntosBuzon = true,
     puntosSubasta = true, puntosBarberia = true, puntosVuelo = true, puntosPosada = true,

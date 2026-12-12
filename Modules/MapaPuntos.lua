@@ -372,6 +372,8 @@ function Mapa.RefrescarPuntos()
                     pin.numero:SetText(p.numero or '')
                     pin:ClearAllPoints()
                     pin:SetPoint('CENTER', capa, 'TOPLEFT', p.x * ancho, -p.y * alto)
+                    -- Los jefes, por encima de entradas, salidas, puertas y pasos
+                    pin:SetFrameLevel(capa:GetFrameLevel() + (p.tipo == 'jefe' and 4 or 1))
                     pin:Show()
                 end
             end

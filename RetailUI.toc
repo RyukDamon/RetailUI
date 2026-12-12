@@ -108,6 +108,8 @@ Modules\Personaje.lua
 Modules\PersonajeConjuntos.lua
 Modules\PersonajeListas.lua
 Modules\Talentos.lua
+# Talentos de la mascota del cazador; se puede quitar
+Modules\TalentosMascota.lua
 Modules\Hechizos.lua
 Modules\Profesiones.lua
 Modules\Seguimiento.lua

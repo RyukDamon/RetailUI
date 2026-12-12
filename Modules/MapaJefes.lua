@@ -28,6 +28,12 @@ end
 local ENTERO = { 0, 1, 0, 1 }
 -- Dragón dorado alrededor del retrato (el del objetivo jefe de Retail); 2,08 veces el retrato
 Mapa.MARCO_JEFE = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\MarcoJefe', 2.08 }
+-- El dragón se puede quitar (casilla debajo del tamaño, o /df > Mapa del mundo)
+function Mapa.MarcoJefe()
+    local db = Mapa.Ajustes and Mapa.Ajustes()
+    if db and db.marcoJefes == false then return nil end
+    return Mapa.MARCO_JEFE
+end
 
 local function Aprendidos()
     local g = Mapa.global
@@ -197,7 +203,7 @@ Mapa.RegistrarFuente('jefes', {
                 -- Con retrato, el jefe se ve con su cara; sin él, la calavera de siempre
                 local retrato = Mapa.RetratoJefe(id, e)
                 lista[#lista + 1] = { x = x, y = y, tipo = 'jefe', numero = e.n, nombre = e.nombre,
-                    icono = retrato, recorte = retrato and ENTERO or nil, marco = retrato and Mapa.MARCO_JEFE or nil,
+                    icono = retrato, recorte = retrato and ENTERO or nil, marco = retrato and Mapa.MarcoJefe() or nil,
                     entrada = e, mapa = id, aprendido = aprendido, Tooltip = Tooltip, Clic = Clic, escala = TamanoJefes(),
                     Mover = Editando() and editor.MoverJefe or nil }
             end
@@ -428,7 +434,7 @@ local function CrearFicha(f, hijo)
     function d:Mostrar(id, e)
         self.nombre:SetText(e.nombre)
         PonerRetrato(self.retrato, id, e)
-        if Mapa.RetratoJefe(id, e) then self.marco:Show() else self.marco:Hide() end
+        if Mapa.RetratoJefe(id, e) and Mapa.MarcoJefe() then self.marco:Show() else self.marco:Hide() end
         local nombres = {}
         for _, m in ipairs(e.miembros or {}) do nombres[#nombres + 1] = m[1] end
         self.miembros:SetText(table.concat(nombres, ', '))
@@ -509,6 +515,16 @@ local function CrearLista(p)
     end)
     barra:SetScript('OnLeave', function() GameTooltip:Hide() end)
     f.tamano = barra
+    -- Marco de dragón alrededor de los retratos de jefe: se puede quitar
+    local dragon = CreateFrame('CheckButton', 'RetailUIMapaMarcoJefes', hijo, 'UICheckButtonTemplate')
+    dragon:SetWidth(24); dragon:SetHeight(24)
+    local textoDragon = _G['RetailUIMapaMarcoJefesText']
+    if textoDragon then textoDragon:SetText('Marco de dragón en los jefes') end
+    dragon:SetScript('OnClick', function(self)
+        if Mapa.Cambiar then Mapa.Cambiar('marcoJefes', self:GetChecked() and true or false) end
+        if Mapa.RefrescarPuntos then Mapa.RefrescarPuntos() end
+    end)
+    f.dragon = dragon
 
     function f:Titulo()
         local id = Mapa.MapaActual()
@@ -524,7 +540,7 @@ local function CrearLista(p)
         if not datos then
             detalle = nil
             if editor then editor.Ocultar(self) end
-            self.info:Hide(); self.ficha:Hide(); self.tamano:Hide(); self.vacio:Show(); self:Alto(40)
+            self.info:Hide(); self.ficha:Hide(); self.tamano:Hide(); self.dragon:Hide(); self.vacio:Show(); self:Alto(40)
             return
         end
         -- Ficha del jefe elegido (si es de este mapa)
@@ -532,7 +548,7 @@ local function CrearLista(p)
         for _, e in ipairs(datos[3]) do enMapa = enMapa or e == elegido end
         if detalle and enMapa and not Editando() then
             if editor then editor.Ocultar(self) end
-            self.vacio:Hide(); self.info:Hide(); self.tamano:Hide()
+            self.vacio:Hide(); self.info:Hide(); self.tamano:Hide(); self.dragon:Hide()
             self.ficha:Show()
             self:Alto(self.ficha:Mostrar(id, elegido))
             return
@@ -549,6 +565,11 @@ local function CrearLista(p)
         self.tamano:SetValue(TamanoJefes())
         self.tamano:Show()
         y = y - 44
+        self.dragon:ClearAllPoints()
+        self.dragon:SetPoint('TOPLEFT', 14, y)
+        self.dragon:SetChecked(Mapa.MarcoJefe() ~= nil)
+        self.dragon:Show()
+        y = y - 26
         if editor then y = editor.Refrescar(self, datos, y) end
         for i, e in ipairs(datos[3]) do
             local b = self.filas[i] or NuevaFila(hijo)
