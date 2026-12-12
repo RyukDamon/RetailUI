@@ -447,7 +447,13 @@ function Mapa.CrearPestanas(ventana, p)
     -- El calendario llega del servidor: se pide al abrir Eventos
     local avisos = CreateFrame('Frame')
     avisos:RegisterEvent('CALENDAR_UPDATE_EVENT_LIST')
-    avisos:SetScript('OnEvent', function()
+    avisos:RegisterEvent('PLAYER_ENTERING_WORLD')
+    avisos:SetScript('OnEvent', function(_, evento)
+        if evento == 'PLAYER_ENTERING_WORLD' then
+            avisos:UnregisterEvent('PLAYER_ENTERING_WORLD')
+            Mapa.PrepararCalendario()
+            return
+        end
         if Mapa.modo == 'eventos' and p:IsVisible() then p.eventos:Refrescar() end
     end)
 
@@ -455,8 +461,21 @@ function Mapa.CrearPestanas(ventana, p)
     return c
 end
 
+-- El cliente no carga los días del calendario hasta que se fija un mes
+-- (lo hace la ventana del calendario al abrirse). Se fija el mes actual
+-- y se piden los datos al servidor; llegan con CALENDAR_UPDATE_EVENT_LIST.
+function Mapa.PrepararCalendario()
+    if not (CalendarGetDate and OpenCalendar) then return end
+    local cal = CalendarFrame
+    if CalendarSetAbsMonth and not (cal and cal:IsShown()) then
+        local _, mes, _, anio = CalendarGetDate()
+        if mes then CalendarSetAbsMonth(mes, anio) end
+    end
+    OpenCalendar()
+end
+
 function Mapa.CambiarModo(modo)
     Mapa.modo = modo
-    if modo == 'eventos' and OpenCalendar then OpenCalendar() end
+    if modo == 'eventos' then Mapa.PrepararCalendario() end
     if Mapa.panel then Mapa.panel:Refrescar() end
 end

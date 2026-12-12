@@ -308,9 +308,10 @@ local function NuevaMision(hijo)
 
     -- Número de la misión en el mapa
     b.punto = b:CreateTexture(nil, 'ARTWORK')
-    b.punto:SetWidth(26); b.punto:SetHeight(26)
-    b.punto:SetPoint('TOPLEFT', 2, 4)
+    b.punto:SetWidth(32); b.punto:SetHeight(32)
+    b.punto:SetPoint('TOPLEFT', -1, 7)
     b.numero = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+    b.numero:SetFont(STANDARD_TEXT_FONT, 10, 'OUTLINE')
     b.numero:SetPoint('CENTER', b.punto, 'CENTER', 0, 1)
 
     b.titulo = b:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
