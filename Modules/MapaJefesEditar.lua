@@ -111,6 +111,17 @@ local function MenuJefe(ancla, id, e)
     Mapa.AbrirMenu(ancla, opciones)
 end
 
+-- Muestra en el punto cómo quedaría con otro icono, sin guardar nada
+local function VistaIcono(pin, p, ic)
+    if not (pin and pin.icono and Mapa.IconoTipo) then return end
+    local textura, recorte = Mapa.IconoTipo(ic[3] or p.tipo)
+    if not textura then return end
+    pin.icono:SetTexture(textura); pin.icono:SetTexCoord(unpack(recorte))
+    if pin.brillo then pin.brillo:SetTexture(textura); pin.brillo:SetTexCoord(unpack(recorte)) end
+    local color = not ic[3] and C.Clase(p.clase)[3] or nil
+    pin.icono:SetVertexColor(unpack(color or { 1, 1, 1 }))
+end
+
 local function MenuEntrada(pin, p)
     local function Cambiar(clase, destino)
         local en = EntradasEditables(p.mapa)[p.indice]
@@ -121,11 +132,13 @@ local function MenuEntrada(pin, p)
     -- Icono: cambia cómo se ve sin crear otro punto (segundo menú)
     opciones[#opciones + 1] = { texto = 'Cambiar icono...', ir = function()
         local iconos = { { texto = 'Icono', titulo = true } }
+        -- Al pasar el ratón por un icono, el punto lo muestra; si no se elige, vuelve
+        iconos.alSalir = function() Mapa.RefrescarPuntos() end
         for _, ic in ipairs(C.ICONOS) do
             iconos[#iconos + 1] = { texto = ic[2], marcado = ic[1] == p.iconoElegido, ir = function()
                 EntradasEditables(p.mapa)[p.indice][6] = ic[1]
                 Mapa.RefrescarPuntos()
-            end }
+            end, vista = function() VistaIcono(pin, p, ic) end }
         end
         Mapa.AbrirMenu(pin, iconos)
     end }

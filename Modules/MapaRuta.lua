@@ -105,6 +105,7 @@ end
 local menu = CreateFrame('Frame', 'RetailUIMapaRutaMenu', UIParent, 'UIDropDownMenuTemplate')
 local opcionesMenu
 local anclaAbierta -- dónde se abrió el menú (pulsar otra vez ahí lo cierra)
+local vistaActiva, elegido -- menú con vista previa abierto, y si se eligió algo
 local function IniciarMenu()
     for _, o in ipairs(opcionesMenu or {}) do
         local info = UIDropDownMenu_CreateInfo()
@@ -115,11 +116,41 @@ local function IniciarMenu()
         info.notCheckable = o.marcado == nil and not o.casilla
         info.isTitle = o.titulo
         info.func = function()
-            if not o.casilla then CloseDropDownMenus(); anclaAbierta = nil end
+            if not o.casilla then
+                elegido = true
+                CloseDropDownMenus(); anclaAbierta = nil
+            end
             if o.ir then o.ir() end
         end
         UIDropDownMenu_AddButton(info)
     end
+end
+
+-- Vista previa: una opción puede traer «vista» (se llama al pasar el ratón por
+-- ella) y la lista «alSalir» (se llama si el menú se cierra sin elegir nada)
+local conVista
+local function ActivarVista()
+    if conVista ~= nil then return end
+    conVista = true
+    for i = 1, UIDROPDOWNMENU_MAXBUTTONS or 32 do
+        local b = _G['DropDownList1Button' .. i]
+        if b then
+            b:HookScript('OnEnter', function(self)
+                if not vistaActiva then return end
+                if self.retailVista then self.retailVista()
+                elseif vistaActiva.alSalir then vistaActiva.alSalir() end
+            end)
+        end
+    end
+    DropDownList1:HookScript('OnHide', function()
+        local v = vistaActiva
+        vistaActiva = nil
+        for i = 1, UIDROPDOWNMENU_MAXBUTTONS or 32 do
+            local b = _G['DropDownList1Button' .. i]
+            if b then b.retailVista = nil end
+        end
+        if v and not elegido and v.alSalir then v.alSalir() end
+    end)
 end
 
 function Mapa.AbrirMenu(ancla, opciones)
@@ -133,6 +164,18 @@ function Mapa.AbrirMenu(ancla, opciones)
     opcionesMenu = opciones
     UIDropDownMenu_Initialize(menu, IniciarMenu, 'MENU')
     ToggleDropDownMenu(1, nil, menu, ancla, 0, 0)
+    -- Cada botón del menú sabe su vista previa (el botón i es la opción i)
+    elegido = false
+    local hayVista = opciones.alSalir ~= nil
+    for _, o in ipairs(opciones) do hayVista = hayVista or o.vista ~= nil end
+    if hayVista and DropDownList1 then
+        ActivarVista()
+        for i = 1, UIDROPDOWNMENU_MAXBUTTONS or 32 do
+            local b = _G['DropDownList1Button' .. i]
+            if b then b.retailVista = opciones[i] and opciones[i].vista or nil end
+        end
+        vistaActiva = opciones
+    end
 end
 
 -----------------------------------

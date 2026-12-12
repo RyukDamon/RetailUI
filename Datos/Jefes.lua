@@ -5,7 +5,7 @@
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 -- Tamaño de los iconos del mapa que trae el addon (lo escribe «Unir jefes.bat»):
 -- jefes, entradas y pasos dentro de mazmorras; puntos del mundo (entradas, bandas, transportes)
-DF.TamanosMapa = { jefes = 1.4, puntos = 1.3 }
+DF.TamanosMapa = { jefes = 1.9, puntos = 1.3 }
 DF.Jefes = {
     [522] = { "5", "71-78", { -- Ahnkahet
         { n = 1, nombre = "Ancestro Nadox", npc = 29309, x = 0.691, y = 0.260, piso = 1 },
@@ -42,7 +42,7 @@ DF.Jefes = {
         { n = 2, nombre = "Falric (Ola 5)", npc = 38112, x = 0.354, y = 0.745, piso = 1 },
         { n = 3, nombre = "Marwyn (Ola 10)", npc = 38113, x = 0.425, y = 0.633, piso = 1 },
         { n = 4, nombre = "El Rey Exánime (Evento)", npc = 37226, x = 0.101, y = 0.273, piso = 1 },
-    }, { { 0.483, 0.824, 1 }, { 0.814, 0.815, 1, "salida" } } },
+    }, { { 0.487, 0.820, 1, nil, nil, "cuevaArr" }, { 0.814, 0.815, 1, "salida" } } },
     [602] = { "5", "80+", { -- PitofSaron
         { n = 1, nombre = "Lady Jaina Valiente (Alianza)", npc = 36993, x = 0.408, y = 0.797, piso = 0, miembros = { { "Archimago Koreln <Kirin Tor> (Alianza)", 37582 }, { "Archimaga Elandra <Kirin Tor> (Alianza)", 37774 }, { "Lady Sylvanas Brisaveloz <Reina alma en pena> (Horda)", 36990 }, { "Forestal oscura Loralen (Horda)", 37779 }, { "Forestal oscura Kalira (Horda)", 37583 } } },
         { n = 2, nombre = "Maestro de forja Gargelus", npc = 36494, x = 0.688, y = 0.532, piso = 0, miembros = { { "Martin Victus (Alianza)", 37591 }, { "Gorkun Testahierro (Horda)", 37592 } } },
@@ -50,10 +50,10 @@ DF.Jefes = {
         { n = 4, nombre = "Señor de la Plaga Tyrannus", npc = 36658, x = 0.437, y = 0.234, piso = 0, miembros = { { "Dientefrío", 36661 } } },
     } },
     [601] = { "5", "80+", { -- TheForgeofSouls
-        { n = 1, nombre = "Lady Jaina Valiente (Alianza)", npc = 37597, x = 0.639, y = 0.911, piso = 1, miembros = { { "Archimago Koreln <Kirin Tor> (Alianza)", 37582 }, { "Archimaga Elandra <Kirin Tor> (Alianza)", 37774 }, { "Lady Sylvanas Brisaveloz <Reina alma en pena> (Horda)", 37596 }, { "Forestal oscura Loralen (Horda)", 37779 }, { "Forestal oscura Kalira (Horda)", 37583 } } },
+        { n = 1, nombre = "Lady Jaina Valiente (Alianza)", npc = 37597, miembros = { { "Archimago Koreln <Kirin Tor> (Alianza)", 37582 }, { "Archimaga Elandra <Kirin Tor> (Alianza)", 37774 }, { "Lady Sylvanas Brisaveloz <Reina alma en pena> (Horda)", 37596 }, { "Forestal oscura Loralen (Horda)", 37779 }, { "Forestal oscura Kalira (Horda)", 37583 } } },
         { n = 2, nombre = "Bronjahm <Padrino de almas>", npc = 36497, x = 0.433, y = 0.500, piso = 1 },
         { n = 3, nombre = "Devoraalmas", npc = 36502, x = 0.433, y = 0.122, piso = 1 },
-    } },
+    }, { { 0.661, 0.890, 1 }, { 0.413, 0.099, 1, "salida", nil, "portalRojo" } } },
     [530] = { "5", "76-80", { -- Gundrak
         { n = 1, nombre = "Slad'ran <Sumo profeta de Sseratus>", npc = 29304, x = 0.541, y = 0.487, piso = 1 },
         { n = 2, nombre = "Coloso Drakkari", npc = 29307, x = 0.466, y = 0.656, piso = 1 },
@@ -63,8 +63,8 @@ DF.Jefes = {
         { n = 6, nombre = "Gal'darah <Sumo profeta de Akali>", npc = 29306, x = 0.465, y = 0.255, piso = 1 },
     } },
     [604] = { "10/25", "80+", { -- IcecrownCitadel
-        { n = 1, nombre = "Lord Tuétano", npc = 36612, x = 0.390, y = 0.598, piso = 1 },
-        { n = 2, nombre = "Lady Susurramuerte", npc = 36855, x = 0.390, y = 0.848, piso = 1 },
+        { n = 1, nombre = "Lord Tuétano", npc = 36612, x = 0.391, y = 0.614, piso = 1 },
+        { n = 2, nombre = "Lady Susurramuerte", npc = 36855, x = 0.392, y = 0.830, piso = 1 },
         { n = 3, nombre = "Arsenal de la nave de guerra (Alianza)", x = 0.251, y = 0.547, piso = 2 },
         { n = 4, nombre = "Arsenal de la nave de guerra (Horda)", x = 0.668, y = 0.558, piso = 2 },
         { n = 5, nombre = "Libramorte Colmillosauro", npc = 37813, x = 0.516, y = 0.314, piso = 3 },
@@ -72,7 +72,7 @@ DF.Jefes = {
         { n = 7, nombre = "Carapútrea", npc = 36627, x = 0.198, y = 0.421, piso = 5 },
         { n = 8, nombre = "Profesor Putricidio", npc = 36678, x = 0.131, y = 0.533, piso = 5 },
         { n = 9, nombre = "Concilio de los príncipes de sangre", x = 0.525, y = 0.144, piso = 5, miembros = { { "Príncipe Keleseth", 37972 }, { "Príncipe Taldaram", 37973 }, { "Príncipe Valanar", 37970 } } },
-        { n = 10, nombre = "Reina de Sangre Lana'thel", npc = 38004, x = 0.513, y = 0.439, piso = 6 },
+        { n = 10, nombre = "Reina de Sangre Lana'thel", npc = 38004, x = 0.514, y = 0.433, piso = 6 },
         { n = 11, nombre = "Valithria Caminasueños", npc = 36789, x = 0.768, y = 0.739, piso = 5 },
         { n = 12, nombre = "Sindragosa <Reina de los Razaescarcha>", npc = 37755, x = 0.369, y = 0.235, piso = 4 },
         { n = 13, nombre = "El Rey Exánime", npc = 36597, x = 0.498, y = 0.524, piso = 7 },

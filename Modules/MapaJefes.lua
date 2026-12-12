@@ -326,7 +326,16 @@ local function NuevoObjeto(hijo)
     b.texto:SetWidth(FILA - 50)
     b:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-        GameTooltip:SetHyperlink('item:' .. self.objeto)
+        local _, enlace = GetItemInfo(self.objeto)
+        if enlace then
+            GameTooltip:SetHyperlink(enlace)
+        else
+            -- El juego todavía no lo tiene: se pide ya y la descripción se pone sola al llegar
+            GameTooltip:SetText('Cargando...', 0.6, 0.6, 0.6)
+            GameTooltip:AddLine('Pidiendo los datos del objeto al servidor.', 1, 1, 1, true)
+            Pedir(self.objeto)
+            self.pedido = GetTime and GetTime() or 0
+        end
         GameTooltip:Show()
     end)
     b:SetScript('OnLeave', function() GameTooltip:Hide() end)
@@ -402,10 +411,17 @@ local function CrearFicha(f, hijo)
         if espera < 0.25 then return end
         espera = 0
         local pedido = false
+        local ahora = GetTime and GetTime() or 0
         for i = #faltan, 1, -1 do
             local b = faltan[i]
-            if b:IsShown() and b:Poner(b.objeto) then table.remove(faltan, i)
-            elseif not pedido and not b.pedido then Pedir(b.objeto); b.pedido = true; pedido = true end
+            if b:IsShown() and b:Poner(b.objeto) then
+                table.remove(faltan, i)
+                -- Si el ratón está encima, la descripción pasa de «Cargando...» al objeto
+                if GameTooltip:IsOwned(b) then b:GetScript('OnEnter')(b) end
+            -- Se piden de a uno; si el servidor no contestó en 3 segundos, se vuelve a pedir
+            elseif not pedido and (not b.pedido or ahora - b.pedido > 3) then
+                Pedir(b.objeto); b.pedido = ahora; pedido = true
+            end
         end
     end)
 
@@ -476,7 +492,7 @@ local function CrearLista(p)
     barra:SetScript('OnValueChanged', function(self, v)
         v = math.floor(v * 10 + 0.5) / 10
         local texto = _G['RetailUIMapaTamanoJefesText']
-        if texto then texto:SetText(string.format('Tamaño de los iconos: %d%%', v / 1.4 * 100 + 0.5)) end
+        if texto then texto:SetText(string.format('Tamaño de jefes y entradas: %d%%', v / 1.4 * 100 + 0.5)) end
         -- Solo se guarda si el jugador lo cambia (si no, sigue el del addon)
         local db = Mapa.Ajustes and Mapa.Ajustes()
         if db and math.abs(TamanoJefes() - v) > 0.001 then
@@ -487,7 +503,8 @@ local function CrearLista(p)
     barra:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
         GameTooltip:SetText('Tamaño de los iconos', 1, 1, 1)
-        GameTooltip:AddLine('Jefes, entradas, salidas y pasos de piso. Vale para todas las mazmorras y bandas.', nil, nil, nil, true)
+        GameTooltip:AddLine('Jefes, entradas, salidas, puertas, portales, teletransportadores y pasos de piso. Vale para todas las mazmorras y bandas.', nil, nil, nil, true)
+        GameTooltip:AddLine('Los iconos del mapa del mundo se cambian en /df > Mapa del mundo.', 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
     barra:SetScript('OnLeave', function() GameTooltip:Hide() end)
@@ -526,6 +543,12 @@ local function CrearLista(p)
         self.info:SetText(string.format('%s jugadores  ·  nivel %s', datos[1], datos[2]))
         self.info:Show()
         local y, nm = -26, 0
+        -- Tamaño de jefes, entradas, puertas y pasos: arriba, para que se vea sin bajar
+        self.tamano:ClearAllPoints()
+        self.tamano:SetPoint('TOPLEFT', 20, y - 14)
+        self.tamano:SetValue(TamanoJefes())
+        self.tamano:Show()
+        y = y - 44
         if editor then y = editor.Refrescar(self, datos, y) end
         for i, e in ipairs(datos[3]) do
             local b = self.filas[i] or NuevaFila(hijo)
@@ -561,12 +584,6 @@ local function CrearLista(p)
                 y = y - 16
             end
         end
-        y = y - 22
-        self.tamano:ClearAllPoints()
-        self.tamano:SetPoint('TOPLEFT', 20, y)
-        self.tamano:SetValue(TamanoJefes())
-        self.tamano:Show()
-        y = y - 24
         self:Alto(-y + 8)
     end
     return f
