@@ -104,28 +104,10 @@ function Nivel.Calcular(unidad)
     return medio, gs, faltan
 end
 
--- Color del nivel de objeto por tramos (no por la calidad del objeto): así se ve de un
--- vistazo qué pieza está atrasada. Mismos colores que las calidades del juego.
-local TRAMOS = {
-    { 297, 6 }, -- reliquia (dorado claro)
-    { 278, 5 }, -- legendario (naranja)
-    { 201, 4 }, -- épico (morado)
-    { 186, 3 }, -- raro (azul)
-    { 150, 2 }, -- poco común (verde)
-    { 0, 1 },   -- común (blanco)
-}
-function Nivel.ColorNivel(nivel)
-    local calidad = 1
-    for _, t in ipairs(TRAMOS) do
-        if (nivel or 0) >= t[1] then calidad = t[2] break end
-    end
-    local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
-    if c then return c.r, c.g, c.b end
-    return 1, 1, 1
-end
-
--- Marco de cada ranura del color de la calidad del objeto. Con el parche, el marco
--- blanco de Retail teñido; sin él, el brillo de los botones de acción.
+-- Marco de cada ranura del color de la calidad del objeto, algo apagado para que no
+-- cargue la vista. Con el parche, el marco blanco de Retail teñido; sin él, el brillo
+-- de los botones de acción.
+local INTENSIDAD = 0.8
 local function BordeRanura(boton)
     if not boton.dfBorde then
         local b = boton:CreateTexture(nil, 'OVERLAY')
@@ -168,15 +150,15 @@ local function Pintar(prefijo, unidad, resumen)
             local calidad, nivel
             if enlace then _, _, calidad, nivel = GetItemInfo(enlace) end
             local c = calidad and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
-            if c then
-                borde:SetVertexColor(c.r, c.g, c.b)
+            if c and calidad >= 2 then -- grises y blancos sin marco, como en Retail
+                borde:SetVertexColor(c.r, c.g, c.b, INTENSIDAD)
                 borde:Show()
             else
                 borde:Hide()
             end
             if nivel and nivel > 1 then
                 texto:SetText(nivel)
-                texto:SetTextColor(Nivel.ColorNivel(nivel))
+                if c then texto:SetTextColor(c.r, c.g, c.b) else texto:SetTextColor(1, 1, 1) end
             else
                 texto:SetText('')
                 if enlace then faltan = true end
@@ -188,7 +170,6 @@ local function Pintar(prefijo, unidad, resumen)
         faltan = faltan or falta
         if medio > 0 then
             resumen.nivel:SetText(string.format('Nivel %.1f', medio))
-            resumen.nivel:SetTextColor(Nivel.ColorNivel(medio))
             resumen.gs:SetText('GearScore ' .. gs)
             resumen.gs:SetTextColor(ColorPuntos(gs))
         else

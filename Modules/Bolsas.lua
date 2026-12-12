@@ -579,92 +579,151 @@ end
 
 local PIEDRA_HOGAR = 6948
 
+-- Orden de las ranuras de equipo, para que las piezas queden agrupadas
+local ORDEN_EQUIPO = {}
+for n, ranura in ipairs({ 'INVTYPE_HEAD', 'INVTYPE_NECK', 'INVTYPE_SHOULDER', 'INVTYPE_CLOAK', 'INVTYPE_CHEST',
+    'INVTYPE_ROBE', 'INVTYPE_BODY', 'INVTYPE_TABARD', 'INVTYPE_WRIST', 'INVTYPE_HAND', 'INVTYPE_WAIST',
+    'INVTYPE_LEGS', 'INVTYPE_FEET', 'INVTYPE_FINGER', 'INVTYPE_TRINKET', 'INVTYPE_2HWEAPON', 'INVTYPE_WEAPON',
+    'INVTYPE_WEAPONMAINHAND', 'INVTYPE_WEAPONOFFHAND', 'INVTYPE_SHIELD', 'INVTYPE_HOLDABLE', 'INVTYPE_RANGED',
+    'INVTYPE_RANGEDRIGHT', 'INVTYPE_THROWN', 'INVTYPE_RELIC', 'INVTYPE_BAG', 'INVTYPE_QUIVER' }) do
+    ORDEN_EQUIPO[ranura] = n
+end
+
 local function Leer(lugares)
     Ordenes()
     local c = {}
     for i, l in ipairs(lugares) do
         local enlace = GetContainerItemLink(l[1], l[2])
         if enlace then
-            local _, cantidad = GetContainerItemInfo(l[1], l[2])
-            local nombre, _, calidad, nivel, _, clase, subclase, maximo = GetItemInfo(enlace)
+            local _, cantidad, bloqueado = GetContainerItemInfo(l[1], l[2])
+            local nombre, _, calidad, nivel, _, clase, subclase, maximo, equipo = GetItemInfo(enlace)
             local id = IdDe(enlace)
+            local n = cantidad or 1
             c[i] = {
-                id = id, enlace = enlace, n = cantidad or 1, maximo = maximo or 1,
+                id = id, enlace = enlace, n = n, maximo = maximo or 1, bloqueado = bloqueado,
                 nombre = nombre or '', calidad = calidad or 1, nivel = nivel or 0,
-                clase = id == PIEDRA_HOGAR and 0 or (ORDEN_CLASE[clase] or 99),
+                prioridad = id == PIEDRA_HOGAR and 0 or 1,
+                clase = ORDEN_CLASE[clase] or 99,
                 subclase = ORDEN_SUBCLASE[clase] and ORDEN_SUBCLASE[clase][subclase] or 99,
+                equipo = ORDEN_EQUIPO[equipo or ''] or 99,
+                -- Lo que identifica a un objeto al compararlo con su lugar de destino
+                clave = enlace .. '#' .. n,
             }
         end
     end
     return c
 end
 
+-- Orden por rareza, como en Retail: primero la piedra de hogar; después de mejor a
+-- peor calidad y, dentro de cada calidad, por tipo, ranura, nivel y nombre
 local function Antes(a, b)
+    if a.prioridad ~= b.prioridad then return a.prioridad < b.prioridad end
+    if a.calidad ~= b.calidad then return a.calidad > b.calidad end
     if a.clase ~= b.clase then return a.clase < b.clase end
     if a.subclase ~= b.subclase then return a.subclase < b.subclase end
-    if a.calidad ~= b.calidad then return a.calidad > b.calidad end
+    if a.equipo ~= b.equipo then return a.equipo < b.equipo end
     if a.nivel ~= b.nivel then return a.nivel > b.nivel end
     if a.nombre ~= b.nombre then return a.nombre < b.nombre end
     if a.id ~= b.id then return a.id < b.id end
-    return a.n > b.n
+    if a.n ~= b.n then return a.n > b.n end
+    return a.enlace < b.enlace
 end
 
+local function Bloqueado(l) return select(3, GetContainerItemInfo(l[1], l[2])) end
+
+-- Mueve (o intercambia) lo de una ranura a otra. Es instantáneo para el juego: el
+-- servidor lo confirma después y mientras tanto las dos ranuras quedan bloqueadas.
 local function Mover(de, a)
-    ClearCursor()
     PickupContainerItem(de[1], de[2])
     PickupContainerItem(a[1], a[2])
     if CursorHasItem() then ClearCursor() end
-    coroutine.yield()
 end
 
-local function Ordenar(lista)
-    local lugares = Lugares(lista)
-    reloj.lugares = lugares
-    -- 1) Juntar las pilas incompletas
-    local c = Leer(lugares)
+-- Cada vuelta hace de una vez todos los movimientos posibles (los que no tocan una
+-- ranura bloqueada ni una ya usada en esta vuelta) y luego espera al servidor. Así se
+-- ordena en pocas vueltas en vez de un objeto por vez.
+-- Devuelve 'listo', 'movio' (hay que esperar y repetir) o 'espera' (todo bloqueado).
+local MAX_POR_VUELTA = 40
+
+local function JuntarPilas(lugares, c, usados)
+    local hechos = 0
     for j = #lugares, 2, -1 do
         local b = c[j]
-        if b and b.maximo > 1 and b.n < b.maximo then
+        if b and not usados[j] and b.maximo > 1 and b.n < b.maximo then
             for i = 1, j - 1 do
                 local a = c[i]
-                if a and a.id == b.id and a.n < a.maximo then
-                    Mover(lugares[j], lugares[i])
-                    local pasa = math.min(b.n, a.maximo - a.n)
-                    a.n = a.n + pasa
-                    b.n = b.n - pasa
-                    if b.n <= 0 then
-                        c[j] = nil
-                        break
+                if a and not usados[i] and a.id == b.id and a.n < a.maximo then
+                    if not a.bloqueado and not b.bloqueado then
+                        Mover(lugares[j], lugares[i])
+                        hechos = hechos + 1
                     end
-                end
-            end
-        end
-    end
-    -- 2) Poner cada objeto en su lugar, desde la primera ranura
-    c = Leer(lugares)
-    local orden = {}
-    for i = 1, #lugares do if c[i] then orden[#orden + 1] = c[i] end end
-    table.sort(orden, Antes)
-    for k, objetivo in ipairs(orden) do
-        local actual = c[k]
-        if actual ~= objetivo then
-            local j
-            for x = k + 1, #lugares do
-                if c[x] == objetivo then
-                    j = x
+                    usados[i], usados[j] = true, true
                     break
                 end
             end
-            if j then
-                -- Si en la ranura ya hay uno igual, solo se cambian en la lista
-                if not (actual and actual.id == objetivo.id and actual.n == objetivo.n) then
-                    Mover(lugares[j], lugares[k])
+        end
+        if hechos >= MAX_POR_VUELTA then break end
+    end
+    return hechos
+end
+
+local function Destino(lugares, c)
+    local normales, basura = {}, {}
+    for i = 1, #lugares do
+        local o = c[i]
+        if o then
+            if o.calidad == 0 then basura[#basura + 1] = o else normales[#normales + 1] = o end
+        end
+    end
+    table.sort(normales, Antes)
+    table.sort(basura, Antes)
+    -- Lo bueno desde la primera ranura; la chatarra (gris) pegada al final, en la
+    -- última ranura hacia atrás
+    local destino = {}
+    for k, o in ipairs(normales) do destino[k] = o.clave end
+    for k, o in ipairs(basura) do destino[#lugares - k + 1] = o.clave end
+    return destino
+end
+
+local function Vuelta(lugares)
+    local c = Leer(lugares)
+    local usados = {}
+    -- 1) Juntar las pilas incompletas
+    local juntadas = JuntarPilas(lugares, c, usados)
+    if juntadas > 0 then return 'movio' end
+    if next(usados) then return 'espera' end
+    -- 2) Llevar cada objeto a su lugar
+    local destino = Destino(lugares, c)
+    local function Clave(i) return c[i] and c[i].clave end
+    local movidos, faltan = 0, false
+    for k = 1, #lugares do
+        local quiero = destino[k]
+        if Clave(k) ~= quiero then
+            faltan = true
+            if quiero and not usados[k] and not (c[k] and c[k].bloqueado) and not Bloqueado(lugares[k]) then
+                -- Un objeto igual que esté fuera de su sitio (mejor uno que no esté ya bien)
+                local j
+                for x = 1, #lugares do
+                    if x ~= k and not usados[x] and Clave(x) == quiero and Clave(x) ~= destino[x]
+                        and not c[x].bloqueado then
+                        j = x
+                        break
+                    end
                 end
-                c[j], c[k] = actual, objetivo
+                if j then
+                    Mover(lugares[j], lugares[k])
+                    c[j], c[k] = c[k], c[j]
+                    usados[j], usados[k] = true, true
+                    movidos = movidos + 1
+                    if movidos >= MAX_POR_VUELTA then break end
+                end
             end
         end
     end
+    if movidos > 0 then return 'movio' end
+    return faltan and 'espera' or 'listo'
 end
+Mochila.Vuelta = Vuelta
 
 local function TerminarOrden(mensaje)
     ordenando = nil
@@ -677,30 +736,34 @@ end
 
 reloj:SetScript('OnUpdate', function(self, dt)
     self.espera = (self.espera or 0) + dt
+    self.total = (self.total or 0) + dt
     if self.espera < 0.05 then return end
-    -- Espera a que el servidor termine de mover el objeto anterior
-    if self.lugares then
-        for _, l in ipairs(self.lugares) do
-            if select(3, GetContainerItemInfo(l[1], l[2])) then
-                if self.espera > 5 then TerminarOrden('no se pudo terminar de ordenar.') end
-                return
-            end
+    if self.total > 30 then TerminarOrden('no se pudo terminar de ordenar.') return end
+    -- Espera a que el servidor confirme los movimientos de la vuelta anterior
+    for _, l in ipairs(self.lugares) do
+        if Bloqueado(l) then
+            if self.espera > 5 then TerminarOrden('no se pudo terminar de ordenar.') end
+            return
         end
     end
     self.espera = 0
-    local bien, error = coroutine.resume(ordenando)
+    local bien, estado = pcall(Vuelta, self.lugares)
     if not bien then
-        TerminarOrden('error al ordenar: ' .. tostring(error))
-    elseif coroutine.status(ordenando) == 'dead' then
+        TerminarOrden('error al ordenar: ' .. tostring(estado))
+    elseif estado == 'listo' then
         TerminarOrden()
+    else
+        self.vueltas = self.vueltas + 1
+        if self.vueltas > 200 then TerminarOrden('no se pudo terminar de ordenar.') end
     end
 end)
 
 function Mochila.Ordenar(lista)
     if ordenando then return end
     if CursorHasItem() then ClearCursor() end
-    ordenando = coroutine.create(function() Ordenar(lista) end)
-    reloj.espera = 0
+    ordenando = true
+    reloj.lugares = Lugares(lista)
+    reloj.espera, reloj.total, reloj.vueltas = 0.05, 0, 0
     reloj:Show()
 end
 
