@@ -4,7 +4,6 @@
 --    piezas); clic en uno y te lo pones;
 --  * al lado, tres botones: nuevo (guarda lo que llevas puesto con un nombre), guardar
 --    (pone lo que llevas puesto en el conjunto activo) y borrar;
---  * en cada pieza de la lista de equipo, los conjuntos en los que está.
 -- Así funciona el gestor del juego: un conjunto guarda lo que llevas puesto. Para
 -- cambiarle piezas, te pones las nuevas y pulsas guardar.
 -- Se puede quitar: Personaje sigue funcionando sin conjuntos.
@@ -61,23 +60,6 @@ function Conjuntos.Activo()
         end
     end
     if mejor then return mejor[1], mejor[2], mejor[3], mejor[4] end
-end
-
--- Conjuntos que llevan la pieza puesta en ese hueco (para la lista de equipo)
-function Personaje.EtiquetaConjuntos(hueco)
-    if not hueco or Cuantos() == 0 then return '' end
-    local puesto = GetInventoryItemID and GetInventoryItemID('player', hueco)
-    if not puesto then return '' end
-    local nombres = {}
-    for i = 1, Cuantos() do
-        local nombre = GetEquipmentSetInfo(i)
-        local ids = GetEquipmentSetItemIDs and GetEquipmentSetItemIDs(nombre)
-        if ids and ids[hueco] == puesto then nombres[#nombres + 1] = nombre end
-    end
-    if #nombres == 0 then return '' end
-    local texto = nombres[1] .. (nombres[2] and (', ' .. nombres[2]) or '')
-    if #nombres > 2 then texto = texto .. ' +' .. (#nombres - 2) end
-    return texto
 end
 
 function Conjuntos.Equipar(nombre)

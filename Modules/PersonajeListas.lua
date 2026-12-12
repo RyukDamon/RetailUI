@@ -1,6 +1,7 @@
--- Monedas, Habilidades, Reputación y Títulos: cada una es una pestaña de la ventana
+-- Monedas, Habilidades y Reputación: cada una es una pestaña de la ventana
 -- grande (después de Talentos), con la lista en dos columnas para aprovechar el ancho.
 -- Las teclas del juego (reputación, monedas, habilidades) abren su pestaña directo.
+-- Los títulos se eligen en el nombre, sobre el modelo (Personaje.lua).
 -- Necesita Personaje.lua; se puede quitar y Personaje sigue funcionando.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local Personaje = DF.Personaje
@@ -116,37 +117,6 @@ Lista('reputacion', 'Reputación', 6, 'ReputationFrame', {
         end
         GameTooltip:AddLine('Clic: seguirla en la barra de experiencia', 0.6, 0.6, 0.6)
     end,
-})
-
--- Títulos: los conocidos, por orden alfabético; el primero es «Sin título»
-local titulos = {}
-local function LeerTitulos()
-    titulos = { { id = -1, nombre = 'Sin título' } }
-    local otros = {}
-    for i = 1, (GetNumTitles and GetNumTitles() or 0) do
-        local sabido = IsTitleKnown and IsTitleKnown(i)
-        if sabido == 1 or sabido == true then
-            local n = GetTitleName(i)
-            if n then
-                n = n:gsub('^%s+', ''):gsub('%s+$', '')
-                otros[#otros + 1] = { id = i, nombre = n }
-            end
-        end
-    end
-    table.sort(otros, function(a, b) return a.nombre < b.nombre end)
-    for _, t in ipairs(otros) do titulos[#titulos + 1] = t end
-end
-Listas.LeerTitulos = LeerTitulos
-Lista('titulos', 'Títulos', 7, nil, {
-    Cuantos = function() LeerTitulos(); return #titulos end,
-    Fila = function(i)
-        local t = titulos[i]
-        local actual = GetCurrentTitle and GetCurrentTitle() or -1
-        if actual == 0 then actual = -1 end
-        return { texto = t.nombre, marcada = t.id == actual }
-    end,
-    Clic = function(i) if SetCurrentTitle then SetCurrentTitle(titulos[i].id) end end,
-    Ayuda = function(i) GameTooltip:SetText(titulos[i].nombre, 1, 1, 1); GameTooltip:AddLine('Clic: usar este título', 0.6, 0.6, 0.6) end,
 })
 
 -----------------------------------
@@ -318,7 +288,7 @@ Personaje.Enganchar({
 })
 
 local eventos = CreateFrame('Frame')
-for _, e in ipairs({ 'UPDATE_FACTION', 'CURRENCY_DISPLAY_UPDATE', 'PLAYER_MONEY', 'KNOWN_TITLES_UPDATE',
+for _, e in ipairs({ 'UPDATE_FACTION', 'CURRENCY_DISPLAY_UPDATE', 'PLAYER_MONEY',
     'SKILL_LINES_CHANGED', 'CHAT_MSG_SKILL', 'PLAYER_LEVEL_UP', 'UNIT_NAME_UPDATE' }) do
     eventos:RegisterEvent(e)
 end

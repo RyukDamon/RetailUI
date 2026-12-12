@@ -1,6 +1,6 @@
 -- Personaje, con el diseño acordado (maquetas del usuario del 12-12):
---  * izquierda: el equipo en lista (los huecos del juego, con el nombre de la pieza, su
---    nivel y los conjuntos en los que está); arriba, el conjunto activo en una lista
+--  * izquierda: el equipo por categorías plegables, en fichas (el hueco del juego, la
+--    pieza, sus gemas y encantamiento, y su nivel enmarcado); arriba, el conjunto activo en una lista
 --    desplegable (PersonajeConjuntos.lua, se puede quitar);
 --  * centro: el nombre con el título (clic: elegir título), el modelo, y el GearScore y el
 --    nivel de objeto; la camisa, el tabardo y la munición en las esquinas;
@@ -15,7 +15,8 @@ local H = DF.Herramientas
 local Personaje = {}
 DF.Personaje = Personaje
 
-local PREDETERMINADO = { profile = { activado = true, escala = 0.9 } }
+-- plegadas: categorías del equipo y secciones de estadísticas cerradas (Extras, al empezar)
+local PREDETERMINADO = { profile = { activado = true, escala = 0.9, plegadas = { extras = true } } }
 local db
 local ventana
 
@@ -23,10 +24,12 @@ local ventana
 local ANCHO_VENTANA, ALTO_VENTANA = 1152, 634
 local ARRIBA = 56                     -- donde empiezan las columnas
 local ANCHO_EQUIPO, ANCHO_CENTRO = 340, 440
-local ALTO_FILA, LADO_HUECO = 29, 37  -- filas del equipo; los huecos del juego miden 37
-local ESCALA_HUECO = 27 / LADO_HUECO  -- en la lista se ven de 27
+local ALTO_FILA, LADO_ICONO = 32, 26 -- fichas del equipo; los huecos se ven de 26
+local ALTO_CATEGORIA = 20             -- «ARMADURA», «ACCESORIOS»...
 local ARRIBA_FILAS = 60               -- debajo del título de la columna y del conjunto activo
-local ALTO_LINEA = 18                 -- líneas de las estadísticas
+local ALTO_LINEA = 20                 -- líneas de las estadísticas
+local ALTO_SECCION = 24               -- franja de cada sección de estadísticas
+local PASO_RUEDA = 32                 -- lo que baja la rueda del ratón
 
 local function Combate() return InCombatLockdown and InCombatLockdown() end
 Personaje.Combate = Combate
@@ -240,15 +243,27 @@ end
 -----------------------------------
 -- Huecos de equipo y modelo del juego, traídos a la ventana
 
--- En la lista; la camisa y el tabardo van en una esquina del modelo
-local HUECOS = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist', 'Hands', 'Waist',
-    'Legs', 'Feet', 'Finger0', 'Finger1', 'Trinket0', 'Trinket1', 'MainHand', 'SecondaryHand', 'Ranged' }
+-- Por categorías, como en Retail; Extras (camisa, tabardo, munición) empieza plegada
+local CATEGORIAS = {
+    { 'armadura', 'Armadura', { 'Head', 'Shoulder', 'Back', 'Chest', 'Wrist', 'Hands', 'Waist', 'Legs', 'Feet' } },
+    { 'accesorios', 'Accesorios', { 'Neck', 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' } },
+    { 'armas', 'Armas', { 'MainHand', 'SecondaryHand', 'Ranged' } },
+    { 'extras', 'Extras', { 'Shirt', 'Tabard', 'Ammo' } },
+}
+local HUECOS = {}
+for _, cat in ipairs(CATEGORIAS) do
+    for _, h in ipairs(cat[3]) do HUECOS[#HUECOS + 1] = h end
+end
 local NOMBRE_HUECO = {
     Head = 'Cabeza', Neck = 'Cuello', Shoulder = 'Hombros', Back = 'Espalda', Chest = 'Pecho',
     Wrist = 'Muñecas', Hands = 'Manos', Waist = 'Cintura', Legs = 'Piernas', Feet = 'Pies',
     Finger0 = 'Anillo 1', Finger1 = 'Anillo 2', Trinket0 = 'Abalorio 1', Trinket1 = 'Abalorio 2',
     MainHand = 'Mano principal', SecondaryHand = 'Mano secundaria', Ranged = 'A distancia',
+    Shirt = 'Camisa', Tabard = 'Tabardo', Ammo = 'Munición',
 }
+-- Medida del hueco del juego (la munición es más chica)
+local LADO_JUEGO = { Ammo = 27 }
+Personaje.CATEGORIAS = CATEGORIAS
 Personaje.HUECOS = HUECOS
 
 -- Dónde estaban los marcos del juego, para devolverlos (ventana clásica)
@@ -281,25 +296,12 @@ local function Tomar()
         local b = _G['Character' .. s .. 'Slot']
         local fila = ventana.filas[i]
         if b then
-            Llevar(b, fila, 'LEFT', fila, 'LEFT', 1 / ESCALA_HUECO, 0)
-            b:SetScale(ESCALA_HUECO)
+            local escala = LADO_ICONO / (LADO_JUEGO[s] or 37)
+            Llevar(b, fila, 'LEFT', fila, 'LEFT', 4 / escala, 0)
+            b:SetScale(escala)
         end
     end
     local c = ventana.centro
-    -- Camisa y tabardo arriba a la izquierda; munición arriba a la derecha (sin reliquia)
-    local esquina = 0.8
-    for i, s in ipairs({ 'Shirt', 'Tabard' }) do
-        local b = _G['Character' .. s .. 'Slot']
-        if b then
-            Llevar(b, c, 'TOPLEFT', c, 'TOPLEFT', 10 / esquina, -(12 + (i - 1) * 36) / esquina)
-            b:SetScale(esquina)
-        end
-    end
-    local municion = _G.CharacterAmmoSlot
-    if municion then
-        Llevar(municion, c, 'TOPRIGHT', c, 'TOPRIGHT', -12, -12)
-        if UnitHasRelicSlot and UnitHasRelicSlot('player') then municion:Hide() end
-    end
     local modelo = _G.CharacterModelFrame
     if modelo then
         Llevar(modelo, c, 'TOPLEFT', c, 'TOPLEFT', 6, -58)
@@ -332,33 +334,73 @@ Personaje.Devolver = Devolver
 -----------------------------------
 -- Lista del equipo
 
+local FICHA = {
+    bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
+    edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+    tile = true, tileSize = 16, edgeSize = 12,
+    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+}
+Personaje.FICHA = FICHA
+
+-- Cabecera de categoría: «▸ EXTRAS (3)»; clic pliega o despliega
+local function CrearCategoria(p, cat)
+    local b = CreateFrame('Button', nil, p)
+    b:SetHeight(ALTO_CATEGORIA)
+    b:SetFrameLevel(p:GetFrameLevel() + 1)
+    b.clave = cat[1]
+    b.flecha = b:CreateTexture(nil, 'ARTWORK')
+    b.flecha:SetWidth(14); b.flecha:SetHeight(14)
+    b.flecha:SetPoint('LEFT', 2, 0)
+    b.texto = b:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    b.texto:SetPoint('LEFT', b.flecha, 'RIGHT', 4, 0)
+    b.nombre = string.upper(cat[2])
+    b.cantidad = #cat[3]
+    b.raya = b:CreateTexture(nil, 'ARTWORK')
+    b.raya:SetHeight(1)
+    b.raya:SetPoint('LEFT', b.texto, 'RIGHT', 6, 0)
+    b.raya:SetPoint('RIGHT', -2, 0)
+    b.raya:SetTexture(1, 0.82, 0, 0.25)
+    b:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+    b:SetScript('OnClick', function(self)
+        db.plegadas[self.clave] = not db.plegadas[self.clave] or nil
+        Personaje.OrdenarEquipo()
+    end)
+    return b
+end
+
+-- Ficha de una pieza: hueco del juego, nombre del hueco, pieza, gemas y encantamiento, y nivel enmarcado
 local function CrearFilaEquipo(p, i)
     local f = CreateFrame('Button', nil, p)
     f:SetHeight(ALTO_FILA)
-    f:SetPoint('TOPLEFT', 6, -ARRIBA_FILAS - (i - 1) * ALTO_FILA)
-    f:SetPoint('RIGHT', p, 'RIGHT', -6, 0)
     f:SetFrameLevel(p:GetFrameLevel() + 1)
     f:RegisterForClicks('LeftButtonUp')
-    f.fondo = f:CreateTexture(nil, 'BACKGROUND')
-    f.fondo:SetAllPoints()
-    f.fondo:SetTexture(1, 1, 1, i % 2 == 0 and 0.05 or 0.02)
+    f:SetBackdrop(FICHA)
+    f:SetBackdropColor(0.06, 0.06, 0.07, 0.9)
+    f:SetBackdropBorderColor(0.35, 0.35, 0.4, 0.9)
     f.brillo = f:CreateTexture(nil, 'HIGHLIGHT')
-    f.brillo:SetAllPoints()
+    f.brillo:SetPoint('TOPLEFT', 3, -3); f.brillo:SetPoint('BOTTOMRIGHT', -3, 3)
     f.brillo:SetTexture(1, 0.82, 0, 0.08)
-    f.hueco = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-    f.hueco:SetPoint('TOPLEFT', 34, -2)
+    -- Nivel de objeto en grande, en un marco dorado a la derecha
+    f.marco = CreateFrame('Frame', nil, f)
+    f.marco:SetWidth(38); f.marco:SetHeight(24)
+    f.marco:SetPoint('RIGHT', -4, 0)
+    f.marco:SetBackdrop(FICHA)
+    f.marco:SetBackdropColor(0, 0, 0, 0.8)
+    f.marco:SetBackdropBorderColor(0.85, 0.68, 0.2, 1)
+    f.nivel = f.marco:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+    f.nivel:SetPoint('CENTER', 0, 0)
+    f.hueco = f:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+    f.hueco:SetPoint('TOPLEFT', LADO_ICONO + 10, -4)
     f.hueco:SetJustifyH('LEFT')
     f.objeto = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    f.objeto:SetPoint('BOTTOMLEFT', 34, 2)
-    f.objeto:SetPoint('RIGHT', -34, 0)
+    f.objeto:SetPoint('BOTTOMLEFT', LADO_ICONO + 10, 4)
+    f.objeto:SetPoint('RIGHT', f.marco, 'LEFT', -4, 0)
     f.objeto:SetJustifyH('LEFT')
-    f.nivel = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    f.nivel:SetPoint('BOTTOMRIGHT', -4, 2)
-    f.conjuntos = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-    f.conjuntos:SetPoint('TOPRIGHT', -4, -2)
-    f.conjuntos:SetPoint('LEFT', f.hueco, 'RIGHT', 8, 0)
-    f.conjuntos:SetJustifyH('RIGHT')
-    f.conjuntos:SetTextColor(0.3, 0.9, 0.3)
+    -- Gemas y encantamiento (o lo que falta)
+    f.mejoras = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+    f.mejoras:SetPoint('TOPRIGHT', f.marco, 'TOPLEFT', -4, 1)
+    f.mejoras:SetPoint('LEFT', f.hueco, 'RIGHT', 8, 0)
+    f.mejoras:SetJustifyH('RIGHT')
     f:SetScript('OnEnter', function(self)
         if not self.id then return end
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
@@ -374,6 +416,108 @@ local function CrearFilaEquipo(p, i)
     return f
 end
 
+-- Huecos que se suelen encantar en WotLK (anillos y a distancia solo algunas clases: no se avisa)
+local ENCANTABLE = { Head = true, Shoulder = true, Back = true, Chest = true, Wrist = true, Hands = true,
+    Legs = true, Feet = true, MainHand = true, SecondaryHand = true }
+local HUECO_GEMA = {
+    EMPTY_SOCKET_RED = 'Red', EMPTY_SOCKET_YELLOW = 'Yellow', EMPTY_SOCKET_BLUE = 'Blue',
+    EMPTY_SOCKET_META = 'Meta', EMPTY_SOCKET_PRISMATIC = 'Prismatic',
+}
+
+-- Texto con las gemas puestas (su icono), los huecos vacíos y el encantamiento:
+-- «[gema][gema][vacío] Encantado» o «Sin encantar» en rojo
+function Personaje.Mejoras(hueco, enlace)
+    if not enlace then return '' end
+    local partes = {}
+    local campos = { enlace:match('item:(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+)') }
+    local encantamiento = tonumber(campos[2] or 0) or 0
+    -- Gemas puestas
+    local puestas = 0
+    for k = 1, 4 do
+        local gema = tonumber(campos[2 + k] or 0) or 0
+        if gema > 0 then
+            puestas = puestas + 1
+            local enlaceGema
+            if GetItemGem then enlaceGema = select(2, GetItemGem(enlace, k)) end
+            local icono = (enlaceGema and GetItemIcon and GetItemIcon(enlaceGema)) or (GetItemIcon and GetItemIcon(gema))
+            partes[#partes + 1] = '|T' .. (icono or 'Interface\\Icons\\INV_Misc_Gem_01') .. ':14:14:0:0|t'
+        end
+    end
+    -- Huecos de gema del objeto que siguen vacíos
+    local stats = GetItemStats and GetItemStats(enlace)
+    if stats then
+        local huecos = {}
+        for clave, color in pairs(HUECO_GEMA) do
+            for _ = 1, (stats[clave] or 0) do huecos[#huecos + 1] = color end
+        end
+        for k = puestas + 1, #huecos do
+            partes[#partes + 1] = '|TInterface\\ItemSocketingFrame\\UI-EmptySocket-' .. huecos[k] .. ':14:14:0:0|t'
+        end
+    end
+    local sitio = select(9, GetItemInfo(enlace))
+    if encantamiento > 0 then
+        partes[#partes + 1] = '|cff33ff33Encantado|r'
+    elseif ENCANTABLE[hueco] and sitio ~= 'INVTYPE_HOLDABLE' then
+        partes[#partes + 1] = '|cffff3333Sin encantar|r'
+    end
+    return table.concat(partes, ' ')
+end
+
+-- Lo bajado con la rueda en el equipo y en las estadísticas, y su máximo
+local desplazEquipo, topeEquipo, desplazEstad, topeEstad = 0, 0, 0, 0
+
+-- Alto útil de una columna (de ARRIBA hasta el borde de abajo)
+local function AltoColumna()
+    local _, alto = Personaje.Medida()
+    return alto - ARRIBA - 12
+end
+
+-- Coloca categorías y fichas según lo plegado y la rueda; lo que no cabe se oculta
+function Personaje.OrdenarEquipo()
+    if not ventana then return end
+    local e = ventana.equipo
+    local arriba, abajo = -ARRIBA_FILAS, -(AltoColumna() - 6)
+    local reliquia = UnitHasRelicSlot and UnitHasRelicSlot('player')
+    local function Poner(f, y, alto)
+        if y <= arriba + 0.5 and y - alto >= abajo - 0.5 then
+            f:ClearAllPoints()
+            f:SetPoint('TOPLEFT', e, 'TOPLEFT', 6, y)
+            f:SetPoint('RIGHT', e, 'RIGHT', -6, 0)
+            f:Show()
+        else
+            f:Hide()
+        end
+    end
+    local y = arriba + desplazEquipo
+    local i = 0
+    for k, cat in ipairs(CATEGORIAS) do
+        local b = ventana.categorias[k]
+        local plegada = db.plegadas[cat[1]]
+        b.flecha:SetTexture(plegada and 'Interface\\Buttons\\UI-PlusButton-Up' or 'Interface\\Buttons\\UI-MinusButton-Up')
+        b.texto:SetText(b.nombre .. (plegada and (' (' .. b.cantidad .. ')') or ''))
+        Poner(b, y, ALTO_CATEGORIA)
+        y = y - ALTO_CATEGORIA - 2
+        for _, s in ipairs(cat[3]) do
+            i = i + 1
+            local f = ventana.filas[i]
+            if plegada or (s == 'Ammo' and reliquia) then
+                f:Hide()
+            else
+                Poner(f, y, ALTO_FILA)
+                y = y - ALTO_FILA - 2
+            end
+        end
+        y = y - 4
+    end
+    -- Hasta dónde se puede bajar con la rueda
+    local total = (arriba + desplazEquipo) - y
+    topeEquipo = math.max(0, total - (arriba - abajo))
+    if desplazEquipo > topeEquipo then
+        desplazEquipo = topeEquipo
+        return Personaje.OrdenarEquipo()
+    end
+end
+
 function Personaje.DibujarEquipo()
     if not ventana or not ventana:IsShown() then return end
     local reliquia = UnitHasRelicSlot and UnitHasRelicSlot('player')
@@ -381,7 +525,7 @@ function Personaje.DibujarEquipo()
         local f = ventana.filas[i]
         local id = GetInventorySlotInfo(s .. 'Slot')
         f.id = id
-        f.hueco:SetText((s == 'Ranged' and reliquia) and 'Reliquia' or NOMBRE_HUECO[s])
+        f.hueco:SetText(string.upper((s == 'Ranged' and reliquia) and 'Reliquia' or NOMBRE_HUECO[s]))
         local enlace = id and GetInventoryItemLink('player', id)
         if enlace then
             local nombre, _, calidad, nivel = GetItemInfo(enlace)
@@ -389,14 +533,24 @@ function Personaje.DibujarEquipo()
             f.objeto:SetText(nombre)
             local c = H.ColorCalidad and H.ColorCalidad(calidad) or (ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad or 1])
             if c then f.objeto:SetTextColor(c.r, c.g, c.b) else f.objeto:SetTextColor(1, 1, 1) end
-            f.nivel:SetText(nivel and nivel > 1 and nivel or '')
+            -- La munición, la camisa y el tabardo no cuentan: se ve su cantidad o nada
+            if s == 'Ammo' then
+                local n = GetInventoryItemCount and GetInventoryItemCount('player', id)
+                f.nivel:SetText(n and n > 0 and n or '')
+            else
+                f.nivel:SetText(nivel and nivel > 1 and s ~= 'Shirt' and s ~= 'Tabard' and nivel or '')
+            end
+            if c then f.nivel:SetTextColor(c.r, c.g, c.b) end
+            f.marco:Show()
         else
             f.objeto:SetText('Vacío')
             f.objeto:SetTextColor(0.5, 0.5, 0.5)
             f.nivel:SetText('')
+            f.marco:Hide()
         end
-        f.conjuntos:SetText(Personaje.EtiquetaConjuntos and Personaje.EtiquetaConjuntos(id) or '')
+        f.mejoras:SetText((s ~= 'Shirt' and s ~= 'Tabard' and s ~= 'Ammo') and Personaje.Mejoras(s, enlace) or '')
     end
+    Personaje.OrdenarEquipo()
     local c = ventana.centro
     -- Nombre con el título, y nivel, clase y raza
     c.nombre:SetText(UnitPVPName and UnitPVPName('player') or UnitName('player'))
@@ -473,6 +627,7 @@ local function PonerIcono(tex, etiqueta)
 end
 Personaje.PonerIcono = PonerIcono
 
+local CHECK_VERDE = '|TInterface\\Buttons\\UI-CheckBox-Check:14:14:0:0|t'
 local function Pct(v) return string.format('%.2f%%', v or 0) end
 local function CR(nombre) return _G[nombre] end
 local function Bono(cr) return (GetCombatRatingBonus and cr) and GetCombatRatingBonus(cr) or 0 end
@@ -544,7 +699,7 @@ function Personaje.Estadisticas()
         s[#s + 1] = { 'A distancia / Ofensivo', COLOR.ofensivo, {
             { 'Poder de ataque', tostring(pa), ayuda = { string.format('Aumenta el daño a distancia en %.1f por segundo.', pa / 14) } },
             { 'Golpe crítico', Pct(GetRangedCritChance and GetRangedCritChance()), ayuda = { TextoIndice(CR('CR_CRIT_RANGED'), 'de golpe crítico') } },
-            { 'Índice de golpe', Pct(Bono(CR('CR_HIT_RANGED'))) .. ' (' .. Indice(CR('CR_HIT_RANGED')) .. ')', ayuda = { 'Probabilidad de acertar a distancia. Contra jefes hace falta 8%.' } },
+            { 'Índice de golpe', Pct(Bono(CR('CR_HIT_RANGED'))) .. ' (' .. Indice(CR('CR_HIT_RANGED')) .. ')', nota = Bono(CR('CR_HIT_RANGED')) >= 8 and 'Tope' or nil, ayuda = { 'Probabilidad de acertar a distancia. Contra jefes hace falta 8%.' } },
             { 'Celeridad', Pct(Bono(CR('CR_HASTE_RANGED'))), ayuda = { TextoIndice(CR('CR_HASTE_RANGED'), 'de velocidad de ataque') } },
             { 'Penetración de armadura', Pct(GetArmorPenetration and GetArmorPenetration()), ayuda = { TextoIndice(CR('CR_ARMOR_PENETRATION'), 'de armadura del enemigo ignorada') } },
         } }
@@ -560,7 +715,7 @@ function Personaje.Estadisticas()
             { 'Poder con hechizos', tostring(poder), ayuda = { 'Aumenta el daño de tus hechizos.' } },
             { 'Sanación', tostring(GetSpellBonusHealing and GetSpellBonusHealing() or 0), ayuda = { 'Aumenta lo que curan tus hechizos.' } },
             { 'Golpe crítico', Pct(critico), ayuda = { TextoIndice(CR('CR_CRIT_SPELL'), 'de golpe crítico con hechizos') } },
-            { 'Índice de golpe', Pct(Bono(CR('CR_HIT_SPELL'))) .. ' (' .. Indice(CR('CR_HIT_SPELL')) .. ')', ayuda = { 'Probabilidad de acertar con hechizos. Contra jefes hace falta 17%.' } },
+            { 'Índice de golpe', Pct(Bono(CR('CR_HIT_SPELL'))) .. ' (' .. Indice(CR('CR_HIT_SPELL')) .. ')', nota = Bono(CR('CR_HIT_SPELL')) >= 17 and 'Tope' or nil, ayuda = { 'Probabilidad de acertar con hechizos. Contra jefes hace falta 17%.' } },
             { 'Celeridad', Pct(Bono(CR('CR_HASTE_SPELL'))), ayuda = { TextoIndice(CR('CR_HASTE_SPELL'), 'de velocidad de lanzamiento') } },
             { 'Maná cada 5 s', tostring(math.floor((lanzando or 0) * 5 + 0.5)), ayuda = {
                 'Mientras lanzas: ' .. math.floor((lanzando or 0) * 5 + 0.5),
@@ -575,7 +730,7 @@ function Personaje.Estadisticas()
         s[#s + 1] = { 'Cuerpo a cuerpo / Ofensivo', COLOR.ofensivo, {
             { 'Poder de ataque', tostring(pa), ayuda = { string.format('Aumenta el daño con armas en %.1f por segundo.', pa / 14) } },
             { 'Golpe crítico', Pct(GetCritChance and GetCritChance()), ayuda = { TextoIndice(CR('CR_CRIT_MELEE'), 'de golpe crítico') } },
-            { 'Índice de golpe', Pct(Bono(CR('CR_HIT_MELEE'))) .. ' (' .. Indice(CR('CR_HIT_MELEE')) .. ')', ayuda = { 'Probabilidad de acertar. Contra jefes hace falta 8% (con dos armas, más).' } },
+            { 'Índice de golpe', Pct(Bono(CR('CR_HIT_MELEE'))) .. ' (' .. Indice(CR('CR_HIT_MELEE')) .. ')', nota = Bono(CR('CR_HIT_MELEE')) >= 8 and 'Tope' or nil, ayuda = { 'Probabilidad de acertar. Contra jefes hace falta 8% (con dos armas, más).' } },
             { 'Celeridad', Pct(Bono(CR('CR_HASTE_MELEE'))), ayuda = { TextoIndice(CR('CR_HASTE_MELEE'), 'de velocidad de ataque') } },
             { 'Pericia', pericia .. ' (' .. Pct(pctPericia) .. ')', ayuda = {
                 'Reduce un ' .. Pct(pctPericia) .. ' la probabilidad de que esquiven o paren tus ataques.' } },
@@ -586,7 +741,7 @@ function Personaje.Estadisticas()
     if UnitDefense then base, mod = UnitDefense('player') end
     local defensa = (base or 0) + (mod or 0)
     s[#s + 1] = { 'Defensa / Tanque', COLOR.defensa, {
-        { 'Defensa', tostring(defensa), ayuda = { 'Reduce la probabilidad de que te golpeen y de recibir críticos.',
+        { 'Defensa', tostring(defensa), nota = defensa >= 540 and 'Inmune a críticos' or nil, ayuda = { 'Reduce la probabilidad de que te golpeen y de recibir críticos.',
             'Con 540 los jefes (nivel 83) ya no te hacen críticos' .. (defensa >= 540 and ': lo tienes.' or ': te faltan ' .. (540 - defensa) .. '.') } },
         { 'Esquivar', Pct(GetDodgeChance and GetDodgeChance()), ayuda = { TextoIndice(CR('CR_DODGE'), 'de esquivar') } },
         { 'Parar', Pct(GetParryChance and GetParryChance()), ayuda = { TextoIndice(CR('CR_PARRY'), 'de parar') } },
@@ -611,32 +766,51 @@ end
 
 local cabeceras, lineas = {}, {}
 
+-- Sección: caja con borde, franja de color y flecha para plegarla
 local function Cabecera(p, i)
     local c = cabeceras[i]
     if c then return c end
-    c = CreateFrame('Frame', nil, p)
-    c:SetHeight(22)
+    c = CreateFrame('Button', nil, p)
+    c:SetHeight(ALTO_SECCION)
+    c:SetFrameLevel(p:GetFrameLevel() + 2)
+    c.caja = CreateFrame('Frame', nil, p)
+    c.caja:SetFrameLevel(p:GetFrameLevel() + 1)
+    c.caja:SetBackdrop(Personaje.FICHA)
+    c.caja:SetBackdropColor(0.05, 0.05, 0.06, 0.85)
     c.fondo = c:CreateTexture(nil, 'BACKGROUND')
-    c.fondo:SetAllPoints()
+    c.fondo:SetPoint('TOPLEFT', 3, -3); c.fondo:SetPoint('BOTTOMRIGHT', -3, 1)
     c.fondo:SetTexture(1, 1, 1, 1)
     c.texto = c:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    c.texto:SetPoint('LEFT', 8, 0)
+    c.texto:SetPoint('LEFT', 10, -1)
+    c.flecha = c:CreateTexture(nil, 'ARTWORK')
+    c.flecha:SetWidth(14); c.flecha:SetHeight(14)
+    c.flecha:SetPoint('RIGHT', -8, -1)
+    c:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+    c:SetScript('OnClick', function(self)
+        db.plegadas[self.clave] = not db.plegadas[self.clave] or nil
+        Personaje.DibujarEstadisticas()
+    end)
     cabeceras[i] = c
     return c
 end
 
--- Cada línea: icono, nombre y valor, y una zona que explica la estadística con el ratón
+-- Cada línea: icono, nombre, nota (tope), valor y una raya debajo; con el ratón, su explicación
 local function Linea(p, i)
     local l = lineas[i]
     if l then return l end
     l = {}
     l.zona = CreateFrame('Frame', nil, p)
     l.zona:SetHeight(ALTO_LINEA)
+    l.zona:SetFrameLevel(p:GetFrameLevel() + 2)
     l.zona:EnableMouse(true)
     l.zona.brillo = l.zona:CreateTexture(nil, 'BACKGROUND')
     l.zona.brillo:SetAllPoints()
-    l.zona.brillo:SetTexture(1, 0.82, 0, 0.08)
+    l.zona.brillo:SetTexture(1, 0.82, 0, 0.1)
     l.zona.brillo:Hide()
+    l.zona.raya = l.zona:CreateTexture(nil, 'BORDER')
+    l.zona.raya:SetHeight(1)
+    l.zona.raya:SetPoint('BOTTOMLEFT', 4, 0); l.zona.raya:SetPoint('BOTTOMRIGHT', -4, 0)
+    l.zona.raya:SetTexture(1, 1, 1, 0.07)
     l.zona:SetScript('OnEnter', function(self)
         self.brillo:Show()
         if not self.fila then return end
@@ -646,24 +820,30 @@ local function Linea(p, i)
         GameTooltip:Show()
     end)
     l.zona:SetScript('OnLeave', function(self) self.brillo:Hide(); GameTooltip:Hide() end)
-    l.icono = p:CreateTexture(nil, 'ARTWORK')
+    local z = l.zona
+    l.icono = z:CreateTexture(nil, 'ARTWORK')
     l.icono:SetWidth(16); l.icono:SetHeight(16)
+    l.icono:SetPoint('LEFT', 6, 0)
     l.icono:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    l.etiqueta = z:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    l.etiqueta:SetJustifyH('LEFT')
+    l.valor = z:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+    l.valor:SetPoint('RIGHT', -8, 0)
+    l.valor:SetJustifyH('RIGHT')
+    l.nota = z:CreateFontString(nil, 'OVERLAY', 'GameFontGreenSmall')
+    l.nota:SetPoint('RIGHT', l.valor, 'LEFT', -8, 0)
     -- Fila de resistencias: cinco iconos con su número
     l.res = {}
     for k, res in ipairs(RESISTENCIAS) do
-        local t = p:CreateTexture(nil, 'ARTWORK')
+        local t = z:CreateTexture(nil, 'ARTWORK')
         t:SetWidth(18); t:SetHeight(18)
         t:SetTexture('Interface\\PaperDollInfoFrame\\UI-Character-ResistanceIcons')
         t:SetTexCoord(0, 1, res[3], res[4])
-        local n = p:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+        t:SetPoint('LEFT', 104 + (k - 1) * 42, 0)
+        local n = z:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
         n:SetPoint('LEFT', t, 'RIGHT', 2, 0)
         l.res[k] = { icono = t, numero = n }
     end
-    l.etiqueta = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    l.etiqueta:SetJustifyH('LEFT')
-    l.valor = p:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    l.valor:SetJustifyH('RIGHT')
     lineas[i] = l
     return l
 end
@@ -671,59 +851,87 @@ end
 function Personaje.DibujarEstadisticas()
     if not ventana or not ventana:IsShown() then return end
     local p = ventana.estad
-    local y, nc, nl = -32, 0, 0
+    local arriba, abajo = -32, -(AltoColumna() - 6)
+    local function Cabe(y, alto) return y <= arriba + 0.5 and y - alto >= abajo - 0.5 end
+    local y = arriba + desplazEstad
+    local nc, nl = 0, 0
     for _, sec in ipairs(Personaje.Estadisticas()) do
         nc = nc + 1
         local c = Cabecera(p, nc)
-        c:ClearAllPoints()
-        c:SetPoint('TOPLEFT', 6, y); c:SetPoint('TOPRIGHT', -6, y)
+        c.clave = 'estad:' .. sec[1]
+        local plegada = db.plegadas[c.clave]
         local col = sec[2]
         if c.fondo.SetGradientAlpha then
-            c.fondo:SetGradientAlpha('HORIZONTAL', col[1], col[2], col[3], 0.95, col[1], col[2], col[3], 0.15)
+            c.fondo:SetGradientAlpha('HORIZONTAL', col[1], col[2], col[3], 0.95, col[1], col[2], col[3], 0.2)
         else
             c.fondo:SetVertexColor(col[1], col[2], col[3], 0.8)
         end
         c.texto:SetText(string.upper(sec[1]))
-        c:Show()
-        y = y - 26
-        for _, fila in ipairs(sec[3]) do
-            nl = nl + 1
-            local l = Linea(p, nl)
-            l.zona.fila = fila
-            l.zona:ClearAllPoints()
-            l.zona:SetPoint('TOPLEFT', 8, y + 2); l.zona:SetPoint('TOPRIGHT', -8, y + 2)
-            l.zona:Show()
-            l.icono:ClearAllPoints(); l.icono:SetPoint('TOPLEFT', 12, y)
-            l.etiqueta:ClearAllPoints(); l.etiqueta:SetPoint('TOPLEFT', 34, y - 1)
-            l.valor:ClearAllPoints(); l.valor:SetPoint('TOPRIGHT', -14, y - 1)
-            l.etiqueta:SetText(fila[1] .. ':')
-            l.etiqueta:Show()
-            if fila.resistencias then
-                -- Los cinco iconos a la derecha de «Resistencias:»
-                l.icono:Hide()
-                l.etiqueta:SetPoint('TOPLEFT', 12, y - 1)
-                l.valor:Hide()
-                for k, r in ipairs(l.res) do
-                    r.icono:ClearAllPoints()
-                    r.icono:SetPoint('TOPLEFT', 108 + (k - 1) * 42, y + 1)
-                    r.numero:SetText(fila.resistencias[k])
-                    r.icono:Show(); r.numero:Show()
-                end
-            else
-                if PonerIcono(l.icono, fila[1]) then l.icono:Show() else l.icono:Hide() end
-                for _, r in ipairs(l.res) do r.icono:Hide(); r.numero:Hide() end
-                l.valor:SetText(fila[2])
-                l.valor:Show()
-            end
-            y = y - ALTO_LINEA
+        c.flecha:SetTexture(plegada and 'Interface\\Buttons\\UI-PlusButton-Up' or 'Interface\\Buttons\\UI-MinusButton-Up')
+        c.caja:SetBackdropBorderColor(col[1] * 1.4, col[2] * 1.4, col[3] * 1.4, 0.9)
+        local inicio = y
+        if Cabe(y, ALTO_SECCION) then
+            c:ClearAllPoints()
+            c:SetPoint('TOPLEFT', p, 'TOPLEFT', 6, y); c:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -6, y)
+            c:Show()
+        else
+            c:Hide()
         end
-        y = y - 8
+        y = y - ALTO_SECCION
+        if not plegada then
+            for _, fila in ipairs(sec[3]) do
+                nl = nl + 1
+                local l = Linea(p, nl)
+                local z = l.zona
+                z.fila = fila
+                if Cabe(y, ALTO_LINEA) then
+                    z:ClearAllPoints()
+                    z:SetPoint('TOPLEFT', p, 'TOPLEFT', 9, y); z:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -9, y)
+                    z:Show()
+                else
+                    z:Hide()
+                end
+                l.etiqueta:SetText(fila[1] .. ':')
+                l.etiqueta:ClearAllPoints()
+                if fila.resistencias then
+                    l.icono:Hide(); l.valor:Hide(); l.nota:Hide()
+                    l.etiqueta:SetPoint('LEFT', z, 'LEFT', 8, 0)
+                    for k, r in ipairs(l.res) do
+                        r.numero:SetText(fila.resistencias[k])
+                        r.icono:Show(); r.numero:Show()
+                    end
+                else
+                    l.etiqueta:SetPoint('LEFT', z, 'LEFT', 28, 0)
+                    if PonerIcono(l.icono, fila[1]) then l.icono:Show() else l.icono:Hide() end
+                    for _, r in ipairs(l.res) do r.icono:Hide(); r.numero:Hide() end
+                    l.valor:SetText(fila[2]); l.valor:Show()
+                    l.nota:SetText(fila.nota and (fila.nota .. ' ' .. CHECK_VERDE) or ''); l.nota:Show()
+                end
+                y = y - ALTO_LINEA
+            end
+            y = y - 4
+        end
+        -- La caja abarca la franja y sus líneas (solo lo que se ve)
+        local alto = math.min(inicio, arriba) - math.max(y, abajo)
+        if alto > 6 then
+            c.caja:ClearAllPoints()
+            c.caja:SetPoint('TOPLEFT', p, 'TOPLEFT', 6, math.min(inicio, arriba))
+            c.caja:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -6, math.min(inicio, arriba))
+            c.caja:SetHeight(alto)
+            c.caja:Show()
+        else
+            c.caja:Hide()
+        end
+        y = y - 6
     end
-    for i = nc + 1, #cabeceras do cabeceras[i]:Hide() end
-    for i = nl + 1, #lineas do
-        local l = lineas[i]
-        l.etiqueta:Hide(); l.valor:Hide(); l.icono:Hide(); l.zona:Hide()
-        for _, r in ipairs(l.res) do r.icono:Hide(); r.numero:Hide() end
+    for i = nc + 1, #cabeceras do cabeceras[i]:Hide(); cabeceras[i].caja:Hide() end
+    for i = nl + 1, #lineas do lineas[i].zona:Hide() end
+    -- Hasta dónde se puede bajar con la rueda
+    local total = (arriba + desplazEstad) - y
+    topeEstad = math.max(0, total - (arriba - abajo))
+    if desplazEstad > topeEstad then
+        desplazEstad = topeEstad
+        return Personaje.DibujarEstadisticas()
     end
 end
 
@@ -770,8 +978,15 @@ local function CrearVentana()
     H.Interior(e)
     v.equipo = e
     e.titulo = Titulo(e, 'EQUIPO')
-    v.filas = {}
+    v.filas, v.categorias = {}, {}
+    for k, cat in ipairs(CATEGORIAS) do v.categorias[k] = CrearCategoria(e, cat) end
     for i = 1, #HUECOS do v.filas[i] = CrearFilaEquipo(e, i) end
+    -- La rueda del ratón baja la lista si no cabe
+    e:EnableMouseWheel(true)
+    e:SetScript('OnMouseWheel', function(self, d)
+        desplazEquipo = math.max(0, math.min(topeEquipo, desplazEquipo - d * PASO_RUEDA))
+        Personaje.OrdenarEquipo()
+    end)
 
     -- Centro: nombre con título, modelo, GearScore y nivel de objeto
     local c = CreateFrame('Frame', nil, v)
@@ -794,7 +1009,7 @@ local function CrearVentana()
     c.menu = Personaje.CrearMenu(c, 280, 16)
     c.boton:SetScript('OnClick', function(self) c.menu:Alternar(self, ItemsTitulos()) end)
     c.boton:SetScript('OnEnter', function(self)
-        GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
+        GameTooltip:SetOwner(self, 'ANCHOR_TOP')
         GameTooltip:SetText('Título', 1, 1, 1)
         GameTooltip:AddLine('Clic: elegir qué título se ve junto a tu nombre.', nil, nil, nil, true)
         GameTooltip:Show()
@@ -818,6 +1033,11 @@ local function CrearVentana()
     H.Interior(st)
     v.estad = st
     st.titulo = Titulo(st, 'ESTADÍSTICAS')
+    st:EnableMouseWheel(true)
+    st:SetScript('OnMouseWheel', function(self, d)
+        desplazEstad = math.max(0, math.min(topeEstad, desplazEstad - d * PASO_RUEDA))
+        Personaje.DibujarEstadisticas()
+    end)
 
     v:SetScript('OnShow', function(self)
         if PlaySound then PlaySound('igCharacterInfoOpen') end
