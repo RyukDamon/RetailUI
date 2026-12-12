@@ -47,6 +47,7 @@ Mapa.TIPOS_PUNTO = TIPOS
 
 -- Icono de un punto (los portales de un bando llevan su color)
 local function Icono(punto)
+    if punto.icono then return punto.icono, { 0.07, 0.93, 0.07, 0.93 } end
     local celda = TIPOS[punto.tipo][1]
     if punto.tipo == 'portal' and punto.faccion then celda = PORTAL_FACCION[punto.faccion] or celda end
     return TEXTURA, Celda(celda)
@@ -133,20 +134,24 @@ Mapa.RegistrarFuente('lugares', {
     end,
 })
 
--- Fuente 2: los NPC aprendidos
+-- Fuente 2: los NPC de servicios. Los que trae el addon (Datos\NPCsConocidos.lua)
+-- y los que aprende este jugador; si están en los dos, gana lo aprendido.
 local function Aprendidos() return Mapa.global and Mapa.global.npcs end
 Mapa.RegistrarFuente('servicios', {
     Obtener = function(id, piso)
-        local npcs = Aprendidos()
-        local zona = npcs and npcs[id]
-        if not zona then return end
-        local lista = {}
-        for clave, p in pairs(zona) do
-            if (p.piso or 0) == (piso or 0) then
-                p.clave, p.zona, p.aprendido = clave, id, true
-                lista[#lista + 1] = p
+        local lista, vistos = {}, {}
+        local function Agregar(zona, aprendido)
+            for clave, p in pairs(zona or {}) do
+                if not vistos[clave] and (p.piso or 0) == (piso or 0) then
+                    vistos[clave] = true
+                    p.clave, p.zona, p.aprendido = clave, id, aprendido
+                    lista[#lista + 1] = p
+                end
             end
         end
+        local npcs = Aprendidos()
+        Agregar(npcs and npcs[id], true)
+        Agregar(DF.NPCsConocidos and DF.NPCsConocidos[id], false)
         return lista
     end,
 })
@@ -270,74 +275,139 @@ local function CrearCapa()
 end
 
 -----------------------------------
--- Aprender los NPC al hablar con ellos
+-- Aprender los NPC
+--  * Al hablar con ellos (banco, subasta, vuelo, vendedor...): el juego dice qué son.
+--  * Al pasar el ratón por encima estando cerca: se sabe qué son por su título
+--    ("Instructor de herrería", "Maestro de vuelo"...).
+-- La posición es la del jugador, que está a pocos pasos del NPC.
 
 -- Lo que hace el NPC pesa más que lo que vende: un posadero también vende
 local PRIORIDAD = { vendedor = 1, reparar = 2 }
 
--- Título del NPC (<Banquero>), de la segunda línea de su descripción
+local PROFESIONES = {
+    { 'alquimia', 'Trade_Alchemy' }, { 'herrer', 'Trade_BlackSmithing' },
+    { 'encantamiento', 'Trade_Engraving' }, { 'ingenier', 'Trade_Engineering' },
+    { 'herborister', 'Trade_Herbalism' }, { 'miner', 'Trade_Mining' },
+    { 'desuello', 'INV_Misc_Pelt_Wolf_01' }, { 'peleter', 'Trade_LeatherWorking' },
+    { 'sastrer', 'Trade_Tailoring' }, { 'joyer', 'INV_Misc_Gem_02' },
+    { 'inscripci', 'INV_Inscription_Tradeskill01' }, { 'cocina', 'INV_Misc_Food_15' },
+    { 'primeros auxilios', 'Spell_Holy_SealOfSacrifice' }, { 'pesca', 'Trade_Fishing' },
+}
+local function Profesion(titulo)
+    for _, p in ipairs(PROFESIONES) do
+        if titulo:find(p[1]) then return 'Interface\\Icons\\' .. p[2] end
+    end
+end
+
+-- Qué es un NPC según su título: tipo y, si tiene, icono propio
+local REGLAS = {
+    { 'banquer', 'banquero' }, { 'subastador', 'subastador' }, { 'posader', 'posadero' },
+    { 'taberner', 'posadero' }, { 'de vuelo', 'vuelo' }, { 'de grifos', 'vuelo' },
+    { 'de hipogrifos', 'vuelo' }, { 'jinetes del viento', 'vuelo' }, { 'de murciélagos', 'vuelo' },
+    { 'de dracohalcones', 'vuelo' }, { 'establos', 'establos' }, { 'de batalla', 'batalla' },
+    { 'barber', 'barberia' }, { 'reparaci', 'reparar' }, { 'herrer', 'reparar' },
+    { 'armer', 'reparar' }, { 'armadura', 'reparar' },
+    { 'mercader', 'vendedor' }, { 'proveedor', 'vendedor' }, { 'vendedor', 'vendedor' },
+    { 'comerciante', 'vendedor' }, { 'suministros', 'vendedor' }, { 'artículos', 'vendedor' },
+}
+function Mapa.Clasificar(titulo)
+    if not titulo then return end
+    local t = strlower(titulo)
+    if t:find('^instructora? ') or t:find('^maestr[oa] ') and Profesion(t) and not t:find('vuelo') then
+        local icono = Profesion(t)
+        if icono then return 'profesion', icono end
+        if t:find('^instructora? ') then return 'clase' end
+    end
+    for _, r in ipairs(REGLAS) do
+        if t:find(r[1], 1, true) then return r[2] end
+    end
+end
+
+-- Título del NPC: segunda línea de su descripción, si no es la del nivel
 local lector
-local function Titulo()
+local function Titulo(unidad)
     if not lector then
         lector = CreateFrame('GameTooltip', 'RetailUIMapaLector', nil, 'GameTooltipTemplate')
         lector:SetOwner(WorldFrame, 'ANCHOR_NONE')
     end
     lector:ClearLines()
-    lector:SetUnit('npc')
+    lector:SetUnit(unidad)
     local linea = _G['RetailUIMapaLectorTextLeft2']
     local texto = linea and linea:GetText()
-    if texto and texto:find('^<.*>$') then return texto:sub(2, -2) end
+    if not texto or texto:find('^' .. (LEVEL or 'Nivel')) or texto:find('^Nivel') then return end
+    return (texto:gsub('^<(.*)>$', '%1'))
 end
 
-local function IdNPC()
-    local guid = UnitGUID('npc')
+local function IdNPC(unidad)
+    local guid = UnitGUID(unidad)
     if not guid then return end
     return tonumber(guid:sub(7, 12), 16)
 end
 
-function Mapa.Aprender(tipo, nombre, sub, conUnidad)
+-- Guarda un punto aprendido. unidad: 'npc' o 'mouseover' (nil para buzón y barbería)
+function Mapa.Aprender(tipo, unidad, nombre, icono)
     local npcs = Aprendidos()
     if not npcs or not TIPOS[tipo] then return end
+    local clave, sub
+    if unidad then
+        local npc = IdNPC(unidad)
+        clave = npc and ('npc' .. npc) or UnitName(unidad)
+        nombre = nombre or UnitName(unidad)
+        sub = Titulo(unidad)
+        if tipo == 'profesion' or tipo == 'clase' then icono = icono or select(2, Mapa.Clasificar(sub)) end
+    end
     local id, piso, x, y = Mapa.PosicionJugador()
     if not id or id == 0 then return end
-    local clave
-    if conUnidad then
-        local npc = IdNPC()
-        clave = npc and ('npc' .. npc) or UnitName('npc')
-        nombre = nombre or UnitName('npc')
-        sub = sub or Titulo()
-    end
     -- Sin NPC (buzón, sillón de barbería): uno por lugar
     clave = clave or string.format('%s:%.2f:%.2f', tipo, x, y)
-    if not clave then return end
     npcs[id] = npcs[id] or {}
     local viejo = npcs[id][clave]
     if viejo and (PRIORIDAD[viejo.tipo] or 9) > (PRIORIDAD[tipo] or 9) then return end
-    npcs[id][clave] = { tipo = tipo, nombre = nombre, sub = sub,
+    npcs[id][clave] = { tipo = tipo, nombre = nombre, sub = sub, icono = icono or (viejo and viejo.icono),
         x = math.floor(x * 1000 + 0.5) / 1000, y = math.floor(y * 1000 + 0.5) / 1000, piso = piso }
     Mapa.RefrescarPuntos()
 end
 
+-- Al pasar el ratón por un NPC cercano (a unos 10 metros) con un título conocido
+local function Mirar()
+    local u = 'mouseover'
+    if not UnitExists(u) or UnitIsPlayer(u) or UnitPlayerControlled(u) then return end
+    if not (CheckInteractDistance and CheckInteractDistance(u, 3)) then return end
+    local tipo, icono = Mapa.Clasificar(Titulo(u))
+    if not tipo then return end
+    -- Si ya se conoce con ese tipo, no hace falta volver a mirar dónde está
+    local npc = IdNPC(u)
+    local npcs = Aprendidos()
+    if npc and npcs then
+        for _, zona in pairs(npcs) do
+            local p = zona['npc' .. npc]
+            if p and p.tipo == tipo then return end
+        end
+    end
+    Mapa.Aprender(tipo, u, nil, icono)
+end
+
 local TIPOS_CHARLA = { binder = 'posadero', battlemaster = 'batalla', banker = 'banquero', taxi = 'vuelo' }
 local APRENDER = {
-    BANKFRAME_OPENED = function() Mapa.Aprender('banquero', nil, nil, true) end,
-    GUILDBANKFRAME_OPENED = function() Mapa.Aprender('banquero', 'Banco de la hermandad') end,
-    AUCTION_HOUSE_SHOW = function() Mapa.Aprender('subastador', nil, nil, true) end,
-    TAXIMAP_OPENED = function() Mapa.Aprender('vuelo', nil, nil, true) end,
-    PET_STABLE_SHOW = function() Mapa.Aprender('establos', nil, nil, true) end,
-    MAIL_SHOW = function() Mapa.Aprender('buzon', 'Buzón') end,
-    BARBER_SHOP_OPEN = function() Mapa.Aprender('barberia', 'Barbería') end,
+    UPDATE_MOUSEOVER_UNIT = Mirar,
+    BANKFRAME_OPENED = function() Mapa.Aprender('banquero', 'npc') end,
+    GUILDBANKFRAME_OPENED = function() Mapa.Aprender('banquero', nil, 'Banco de la hermandad') end,
+    AUCTION_HOUSE_SHOW = function() Mapa.Aprender('subastador', 'npc') end,
+    TAXIMAP_OPENED = function() Mapa.Aprender('vuelo', 'npc') end,
+    PET_STABLE_SHOW = function() Mapa.Aprender('establos', 'npc') end,
+    MAIL_SHOW = function() Mapa.Aprender('buzon', nil, 'Buzón') end,
+    BARBER_SHOP_OPEN = function() Mapa.Aprender('barberia', nil, 'Barbería') end,
     MERCHANT_SHOW = function()
-        Mapa.Aprender(CanMerchantRepair and CanMerchantRepair() and 'reparar' or 'vendedor', nil, nil, true)
+        Mapa.Aprender(CanMerchantRepair and CanMerchantRepair() and 'reparar' or 'vendedor', 'npc')
     end,
     TRAINER_SHOW = function()
-        Mapa.Aprender(IsTradeskillTrainer and IsTradeskillTrainer() and 'profesion' or 'clase', nil, nil, true)
+        Mapa.Aprender(IsTradeskillTrainer and IsTradeskillTrainer() and 'profesion' or 'clase', 'npc')
     end,
     GOSSIP_SHOW = function()
         local opciones = { GetGossipOptions() }
         for i = 2, #opciones, 2 do
             local tipo = TIPOS_CHARLA[opciones[i]]
-            if tipo then Mapa.Aprender(tipo, nil, nil, true); return end
+            if tipo then Mapa.Aprender(tipo, 'npc'); return end
         end
     end,
 }

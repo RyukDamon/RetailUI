@@ -80,6 +80,7 @@ Modules\MapaPestanas.lua
 # Puntos del mapa: mazmorras, transportes y servicios (datos generados del cliente)
 Datos\Mapas.lua
 Datos\MapaPuntos.lua
+Datos\NPCsConocidos.lua
 Modules\MapaPuntos.lua
 
 # Chat corto (canal con número y nombres con color de clase)
