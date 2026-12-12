@@ -83,6 +83,7 @@ Datos\MapaPuntos.lua
 Datos\NPCsConocidos.lua
 Datos\NPCsCiudades.lua
 Datos\Jefes.lua
+Datos\BotinJefes.lua
 Modules\MapaPuntos.lua
 Modules\MapaZoom.lua
 Modules\MapaJefes.lua

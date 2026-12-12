@@ -45,9 +45,9 @@ end
 -- Elegir un jefe (desde el mapa o la lista). Otros módulos se enganchan aquí.
 local alElegir = {}
 function Mapa.AlElegirJefe(fn) alElegir[#alElegir + 1] = fn end
-local elegido
+local elegido, detalle
 function Mapa.ElegirJefe(id, e)
-    elegido = e
+    elegido, detalle = e, true
     for _, fn in ipairs(alElegir) do fn(id, e) end
     if Mapa.modo ~= 'jefes' then Mapa.CambiarModo('jefes')
     elseif Mapa.panel then Mapa.panel:Refrescar() end
@@ -183,6 +183,165 @@ local function NuevaFila(hijo)
     return b
 end
 
+-----------------------------------
+-- Ficha de un jefe: botín por dificultad (Datos\BotinJefes.lua)
+
+-- Botín de una entrada: { { dificultad, objetos de Alianza, objetos de Horda } }
+function Mapa.BotinDe(id, e)
+    local m = DF.BotinJefes and DF.BotinJefes[id]
+    return m and m[e.n]
+end
+
+local function Objetos(dif)
+    if dif[3] and UnitFactionGroup and UnitFactionGroup('player') == 'Horde' then return dif[3] end
+    return dif[2]
+end
+
+-- Dificultad elegida: la última que se usó, si este jefe la tiene
+local function Dificultad(botin)
+    local db = Mapa.Ajustes and Mapa.Ajustes()
+    local guardada = db and db.dificultadBotin
+    for _, d in ipairs(botin) do
+        if d[1] == guardada then return d end
+    end
+    return botin[1]
+end
+
+-- El servidor manda los datos de un objeto la primera vez que se pide:
+-- se piden de a uno, despacio, solo los que se están viendo
+local lector
+local function Pedir(objeto)
+    if not lector then
+        lector = CreateFrame('GameTooltip', 'RetailUIBotinLector', nil, 'GameTooltipTemplate')
+        lector:SetOwner(WorldFrame, 'ANCHOR_NONE')
+    end
+    lector:SetHyperlink('item:' .. objeto)
+end
+
+local function NuevoObjeto(hijo)
+    local b = CreateFrame('Button', nil, hijo)
+    b:SetWidth(FILA - 14); b:SetHeight(26)
+    b:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+    b.icono = b:CreateTexture(nil, 'ARTWORK')
+    b.icono:SetWidth(22); b.icono:SetHeight(22)
+    b.icono:SetPoint('LEFT', 4, 0)
+    b.texto = Mapa.Texto(b, 'GameFontHighlight', 12)
+    b.texto:SetPoint('LEFT', b.icono, 'RIGHT', 6, 0)
+    b.texto:SetWidth(FILA - 50)
+    b:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        GameTooltip:SetHyperlink('item:' .. self.objeto)
+        GameTooltip:Show()
+    end)
+    b:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    b:SetScript('OnClick', function(self)
+        local _, enlace = GetItemInfo(self.objeto)
+        if not enlace then return end
+        if IsModifiedClick('CHATLINK') and ChatEdit_InsertLink then ChatEdit_InsertLink(enlace)
+        elseif IsModifiedClick('DRESSUP') and DressUpItemLink then DressUpItemLink(enlace) end
+    end)
+    function b:Poner(objeto)
+        self.objeto = objeto
+        local nombre, _, calidad, _, _, _, _, _, _, icono = GetItemInfo(objeto)
+        self.icono:SetTexture(icono or (GetItemIcon and GetItemIcon(objeto)) or 'Interface\\Icons\\INV_Misc_QuestionMark')
+        self.texto:SetText(nombre or 'Cargando...')
+        local c = calidad and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
+        if c then self.texto:SetTextColor(c.r, c.g, c.b) else self.texto:SetTextColor(0.6, 0.6, 0.6) end
+        return nombre ~= nil
+    end
+    return b
+end
+
+local function CrearFicha(f, hijo)
+    local d = CreateFrame('Frame', nil, hijo)
+    d:SetPoint('TOPLEFT'); d:SetWidth(FILA); d:SetHeight(10)
+    d.volver = CreateFrame('Button', 'RetailUIJefeVolver', d, 'UIPanelButtonTemplate')
+    d.volver:SetWidth(80); d.volver:SetHeight(20)
+    d.volver:SetPoint('TOPLEFT', 6, -4)
+    d.volver:SetText('‹ Lista')
+    d.volver:SetScript('OnClick', function()
+        detalle = nil
+        f:Refrescar()
+    end)
+    d.nombre = Mapa.Texto(d, 'GameFontNormalLarge', 15)
+    d.nombre:SetPoint('TOPLEFT', 8, -32)
+    d.nombre:SetWidth(FILA - 16)
+    d.miembros = Mapa.Texto(d, 'GameFontHighlightSmall', 11)
+    d.miembros:SetWidth(FILA - 16)
+    d.dificultad = CreateFrame('Button', 'RetailUIJefeDificultad', d, 'UIPanelButtonTemplate')
+    d.dificultad:SetWidth(130); d.dificultad:SetHeight(22)
+    -- Flecha de desplegable a la derecha del botón
+    local flecha = d.dificultad:CreateTexture(nil, 'OVERLAY')
+    flecha:SetWidth(16); flecha:SetHeight(16)
+    flecha:SetPoint('RIGHT', -4, 0)
+    flecha:SetTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up')
+    d.dificultad:SetScript('OnClick', function(self)
+        local opciones = {}
+        for _, dif in ipairs(d.botin or {}) do
+            opciones[#opciones + 1] = { texto = dif[1], marcado = dif == d.elegida, ir = function()
+                local db = Mapa.Ajustes and Mapa.Ajustes()
+                if db then db.dificultadBotin = dif[1] end
+                f:Refrescar()
+            end }
+        end
+        Mapa.AbrirMenu(self, opciones)
+    end)
+    d.vacio = Mapa.Texto(d, 'GameFontDisable', 12)
+    d.vacio:SetWidth(FILA - 16)
+    d.vacio:SetText('No hay botín conocido para este jefe.')
+    d.filas = {}
+
+    -- Nombres que todavía no llegaron: se piden de a uno y se vuelven a poner
+    local espera, faltan = 0, {}
+    d:SetScript('OnUpdate', function(_, dt)
+        espera = espera + dt
+        if espera < 0.25 then return end
+        espera = 0
+        local pedido = false
+        for i = #faltan, 1, -1 do
+            local b = faltan[i]
+            if b:IsShown() and b:Poner(b.objeto) then table.remove(faltan, i)
+            elseif not pedido and not b.pedido then Pedir(b.objeto); b.pedido = true; pedido = true end
+        end
+    end)
+
+    function d:Mostrar(id, e)
+        self.nombre:SetText(e.nombre)
+        local nombres = {}
+        for _, m in ipairs(e.miembros or {}) do nombres[#nombres + 1] = m[1] end
+        self.miembros:SetText(table.concat(nombres, ', '))
+        self.miembros:ClearAllPoints()
+        self.miembros:SetPoint('TOPLEFT', self.nombre, 'BOTTOMLEFT', 0, -4)
+        local y = -54 - (#nombres > 0 and (self.miembros:GetHeight() or 12) + 4 or 0)
+        for _, b in ipairs(self.filas) do b:Hide() end
+        faltan = {}
+        self.botin = Mapa.BotinDe(id, e)
+        if not self.botin then
+            self.dificultad:Hide()
+            self.vacio:ClearAllPoints(); self.vacio:SetPoint('TOPLEFT', 8, y); self.vacio:Show()
+            return -y + 30
+        end
+        self.vacio:Hide()
+        self.elegida = Dificultad(self.botin)
+        self.dificultad:SetText(self.elegida[1])
+        self.dificultad:ClearAllPoints(); self.dificultad:SetPoint('TOPLEFT', 6, y)
+        self.dificultad:Show()
+        y = y - 28
+        for i, objeto in ipairs(Objetos(self.elegida)) do
+            local b = self.filas[i] or NuevoObjeto(self)
+            self.filas[i] = b
+            b:ClearAllPoints(); b:SetPoint('TOPLEFT', 4, y)
+            b.pedido = nil
+            if not b:Poner(objeto) then faltan[#faltan + 1] = b end
+            b:Show()
+            y = y - 26
+        end
+        return -y + 8
+    end
+    d:Hide()
+    return d
+end
+
 local function CrearLista(p)
     local f = Mapa.CrearDesplazable(p.area, 'RetailUIMapaJefes')
     local hijo = f.hijo
@@ -214,6 +373,7 @@ local function CrearLista(p)
     f.colocar = boton
     f.ayuda = Mapa.Texto(hijo, 'GameFontGreenSmall', 11)
     f.ayuda:SetWidth(FILA - 16)
+    f.ficha = CrearFicha(f, hijo)
 
     function f:Titulo()
         local id = Mapa.MapaActual()
@@ -227,9 +387,21 @@ local function CrearLista(p)
         for _, b in ipairs(self.filas) do b:Hide() end
         for _, t in ipairs(self.miembros) do t:Hide() end
         if not datos then
-            self.info:Hide(); self.colocar:Hide(); self.ayuda:Hide(); self.vacio:Show(); self:Alto(40)
+            detalle = nil
+            self.info:Hide(); self.colocar:Hide(); self.ayuda:Hide(); self.ficha:Hide(); self.vacio:Show(); self:Alto(40)
             return
         end
+        -- Ficha del jefe elegido (si es de este mapa)
+        local enMapa = false
+        for _, e in ipairs(datos[3]) do enMapa = enMapa or e == elegido end
+        if detalle and enMapa and not colocando then
+            self.vacio:Hide(); self.info:Hide(); self.colocar:Hide(); self.ayuda:Hide()
+            self.ficha:Show()
+            self:Alto(self.ficha:Mostrar(id, elegido))
+            return
+        end
+        detalle = nil
+        self.ficha:Hide()
         self.vacio:Hide()
         self.info:SetText(string.format('%s jugadores  ·  nivel %s', datos[1], datos[2]))
         self.info:Show()
