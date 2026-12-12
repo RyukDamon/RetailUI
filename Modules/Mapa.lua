@@ -11,10 +11,11 @@ DF.Mapa = Mapa
 
 local PREDETERMINADO = {
     activado = true,
-    escala = 80,        -- tamaño del mapa grande (%)
+    escala = 100,       -- tamaño del mapa grande (%)
     transparencia = false, -- volverse transparente al caminar (apagado por defecto)
     opacidad = 60,      -- opacidad al moverte (%)
     objetivos = true,   -- mostrar los objetivos y la lista de misiones
+    panel = true,       -- registro de misiones abierto al lado del mapa (botón de la esquina)
     coordenadas = true,
     texto = 100,        -- tamaño de los textos del mapa: lista, coordenadas y descripción (%)
 }
@@ -75,7 +76,7 @@ local function Ajustar()
     VentanaCentral()
     ColocarAreas()
     if Grande() then
-        WorldMapFrame:SetScale((db.escala or 80) / 100)
+        WorldMapFrame:SetScale((db.escala or 100) / 100)
     else
         WorldMapFrame:SetScale(1)
     end
@@ -286,6 +287,39 @@ local function ColocarVentana()
 end
 Mapa.ColocarVentana = ColocarVentana
 
+-- Botón de la esquina del mapa que abre o cierra el registro de misiones (como Retail)
+local FLECHAS = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\PanelFlechas'
+local function CrearBotonPanel()
+    local b = CreateFrame('Button', 'RetailUIMapaBotonPanel', WorldMapFrame)
+    b:SetWidth(32); b:SetHeight(32)
+    b:SetPoint('BOTTOMRIGHT', WorldMapDetailFrame, 'BOTTOMRIGHT', -2, 1)
+    b:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) + 5)
+    b:SetNormalTexture(FLECHAS)
+    b:SetPushedTexture(FLECHAS)
+    b:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square', 'ADD')
+    b:GetHighlightTexture():SetTexCoord(0.1, 0.9, 0.1, 0.9)
+    function b:Actualizar()
+        -- Abierto: flecha para cerrar; cerrado: flecha para abrir
+        local x = (db and db.panel ~= false) and 0 or 0.5
+        self:GetNormalTexture():SetTexCoord(x, x + 0.25, 0, 0.25)
+        self:GetPushedTexture():SetTexCoord(x + 0.25, x + 0.5, 0, 0.25)
+        self:Show()
+    end
+    b:SetScript('OnClick', function(self)
+        db.panel = db.panel == false
+        Mapa.Ajustar()
+        if GameTooltip:IsOwned(self) then self:GetScript('OnEnter')(self) end
+    end)
+    b:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        GameTooltip:SetText(db.panel ~= false and 'Ocultar el registro de misiones' or 'Mostrar el registro de misiones', 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    b:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    b:Hide()
+    return b
+end
+
 -- Con la lista activa, el mapa grande queda siempre en la vista con misiones
 -- (aunque la zona no tenga) y la lista del juego se cambia por el panel
 local forzando = false
@@ -302,10 +336,16 @@ local function VistaMisiones()
             forzando = false
         end
         WorldMapQuestScrollFrame:Hide()
-        Mapa.panel:Show()
-        Mapa.panel:Pedir()
+        if db.panel ~= false then
+            Mapa.panel:Show()
+            Mapa.panel:Pedir()
+        else
+            Mapa.panel:Hide()
+        end
+        if Mapa.botonPanel then Mapa.botonPanel:Actualizar() end
     else
         Mapa.panel:Hide()
+        if Mapa.botonPanel then Mapa.botonPanel:Hide() end
     end
     ColocarVentana()
 end
@@ -431,6 +471,7 @@ local function Iniciar()
     Mapa.panel = Mapa.CrearPanel((WORLDMAP_POI_FRAMELEVEL or 100) - 10)
     Mapa.panel:SetPoint('TOPLEFT', WorldMapDetailFrame, 'TOPRIGHT', 0, 0)
     Mapa.panel:SetPoint('BOTTOMLEFT', WorldMapDetailFrame, 'BOTTOMRIGHT', 0, 0)
+    Mapa.botonPanel = CrearBotonPanel()
     VentanaCentral()
     AplicarTextos()
     WorldMapFrame:HookScript('OnShow', Ajustar)

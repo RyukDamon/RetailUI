@@ -315,10 +315,10 @@ local options = {
                 objetivos = OpcionMapa('toggle', 'objetivos', 'Lista de misiones',
                     'Muestra los objetivos en el mapa y, en el mapa grande, la lista de misiones de la zona a su lado.', 2),
                 coordenadas = OpcionMapa('toggle', 'coordenadas', 'Coordenadas', 'Las tuyas y las del cursor, abajo a la izquierda del mapa.', 3),
-                escala = OpcionMapa('range', 'escala', 'Tamaño del mapa grande (%)', nil, 4, 50, 100),
+                escala = OpcionMapa('range', 'escala', 'Tamaño del mapa grande (%)', nil, 4, 50, 130),
                 transparencia = OpcionMapa('toggle', 'transparencia', 'Transparente al moverte', 'El mapa se vuelve medio transparente mientras caminas, para ver lo que tienes delante.', 4.5),
                 opacidad = OpcionMapa('range', 'opacidad', 'Opacidad al moverte (%)', 'Qué tan visible queda el mapa mientras caminas (si está activado lo de arriba).', 5, 20, 100),
-                texto = OpcionMapa('range', 'texto', 'Tamaño de los textos del mapa (%)', 'Lista de misiones, coordenadas y la descripción de la misión debajo del mapa.', 5.5, 60, 150),
+                texto = OpcionMapa('range', 'texto', 'Tamaño de los textos del mapa (%)', 'Registro de misiones del lado del mapa y coordenadas.', 5.5, 60, 150),
                 aviso = {
                     type = 'description',
                     order = 6,

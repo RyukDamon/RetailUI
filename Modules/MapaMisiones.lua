@@ -3,6 +3,8 @@
 --  * Pestañas por zona que se pliegan solo aquí (no esconden las misiones del
 --    seguimiento en pantalla), número de la misión en el mapa, casilla para
 --    seguirla y objetivos debajo.
+--  * Al elegir una misión, el panel muestra su detalle: objetivos, descripción y
+--    recompensas, con botones para abandonarla, compartirla o seguirla.
 -- Arte del registro de misiones de Retail (tomado de New Era UI, de Ashgaroth).
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local Mapa = DF.Mapa
@@ -150,6 +152,14 @@ function Mapa.EntradasPanel()
     return lista, misiones
 end
 
+local function IndicePorId(id)
+    if not id then return nil end
+    for i = 1, GetNumQuestLogEntries() do
+        local _, _, _, _, cabecera, _, _, _, qid = GetQuestLogTitle(i)
+        if not cabecera and qid == id then return i end
+    end
+end
+
 -----------------------------------
 -- Acciones
 
@@ -203,6 +213,7 @@ local function ClicMision(e, boton)
         return
     end
     Mapa.ElegirMision(e)
+    if Mapa.panel then Mapa.panel:MostrarDetalle(e.id) end
 end
 
 local function ClicCabecera(e)
@@ -380,6 +391,98 @@ function Mapa.CrearPanel(nivel)
 
     p.cabeceras, p.misiones = {}, {}
 
+    -- Detalle de una misión: la plantilla del registro del juego (título,
+    -- objetivos, descripción y recompensas) dentro del panel
+    local det = CreateFrame('Frame', nil, area)
+    det:SetAllPoints()
+    det:SetFrameLevel(desplazar:GetFrameLevel())
+    det:Hide()
+    p.det = det
+    local detDesplazar = CreateFrame('ScrollFrame', 'RetailUIMapaDetalleDesplazar', det, 'UIPanelScrollFrameTemplate')
+    detDesplazar:SetPoint('TOPLEFT', 6, -6)
+    detDesplazar:SetPoint('BOTTOMRIGHT', -2, 34)
+    detDesplazar.scrollBarHideable = true
+    local detHijo = CreateFrame('Frame', 'RetailUIMapaDetalleHijo', detDesplazar)
+    detHijo:SetWidth(FILA)
+    detHijo:SetHeight(10)
+    detDesplazar:SetScrollChild(detHijo)
+    p.detDesplazar, p.detHijo = detDesplazar, detHijo
+    if DF.Herramientas and DF.Herramientas.FondoBarra then DF.Herramientas.FondoBarra(detDesplazar) end
+
+    local function Boton(texto, ancho, alClic, ayuda)
+        local H = DF.Herramientas
+        if H and H.BotonTexto then return H.BotonTexto(det, texto, ancho, alClic, ayuda) end
+        local b = CreateFrame('Button', nil, det, 'UIPanelButtonTemplate')
+        b:SetWidth(ancho); b:SetHeight(22); b:SetText(texto); b:SetScript('OnClick', alClic)
+        return b
+    end
+    local function Elegida() return IndicePorId(Mapa.detalleId) end
+    p.abandonar = Boton('Abandonar', 92, function()
+        local i = Elegida(); if not i then return end
+        SelectQuestLogEntry(i)
+        SetAbandonQuest()
+        local objetos = GetAbandonQuestItems and GetAbandonQuestItems()
+        if objetos then
+            StaticPopup_Hide('ABANDON_QUEST')
+            StaticPopup_Show('ABANDON_QUEST_WITH_ITEMS', GetAbandonQuestName(), objetos)
+        else
+            StaticPopup_Hide('ABANDON_QUEST_WITH_ITEMS')
+            StaticPopup_Show('ABANDON_QUEST', GetAbandonQuestName())
+        end
+    end)
+    p.abandonar:SetPoint('BOTTOMLEFT', det, 'BOTTOMLEFT', 6, 7)
+    p.compartir = Boton('Compartir', 92, function()
+        local i = Elegida(); if not i then return end
+        SelectQuestLogEntry(i)
+        QuestLogPushQuest()
+    end, 'Compartir la misión con tu grupo')
+    p.compartir:SetPoint('LEFT', p.abandonar, 'RIGHT', 4, 0)
+    p.seguir = Boton('Seguir', 92, function()
+        local i = Elegida(); if i then Seguir(i) end
+    end)
+    p.seguir:SetPoint('LEFT', p.compartir, 'RIGHT', 4, 0)
+
+    -- Volver a la lista
+    p.volver = CreateFrame('Button', nil, p, 'UIPanelButtonTemplate')
+    p.volver:SetWidth(80); p.volver:SetHeight(20)
+    p.volver:SetPoint('TOPLEFT', 6, -5)
+    p.volver:SetText('< Volver')
+    p.volver:SetScript('OnClick', function() p:MostrarDetalle(nil) end)
+    p.volver:Hide()
+
+    function p:MostrarDetalle(id)
+        if id ~= Mapa.detalleId then self.irArriba = true end
+        Mapa.detalleId = id
+        self:Refrescar()
+    end
+
+    function p:RefrescarDetalle(indice)
+        self.desplazar:Hide()
+        self.vacio:Hide()
+        self.titulo:Hide()
+        self.volver:Show()
+        self.det:Show()
+        SelectQuestLogEntry(indice)
+        if QuestInfo_Display and QUEST_TEMPLATE_LOG then
+            -- 'Stone': letra clara sobre el fondo oscuro del panel
+            QuestInfo_Display(QUEST_TEMPLATE_LOG, self.detHijo, nil, nil, 'Stone')
+        end
+        self.seguir:SetText(IsQuestWatched(indice) and 'No seguir' or 'Seguir')
+        local enGrupo = (GetNumPartyMembers and GetNumPartyMembers() or 0) > 0
+        if enGrupo and GetQuestLogPushable and GetQuestLogPushable() then
+            self.compartir:Enable()
+        else
+            self.compartir:Disable()
+        end
+        if self.irArriba then
+            self.irArriba = nil
+            local barra = _G['RetailUIMapaDetalleDesplazarScrollBar']
+            if barra then barra:SetValue(0) end
+        end
+        -- La altura del contenido se mide en el cuadro siguiente, ya colocado
+        self.medir = true
+    end
+
     function p:Tamano(factor)
         self.factor = factor or 1
         if self:IsShown() then self:Refrescar() end
@@ -387,6 +490,15 @@ function Mapa.CrearPanel(nivel)
 
     function p:Refrescar()
         self.pendiente = nil
+        if Mapa.detalleId then
+            local indice = IndicePorId(Mapa.detalleId)
+            if indice then return self:RefrescarDetalle(indice) end
+            Mapa.detalleId = nil -- se abandonó o se entregó
+        end
+        self.det:Hide()
+        self.volver:Hide()
+        self.titulo:Show()
+        self.desplazar:Show()
         local f = self.factor or 1
         local lista, cuantas = Mapa.EntradasPanel()
         local numeros = NumerosDelMapa()
@@ -500,6 +612,15 @@ function Mapa.CrearPanel(nivel)
     end
     p:SetScript('OnUpdate', function(self)
         if self.pendiente then self:Refrescar() end
+        if self.medir then
+            self.medir = nil
+            local arriba = self.detHijo:GetTop()
+            local abajo = QuestInfoSpacerFrame and QuestInfoSpacerFrame:GetBottom()
+            if arriba and abajo then
+                self.detHijo:SetHeight(math.max(arriba - abajo + 10, 10))
+                if ScrollFrame_OnScrollRangeChanged then ScrollFrame_OnScrollRangeChanged(self.detDesplazar) end
+            end
+        end
     end)
     p:SetScript('OnShow', function(self) self:Refrescar() end)
     p:RegisterEvent('QUEST_LOG_UPDATE')
