@@ -1034,13 +1034,6 @@ local function CrearVentana()
         end)
     end, 'Envía el enlace de estos talentos al chat')
     v.compartir = compartir
-    local clasica = BotonAbajo(v, 'Clásica', 70, function()
-        v:Hide()
-        Talentos.Clasica()
-    end, 'Abre la ventana de talentos original del juego')
-    -- Pequeño, arriba a la derecha del panel de glifos
-    clasica:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', -10, -10)
-    v.clasica = clasica
 
     -- Mirando a otro personaje: copiar sus talentos a los tuyos o volver a los tuyos
     v.copiarAMi = BotonAbajo(v, 'Copiar a mis talentos', 150, function() Talentos.CopiarInspeccionado() end,
@@ -1102,7 +1095,7 @@ local function CrearVentana()
     end)
     v.activar:SetScript('OnLeave', function() GameTooltip:Hide() end)
     -- Los botones, por encima del panel
-    for _, b in ipairs({ v.aprender, v.cancelar, v.exportar, v.copiar, v.compartir, v.clasica,
+    for _, b in ipairs({ v.aprender, v.cancelar, v.exportar, v.copiar, v.compartir,
         v.copiarAMi, v.volver, v.activar }) do
         b:SetFrameLevel(panel:GetFrameLevel() + 2)
     end
@@ -1149,7 +1142,7 @@ function Talentos.BotonesInspeccion()
     local v = ventana
     if not v then return end
     local mirando = insp ~= nil
-    for _, b in ipairs({ v.aprender, v.cancelar, v.copiar, v.clasica }) do
+    for _, b in ipairs({ v.aprender, v.cancelar, v.copiar }) do
         if mirando then b:Hide() else b:Show() end
     end
     if mirando then

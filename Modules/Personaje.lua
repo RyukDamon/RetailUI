@@ -24,8 +24,8 @@ local ventana
 local ANCHO_VENTANA, ALTO_VENTANA = 1152, 634
 local ARRIBA = 56                     -- donde empiezan las columnas
 local ANCHO_EQUIPO, ANCHO_CENTRO = 400, 400
-local ALTO_FILA, LADO_ICONO = 40, 34 -- fichas del equipo; los huecos se ven de 34
-local LADO_CUADRO = 22              -- cuadritos de gemas y encantamiento
+local ALTO_FILA, LADO_ICONO = 42, 34 -- fichas del equipo; los huecos se ven de 34
+local LADO_CUADRO = 18              -- cuadritos de gemas y encantamiento (abajo a la derecha)
 local ALTO_CATEGORIA = 20             -- «ARMADURA», «ACCESORIOS»...
 local ARRIBA_FILAS = 60               -- debajo del título de la columna y del conjunto activo
 local ALTO_LINEA = 22                 -- líneas de las estadísticas
@@ -306,8 +306,8 @@ local function Tomar()
     local c = ventana.centro
     local modelo = _G.CharacterModelFrame
     if modelo then
-        Llevar(modelo, c, 'TOPLEFT', c, 'TOPLEFT', 6, -58)
-        modelo:SetPoint('BOTTOMRIGHT', c, 'BOTTOMRIGHT', -6, 70)
+        Llevar(modelo, c, 'TOPLEFT', c, 'TOPLEFT', 4, -50)
+        modelo:SetPoint('BOTTOMRIGHT', c, 'BOTTOMRIGHT', -4, 62)
         modelo:SetFrameLevel(c:GetFrameLevel() + 2)
     end
     -- La lista para elegir pieza (Alt sobre un hueco) va con los huecos
@@ -370,7 +370,7 @@ local function CrearCategoria(p, cat)
     return b
 end
 
--- Nivel con borde plateado (más abajo)
+-- Nivel de objeto en plateado (más abajo)
 local CrearNivel, PonerNivel
 
 -- Ficha de una pieza: hueco del juego, nombre del hueco, pieza, cuadritos de gemas y
@@ -396,10 +396,11 @@ local function CrearFilaEquipo(p, i)
     f.nivel = CrearNivel(f.marco)
     f.cuadros = {}
     f.hueco = f:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
-    f.hueco:SetPoint('TOPLEFT', LADO_ICONO + 10, -6)
+    f.hueco:SetPoint('BOTTOMLEFT', LADO_ICONO + 10, 6)
     f.hueco:SetJustifyH('LEFT')
     f.objeto = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    f.objeto:SetPoint('BOTTOMLEFT', LADO_ICONO + 10, 6)
+    f.objeto:SetPoint('TOPLEFT', LADO_ICONO + 10, -6)
+    f.objeto:SetPoint('RIGHT', f.marco, 'LEFT', -6, 0)
     f.objeto:SetJustifyH('LEFT')
     f:SetScript('OnEnter', function(self)
         if not self.id then return end
@@ -433,6 +434,12 @@ function Personaje.Mejoras(hueco, enlace)
     if not enlace then return r end
     local campos = { enlace:match('item:(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+)') }
     local encantamiento = tonumber(campos[2] or 0) or 0
+    -- El pergamino va pegado al nivel: si la pieza suele encantarse o si ya tiene
+    -- encantamiento (los encantadores encantan sus anillos, por ejemplo)
+    local sitio = select(9, GetItemInfo(enlace))
+    if encantamiento > 0 or (ENCANTABLE[hueco] and sitio ~= 'INVTYPE_HOLDABLE') then
+        r[#r + 1] = { 'Interface\\Icons\\INV_Scroll_03', encantamiento > 0, tipo = 'encantamiento' }
+    end
     -- Gemas puestas
     local puestas = 0
     for k = 1, 4 do
@@ -455,10 +462,6 @@ function Personaje.Mejoras(hueco, enlace)
         for k = puestas + 1, #huecos do
             r[#r + 1] = { 'Interface\\ItemSocketingFrame\\UI-EmptySocket-' .. huecos[k], false, tipo = 'gema' }
         end
-    end
-    local sitio = select(9, GetItemInfo(enlace))
-    if encantamiento > 0 or (ENCANTABLE[hueco] and sitio ~= 'INVTYPE_HOLDABLE') then
-        r[#r + 1] = { 'Interface\\Icons\\INV_Scroll_03', encantamiento > 0, tipo = 'encantamiento' }
     end
     return r
 end
@@ -483,8 +486,8 @@ local function DibujarCuadros(f, lista)
         if d then
             if not q then q = CrearCuadro(f); f.cuadros[k] = q end
             q:ClearAllPoints()
-            -- De derecha a izquierda, desde el marco del nivel
-            if anterior then q:SetPoint('RIGHT', anterior, 'LEFT', -3, 0) else q:SetPoint('RIGHT', f.marco, 'LEFT', -6, 0) end
+            -- Abajo, de derecha a izquierda desde el marco del nivel
+            if anterior then q:SetPoint('RIGHT', anterior, 'LEFT', -3, 0) else q:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', -54, 4) end
             anterior = q
             q.tex:SetTexture(d[1])
             if d[1]:find('EmptySocket') then q.tex:SetTexCoord(0, 1, 0, 1) else q.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
@@ -503,31 +506,19 @@ local function DibujarCuadros(f, lista)
             q:Hide()
         end
     end
-    -- El nombre del hueco y de la pieza llegan hasta los cuadritos
-    local limite = anterior or f.marco
-    for _, t in ipairs({ f.hueco, f.objeto }) do
-        t:SetPoint('RIGHT', limite, 'LEFT', -6, 0)
-    end
+    -- El nombre del hueco (abajo) llega hasta los cuadritos
+    f.hueco:SetPoint('RIGHT', anterior or f.marco, 'LEFT', -6, 0)
 end
 
--- Nivel de objeto con un borde fino plateado (cuatro copias detrás, desplazadas 1 px)
+-- Nivel de objeto en plateado, con la letra de los números del juego (se lee mejor)
 function CrearNivel(padre)
-    local t = padre:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+    local t = padre:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightLarge')
     t:SetPoint('CENTER', 0, 0)
-    t.bordes = {}
-    for k, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
-        local b = padre:CreateFontString(nil, 'ARTWORK', 'GameFontNormalLarge')
-        b:SetPoint('CENTER', d[1], d[2])
-        b:SetTextColor(0.78, 0.8, 0.86, 0.9)
-        t.bordes[k] = b
-    end
+    t:SetTextColor(0.85, 0.87, 0.92)
     return t
 end
 
-function PonerNivel(t, texto)
-    t:SetText(texto)
-    for _, b in ipairs(t.bordes) do b:SetText(texto) end
-end
+function PonerNivel(t, texto) t:SetText(texto) end
 
 -- Lo bajado con la rueda en el equipo y en las estadísticas, y su máximo
 local desplazEquipo, topeEquipo, desplazEstad, topeEstad = 0, 0, 0, 0
@@ -606,7 +597,6 @@ function Personaje.DibujarEquipo()
             else
                 PonerNivel(f.nivel, nivel and nivel > 1 and s ~= 'Shirt' and s ~= 'Tabard' and nivel or '')
             end
-            if c then f.nivel:SetTextColor(c.r, c.g, c.b) end
             f.marco:Show()
         else
             f.objeto:SetText('Vacío')
@@ -1052,7 +1042,7 @@ local function CrearVentana()
     c.boton = CreateFrame('Button', nil, c)
     c.boton:SetHeight(24)
     c.boton:SetPoint('TOP', 0, -10)
-    c.boton:SetWidth(300)
+    c.boton:SetWidth(240)
     c.boton:SetFrameLevel(c:GetFrameLevel() + 6)
     c.nombre = c.boton:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
     c.nombre:SetPoint('CENTER')

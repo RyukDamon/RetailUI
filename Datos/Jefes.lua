@@ -5,7 +5,7 @@
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 -- Tamaño de los iconos del mapa que trae el addon (lo escribe «Unir jefes.bat»):
 -- jefes, entradas y pasos dentro de mazmorras; puntos del mundo (entradas, bandas, transportes)
-DF.TamanosMapa = { jefes = 1.9, puntos = 1.3 }
+DF.TamanosMapa = { jefes = 2.8, puntos = 1.3 }
 DF.Jefes = {
     [522] = { "5", "71-78", { -- Ahnkahet
         { n = 1, nombre = "Ancestro Nadox", npc = 29309, x = 0.694, y = 0.274, piso = 1 },
@@ -29,20 +29,20 @@ DF.Jefes = {
         { n = 5, nombre = "Mal'Ganis", npc = 26533, miembros = { { "Cromi", 30997 } } },
     } },
     [534] = { "5", "72-78", { -- DrakTharonKeep
-        { n = 1, nombre = "Cuernotrol", npc = 26630, x = 0.446, y = 0.205, piso = 2 },
+        { n = 1, nombre = "Cuernotrol", npc = 26630, x = 0.567, y = 0.180, piso = 1 },
         { n = 2, nombre = "Kurzel", npc = 26664 },
-        { n = 3, nombre = "Novos el Invocador", npc = 26631, x = 0.574, y = 0.476, piso = 2 },
-        { n = 4, nombre = "Ancestro Kilias (Festival lunar)", npc = 30534, x = 0.530, y = 0.775, piso = 1 },
-        { n = 5, nombre = "Rey Dred", npc = 27483, x = 0.531, y = 0.840, piso = 2 },
+        { n = 3, nombre = "Novos el Invocador", npc = 26631, x = 0.695, y = 0.475, piso = 1 },
+        { n = 4, nombre = "Ancestro Kilias (Festival lunar)", npc = 30534 },
+        { n = 5, nombre = "Rey Dred", npc = 27483, x = 0.609, y = 0.865, piso = 1 },
         { n = 6, nombre = "El profeta Tharon'ja", npc = 26632, x = 0.473, y = 0.131, piso = 2 },
         { n = 7, nombre = "El blandón de Drakuru" },
-    } },
+    }, { { 0.275, 0.815, 1 }, { 0.638, 0.642, 1, "paso", 2, "cuevaArr" }, { 0.514, 0.715, 2, "paso", 1, "cuevaAba" }, { 0.423, 0.237, 2, "paso", 1, "cuevaAba" } } },
     [603] = { "5", "80+", { -- HallsofReflection
         { n = 1, nombre = "Lady Jaina Valiente (Alianza)", npc = 37221, miembros = { { "Archimago Koreln <Kirin Tor> (Alianza)", 37582 }, { "Lady Sylvanas Brisaveloz <Reina alma en pena> (Horda)", 37223 }, { "Forestal oscura Loralen (Horda)", 37779 } } },
         { n = 2, nombre = "Falric (Ola 5)", npc = 38112, x = 0.354, y = 0.745, piso = 1 },
         { n = 3, nombre = "Marwyn (Ola 10)", npc = 38113, x = 0.425, y = 0.633, piso = 1 },
         { n = 4, nombre = "El Rey Exánime (Evento)", npc = 37226, x = 0.101, y = 0.273, piso = 1 },
-    }, { { 0.487, 0.820, 1, nil, nil, "cuevaArr" }, { 0.814, 0.815, 1, "salida" } } },
+    }, { { 0.487, 0.820, 1, nil, nil, "cuevaArr" }, { 0.814, 0.815, 1, "salida", nil, "portalAzul" } } },
     [602] = { "5", "80+", { -- PitofSaron
         { n = 1, nombre = "Lady Jaina Valiente (Alianza)", npc = 36993, miembros = { { "Archimago Koreln <Kirin Tor> (Alianza)", 37582 }, { "Archimaga Elandra <Kirin Tor> (Alianza)", 37774 }, { "Lady Sylvanas Brisaveloz <Reina alma en pena> (Horda)", 36990 }, { "Forestal oscura Loralen (Horda)", 37779 }, { "Forestal oscura Kalira (Horda)", 37583 } } },
         { n = 2, nombre = "Maestro de forja Gargelus", npc = 36494, x = 0.675, y = 0.552, piso = 0, miembros = { { "Martin Victus (Alianza)", 37591 }, { "Gorkun Testahierro (Horda)", 37592 } } },
@@ -61,7 +61,7 @@ DF.Jefes = {
         { n = 4, nombre = "Moorabi <Sumo profeta de Mam'toth>", npc = 29305, x = 0.379, y = 0.487, piso = 1 },
         { n = 5, nombre = "Eck el Feroz (Heroico, Invocar)", npc = 29932, x = 0.248, y = 0.691, piso = 1 },
         { n = 6, nombre = "Gal'darah <Sumo profeta de Akali>", npc = 29306, x = 0.463, y = 0.284, piso = 1 },
-    }, { { 0.505, 0.809, 1, nil, nil, "cuevaAba" } } },
+    }, { { 0.397, 0.289, 1, nil, nil, "cuevaAba" }, { 0.537, 0.289, 1, nil, nil, "cuevaAba" }, { 0.364, 0.098, 1, "salida" } } },
     [604] = { "10/25", "80+", { -- IcecrownCitadel
         { n = 1, nombre = "Lord Tuétano", npc = 36612, x = 0.391, y = 0.614, piso = 1 },
         { n = 2, nombre = "Lady Susurramuerte", npc = 36855, x = 0.392, y = 0.830, piso = 1 },
@@ -78,28 +78,28 @@ DF.Jefes = {
         { n = 13, nombre = "El Rey Exánime", npc = 36597, x = 0.498, y = 0.524, piso = 7 },
     }, { { 0.457, 0.846, 2, "paso", 1, "cuevaAba" }, { 0.516, 0.181, 3, "paso", 5, "cuevaArr" }, { 0.517, 0.759, 3, "paso", 1, "portalAzul" }, { 0.367, 0.922, 4, "paso", 5, "cuevaArr" }, { 0.251, 0.333, 4, "paso", 5, "portalAzul" }, { 0.768, 0.938, 5, "paso", 4, "cuevaAba" }, { 0.519, 0.842, 5, "paso", 3, "cuevaAba" }, { 0.519, 0.535, 5, "paso", 7, "portal" }, { 0.520, 0.728, 5, "paso", 1, "portalAzul" }, { 0.391, 0.077, 1 }, { 0.390, 0.869, 1, "paso", 2, "cuevaArr" }, { 0.614, 0.196, 5, "paso", 6, "cuevaAba" }, { 0.426, 0.185, 5, "paso", 6, "cuevaAba" }, { 0.793, 0.404, 6, "paso", 5, "cuevaArr" }, { 0.233, 0.393, 6, "paso", 5, "cuevaArr" }, { 0.499, 0.387, 7, "entrada", nil, "cuevaArr" }, { 0.458, 0.784, 2, "paso", 3, "portalAzul" }, { 0.390, 0.717, 1, "paso", 2, "portalAzul" } } },
     [535] = { "10/25", "80+", { -- Naxxramas
-        { n = 1, nombre = "Remendejo", npc = 16028, x = 0.542, y = 0.441, piso = 1 },
-        { n = 2, nombre = "Grobbulus", npc = 15931, x = 0.501, y = 0.335, piso = 5 },
-        { n = 3, nombre = "Gluth", npc = 15932, x = 0.472, y = 0.456, piso = 1 },
-        { n = 4, nombre = "Thaddius", npc = 15928, x = 0.288, y = 0.129, piso = 5 },
-        { n = 5, nombre = "Anub'Rekhan", npc = 15956, x = 0.307, y = 0.421, piso = 2 },
-        { n = 6, nombre = "Gran Viuda Faerlina", npc = 15953, x = 0.439, y = 0.360, piso = 2 },
-        { n = 7, nombre = "Maexxna", npc = 15952, x = 0.714, y = 0.143, piso = 2 },
-        { n = 8, nombre = "Instructor Razuvious", npc = 16061, x = 0.433, y = 0.471, piso = 3 },
-        { n = 9, nombre = "Gothik el Cosechador", npc = 16060, x = 0.667, y = 0.617, piso = 3 },
-        { n = 10, nombre = "Los cuatro Caballoshombre", x = 0.307, y = 0.769, piso = 3, miembros = { { "Señor feudal Korth'azz", 16064 }, { "Lady Blaumeux", 16065 }, { "Barón Osahendido", 30549 }, { "Sir Zeliek", 16063 } } },
-        { n = 11, nombre = "Noth el Pesteador", npc = 15954, x = 0.346, y = 0.588, piso = 4 },
-        { n = 12, nombre = "Heigan el Impuro", npc = 15936, x = 0.517, y = 0.429, piso = 4 },
-        { n = 13, nombre = "Loatheb", npc = 16011, x = 0.805, y = 0.567, piso = 5 },
-        { n = 14, nombre = "Sapphiron", npc = 15989, x = 0.565, y = 0.673, piso = 6 },
-        { n = 15, nombre = "Kel'Thuzad", npc = 15990, x = 0.378, y = 0.153, piso = 6 },
-    } },
+        { n = 1, nombre = "Remendejo", npc = 16028, x = 0.539, y = 0.418, piso = 1 },
+        { n = 2, nombre = "Grobbulus", npc = 15931, x = 0.616, y = 0.527, piso = 1 },
+        { n = 3, nombre = "Gluth", npc = 15932, x = 0.458, y = 0.444, piso = 1 },
+        { n = 4, nombre = "Thaddius", npc = 15928, x = 0.265, y = 0.151, piso = 1 },
+        { n = 5, nombre = "Anub'Rekhan", npc = 15956, x = 0.305, y = 0.470, piso = 2 },
+        { n = 6, nombre = "Gran Viuda Faerlina", npc = 15953, x = 0.439, y = 0.361, piso = 2 },
+        { n = 7, nombre = "Maexxna", npc = 15952, x = 0.686, y = 0.156, piso = 2 },
+        { n = 8, nombre = "Instructor Razuvious", npc = 16061, x = 0.427, y = 0.458, piso = 3 },
+        { n = 9, nombre = "Gothik el Cosechador", npc = 16060, x = 0.674, y = 0.599, piso = 3 },
+        { n = 10, nombre = "Los cuatro Caballoshombre", x = 0.302, y = 0.769, piso = 3, miembros = { { "Señor feudal Korth'azz", 16064 }, { "Lady Blaumeux", 16065 }, { "Barón Osahendido", 30549 }, { "Sir Zeliek", 16063 } } },
+        { n = 11, nombre = "Noth el Pesteador", npc = 15954, x = 0.347, y = 0.567, piso = 4 },
+        { n = 12, nombre = "Heigan el Impuro", npc = 15936, x = 0.497, y = 0.459, piso = 4 },
+        { n = 13, nombre = "Loatheb", npc = 16011, x = 0.756, y = 0.286, piso = 4 },
+        { n = 14, nombre = "Sapphiron", npc = 15989, x = 0.565, y = 0.676, piso = 6 },
+        { n = 15, nombre = "Kel'Thuzad", npc = 15990, x = 0.365, y = 0.228, piso = 6 },
+    }, { { 0.481, 0.415, 5, "paso", 1, "cuevaArr" }, { 0.578, 0.416, 5, "paso", 2, "cuevaArr" }, { 0.576, 0.575, 5, "paso", 4, "cuevaAba" }, { 0.481, 0.573, 5, "paso", 3, "cuevaAba" }, { 0.684, 0.768, 1, "paso", 5, "cuevaAba" }, { 0.713, 0.218, 1, "paso", 2, "cuevaArr" }, { 0.316, 0.815, 1, "paso", 3, "cuevaAba" }, { 0.277, 0.221, 2, "paso", 1, "cuevaArr" }, { 0.681, 0.823, 2, "paso", 4, "cuevaAba" }, { 0.308, 0.772, 2, "paso", 5, "cuevaAba" }, { 0.663, 0.174, 4, "paso", 2, "cuevaArr" }, { 0.291, 0.721, 4, "paso", 3, "cuevaAba" }, { 0.329, 0.222, 4, "paso", 5, "cuevaArr" }, { 0.666, 0.218, 3, "paso", 5, "cuevaAba" }, { 0.703, 0.724, 3, "paso", 4, "cuevaAba" }, { 0.333, 0.168, 3, "paso", 1, "cuevaArr" }, { 0.533, 0.496, 5, "paso", 6 }, { 0.744, 0.729, 6, "paso", 5, "cuevaAba" } } },
     [531] = { "10/25", "80", { -- TheObsidianSanctum
-        { n = 1, nombre = "Tenebron", npc = 30452, x = 0.410, y = 0.487, piso = 0 },
-        { n = 2, nombre = "Shadron", npc = 30451, x = 0.523, y = 0.327, piso = 0 },
-        { n = 3, nombre = "Vesperon", npc = 30449, x = 0.527, y = 0.608, piso = 0 },
-        { n = 4, nombre = "Sartharion <El Guardíán Onyx>", npc = 28860, x = 0.501, y = 0.478, piso = 0 },
-    } },
+        { n = 1, nombre = "Tenebron", npc = 30452, x = 0.417, y = 0.480, piso = 0 },
+        { n = 2, nombre = "Shadron", npc = 30451, x = 0.521, y = 0.331, piso = 0 },
+        { n = 3, nombre = "Vesperon", npc = 30449, x = 0.531, y = 0.621, piso = 0 },
+        { n = 4, nombre = "Sartharion <El Guardíán Onyx>", npc = 28860, x = 0.505, y = 0.477, piso = 0 },
+    }, { { 0.639, 0.478, 0 } } },
     [609] = { "10/25", "80", { -- TheRubySanctum
         { n = 1, nombre = "Baltharus el Batallante", npc = 39751, x = 0.656, y = 0.541, piso = 0 },
         { n = 2, nombre = "Saviana Furia Ardiente", npc = 39747, x = 0.364, y = 0.537, piso = 0 },
@@ -107,7 +107,7 @@ DF.Jefes = {
         { n = 4, nombre = "Halion el Destructor Crepuscular", npc = 39863, x = 0.493, y = 0.541, piso = 0 },
     }, { { 0.495, 0.287, 0 } } },
     [527] = { "10/25", "80+", { -- TheEyeofEternity
-        { n = 1, nombre = "Malygos", npc = 28859, x = 0.175, y = 0.297, piso = 1 },
+        { n = 1, nombre = "Malygos", npc = 28859, x = 0.385, y = 0.498, piso = 1 },
     } },
     [520] = { "5", "70-75", { -- TheNexus
         { n = 1, nombre = "Investigación de Berinand", x = 0.188, y = 0.509, piso = 1, miembros = { { "Comandante Barbarrecia (Horda, Heroico)", 26796 }, { "Comandante Kolurg (Alianza, Heroico)", 26798 } } },
@@ -169,11 +169,11 @@ DF.Jefes = {
         { n = 6, nombre = "Sjonnir el Afilador", npc = 27978, x = 0.499, y = 0.132, piso = 1 },
     }, { { 0.329, 0.355, 1, nil, nil, "cuevaAba" } } },
     [523] = { "5", "68-75", { -- UtgardeKeep
-        { n = 1, nombre = "Príncipe Keleseth <Los San'layn>", npc = 23953, x = 0.282, y = 0.667, piso = 1 },
-        { n = 2, nombre = "Ancestro Jarten (Festival lunar, Abajo)", npc = 30531, x = 0.352, y = 0.420, piso = 2 },
-        { n = 3, nombre = "Dalronn el Controlador", npc = 24201, x = 0.589, y = 0.600, piso = 2, miembros = { { "Skarvald el Constructor", 24200 } } },
-        { n = 4, nombre = "Ingvar el Desvalijador", npc = 23980 },
-    } },
+        { n = 1, nombre = "Príncipe Keleseth <Los San'layn>", npc = 23953, x = 0.288, y = 0.627, piso = 1 },
+        { n = 2, nombre = "Ancestro Jarten (Festival lunar, Abajo)", npc = 30531 },
+        { n = 3, nombre = "Dalronn el Controlador", npc = 24201, x = 0.583, y = 0.613, piso = 2, miembros = { { "Skarvald el Constructor", 24200 } } },
+        { n = 4, nombre = "Ingvar el Desvalijador", npc = 23980, x = 0.722, y = 0.387, piso = 3 },
+    }, { { 0.673, 0.798, 1 }, { 0.529, 0.788, 1, "paso", 2, "cuevaArr" }, { 0.334, 0.650, 2, "paso", 1, "cuevaAba" }, { 0.489, 0.149, 2, "paso", 3, "cuevaArr" }, { 0.373, 0.441, 3, "paso", 2, "cuevaAba" }, { 0.465, 0.565, 3, "paso", 1, "cuevaAba" } } },
     [524] = { "5", "78-80", { -- UtgardePinnacle
         { n = 1, nombre = "Svala Tumbapena", npc = 26668 },
         { n = 2, nombre = "Gortok Pezuña Pálida", npc = 26687, x = 0.555, y = 0.634, piso = 1 },
@@ -186,7 +186,7 @@ DF.Jefes = {
         { n = 2, nombre = "Emalon el Vigía de piedra", npc = 33993, x = 0.625, y = 0.554, piso = 1 },
         { n = 3, nombre = "Koralon el Vigía de las llamas", npc = 35013, x = 0.344, y = 0.554, piso = 1 },
         { n = 4, nombre = "Toravon el Vigía de Hielo", npc = 38433, x = 0.625, y = 0.366, piso = 1 },
-    } },
+    }, { { 0.493, 0.884, 1 } } },
     [536] = { "5", "73-79", { -- VioletHold
         { n = 1, nombre = "Erekem (Aleatorio)", npc = 29315, x = 0.197, y = 0.660, piso = 1 },
         { n = 2, nombre = "Zuramat el Obliterador (Arriba, Aleatorio)", npc = 29314, x = 0.237, y = 0.293, piso = 1, miembros = { { "Xevozz (Abajo, Aleatorio)", 29266 } } },
