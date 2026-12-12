@@ -18,6 +18,15 @@ local FILA = 290
 -- Lista de un mapa: { jugadores, niveles, { entradas } } o nada
 function Mapa.JefesDe(id) return DF.Jefes and DF.Jefes[id] end
 
+-- Retrato redondo de un jefe (Datos\RetratosJefes.lua), o nada si no tiene
+local RETRATOS = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Jefes\\'
+function Mapa.RetratoJefe(id, e)
+    local m = DF.RetratosJefes and DF.RetratosJefes[id]
+    local n = m and e and m[e.n]
+    return n and (RETRATOS .. n .. '.blp') or nil
+end
+local ENTERO = { 0, 1, 0, 1 }
+
 local function Aprendidos()
     local g = Mapa.global
     if g then g.jefes = g.jefes or {} end
@@ -182,7 +191,10 @@ Mapa.RegistrarFuente('jefes', {
         for _, e in ipairs(datos[3]) do
             local x, y, pisoJefe, aprendido = Posicion(id, e)
             if x and EnPiso(pisoJefe, piso) then
+                -- Con retrato, el jefe se ve con su cara; sin él, la calavera de siempre
+                local retrato = Mapa.RetratoJefe(id, e)
                 lista[#lista + 1] = { x = x, y = y, tipo = 'jefe', numero = e.n, nombre = e.nombre,
+                    icono = retrato, recorte = retrato and ENTERO or nil,
                     entrada = e, mapa = id, aprendido = aprendido, Tooltip = Tooltip, Clic = Clic, escala = TamanoJefes(),
                     Mover = Editando() and editor.MoverJefe or nil }
             end
@@ -218,6 +230,16 @@ end
 -----------------------------------
 -- Pestaña «Jefes»
 
+-- Retrato del jefe en una textura; sin retrato, la calavera del mapa
+local function PonerRetrato(t, id, e)
+    local retrato = Mapa.RetratoJefe(id, e)
+    if retrato then t:SetTexture(retrato); t:SetTexCoord(0, 1, 0, 1)
+    else
+        local textura, recorte = Mapa.IconoTipo('jefe')
+        t:SetTexture(textura); t:SetTexCoord(unpack(recorte))
+    end
+end
+
 local function NuevaFila(hijo)
     local b = CreateFrame('Button', nil, hijo)
     b:SetWidth(FILA - 10); b:SetHeight(20)
@@ -226,9 +248,12 @@ local function NuevaFila(hijo)
     b.numero:SetPoint('LEFT', 4, 0)
     b.numero:SetWidth(24)
     b.numero:SetJustifyH('RIGHT')
+    b.retrato = b:CreateTexture(nil, 'ARTWORK')
+    b.retrato:SetWidth(18); b.retrato:SetHeight(18)
+    b.retrato:SetPoint('LEFT', b.numero, 'RIGHT', 5, 0)
     b.texto = Mapa.Texto(b, 'GameFontHighlight', 12)
-    b.texto:SetPoint('LEFT', b.numero, 'RIGHT', 8, 0)
-    b.texto:SetWidth(FILA - 60)
+    b.texto:SetPoint('LEFT', b.retrato, 'RIGHT', 5, 0)
+    b.texto:SetWidth(FILA - 80)
     b.piso = Mapa.Texto(b, 'GameFontDisableSmall', 10)
     b.piso:SetPoint('RIGHT', -4, 0)
     b:SetScript('OnEnter', function(self)
@@ -331,11 +356,15 @@ local function CrearFicha(f, hijo)
         detalle = nil
         f:Refrescar()
     end)
+    -- Retrato grande a la izquierda del nombre
+    d.retrato = d:CreateTexture(nil, 'ARTWORK')
+    d.retrato:SetWidth(48); d.retrato:SetHeight(48)
+    d.retrato:SetPoint('TOPLEFT', 6, -28)
     d.nombre = Mapa.Texto(d, 'GameFontNormalLarge', 15)
-    d.nombre:SetPoint('TOPLEFT', 8, -32)
-    d.nombre:SetWidth(FILA - 16)
+    d.nombre:SetPoint('TOPLEFT', 60, -32)
+    d.nombre:SetWidth(FILA - 68)
     d.miembros = Mapa.Texto(d, 'GameFontHighlightSmall', 11)
-    d.miembros:SetWidth(FILA - 16)
+    d.miembros:SetWidth(FILA - 68)
     d.dificultad = CreateFrame('Button', 'RetailUIJefeDificultad', d, 'UIPanelButtonTemplate')
     d.dificultad:SetWidth(130); d.dificultad:SetHeight(22)
     -- Flecha de desplegable a la derecha del botón
@@ -375,12 +404,13 @@ local function CrearFicha(f, hijo)
 
     function d:Mostrar(id, e)
         self.nombre:SetText(e.nombre)
+        PonerRetrato(self.retrato, id, e)
         local nombres = {}
         for _, m in ipairs(e.miembros or {}) do nombres[#nombres + 1] = m[1] end
         self.miembros:SetText(table.concat(nombres, ', '))
         self.miembros:ClearAllPoints()
         self.miembros:SetPoint('TOPLEFT', self.nombre, 'BOTTOMLEFT', 0, -4)
-        local y = -54 - (#nombres > 0 and (self.miembros:GetHeight() or 12) + 4 or 0)
+        local y = math.min(-82, -54 - (#nombres > 0 and (self.miembros:GetHeight() or 12) + 4 or 0))
         for _, b in ipairs(self.filas) do b:Hide() end
         faltan = {}
         self.botin = Mapa.BotinDe(id, e)
@@ -496,6 +526,7 @@ local function CrearLista(p)
             b:SetPoint('TOPLEFT', 4, y)
             b.numero:SetText(e.n .. ')')
             b.texto:SetText(e.nombre)
+            PonerRetrato(b.retrato, id, e)
             local _, _, pisoJefe = Posicion(id, e)
             b.otroPiso = pisoJefe and pisoJefe > 0 and not EnPiso(pisoJefe, piso) and pisoJefe or nil
             local _, _, _, como = Posicion(id, e)

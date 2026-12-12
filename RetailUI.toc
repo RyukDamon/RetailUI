@@ -84,6 +84,7 @@ Datos\NPCsConocidos.lua
 Datos\NPCsCiudades.lua
 Datos\Jefes.lua
 Datos\BotinJefes.lua
+Datos\RetratosJefes.lua
 Modules\MapaPuntos.lua
 # Herramienta: aprende NPC jugando; se puede quitar sin romper nada
 Modules\MapaPuntosAprender.lua
