@@ -138,7 +138,6 @@ Mapa.Ajustar = Ajustar
 local function CrearCoordenadas()
     local c = CreateFrame('Frame', 'DFMapaCoordenadas', WorldMapFrame)
     c:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) + 100)
-    c:SetFrameStrata(WorldMapDetailFrame:GetFrameStrata())
     c.jugador = c:CreateFontString(nil, 'OVERLAY', 'NumberFontNormal')
     c.jugador:SetTextColor(1, 0.82, 0)
     c.cursor = c:CreateFontString(nil, 'OVERLAY', 'NumberFontNormal')
@@ -323,6 +322,9 @@ end
 local function ColocarVentana()
     local v = Mapa.ventana
     if not v then return end
+    -- Una capa más arriba, como en Retail: en la del juego (MEDIUM) los beneficios y
+    -- perjuicios, que están en la misma capa, se dibujaban encima del mapa
+    if WorldMapFrame:GetFrameStrata() ~= 'HIGH' then WorldMapFrame:SetFrameStrata('HIGH') end
     if not Grande() then
         -- Mapa pequeño: la misma ventana de Retail, sin el registro de misiones
         MapaChico(v)
