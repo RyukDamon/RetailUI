@@ -258,6 +258,36 @@ function H.Material(f, conRetrato)
     m.dorado:Show()
 end
 
+-- Marco fino para ventanas pequeñas (botín, tiradas): fondo oscuro y el borde
+-- delgado de los recuadros de Retail, detrás del contenido y sin franja de título,
+-- así no tapa iconos ni textos. En la piel dorada, el borde dorado de siempre.
+local finos = {}
+function H.MaterialFino(f)
+    local m = finos[f]
+    if not m then m = {}; finos[f] = m end
+    if Piel() ~= 'dorado' then
+        f:SetBackdrop(nil)
+        if not m.fondo then
+            m.fondo = f:CreateTexture(nil, 'BACKGROUND')
+            m.fondo:SetTexture(ROCA)
+            Mosaico(m.fondo)
+            m.fondo:SetVertexColor(0.55, 0.55, 0.55, 1)
+            m.fondo:SetAllPoints()
+            m.borde = H.Borde9(f, 'interior')
+        end
+        m.fondo:Show()
+        for _, t in ipairs(m.borde) do t:Show() end
+        return
+    end
+    if m.fondo then
+        m.fondo:Hide()
+        for _, t in ipairs(m.borde) do t:Hide() end
+    end
+    f:SetBackdrop(MARCO)
+    f:SetBackdropColor(0.03, 0.03, 0.035, 1)
+    f:SetBackdropBorderColor(0.75, 0.75, 0.75, 1)
+end
+
 -- Quita el material (para las ventanas que tienen otro aspecto a elegir)
 function H.SinMaterial(f)
     local m = materiales[f]

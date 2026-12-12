@@ -16,8 +16,10 @@ local FONDO = {
     tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 },
 }
 
+-- Marco fino: el de metal trae una franja de título que tapaba iconos y nombres
 local function Fondo(f)
-    DF.Herramientas.Material(f)
+    local H = DF.Herramientas
+    if H.MaterialFino then H.MaterialFino(f) else H.Material(f) end
 end
 
 -- Guarda y pone la posición de un marco arrastrable

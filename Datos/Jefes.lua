@@ -125,11 +125,11 @@ DF.Jefes = {
         { n = 5, nombre = "Alijo de Eregos" },
     } },
     [542] = { "5", "80+", { -- TheArgentColiseum
-        { n = 1, nombre = "Grandes campeones", miembros = { { "Mariscal Jacob Alerius", 34705 }, { "Ambrose Chisparrayo", 34702 }, { "Colosos", 34701 }, { "Jaelyne Unicanto", 34657 }, { "Lana Martillotenaz", 34703 }, { "Mokra el Trituracráneos", 35572 }, { "Eressea Cantoalba", 35569 }, { "Runok Ferocrín", 35571 }, { "Zul'tore", 35570 }, { "Mortacechador Visceri", 35617 } } },
-        { n = 2, nombre = "Eadric el Puro <Gran Campeón de la Cruzada Argenta>", npc = 35119 },
-        { n = 3, nombre = "Confesora Argenta Cabelloclaro", npc = 34928 },
-        { n = 4, nombre = "El Caballero Negro", npc = 35451 },
-    } },
+        { n = 1, nombre = "Grandes campeones", x = 0.442, y = 0.622, piso = 1, miembros = { { "Mariscal Jacob Alerius", 34705 }, { "Ambrose Chisparrayo", 34702 }, { "Colosos", 34701 }, { "Jaelyne Unicanto", 34657 }, { "Lana Martillotenaz", 34703 }, { "Mokra el Trituracráneos", 35572 }, { "Eressea Cantoalba", 35569 }, { "Runok Ferocrín", 35571 }, { "Zul'tore", 35570 }, { "Mortacechador Visceri", 35617 } } },
+        { n = 2, nombre = "Eadric el Puro <Gran Campeón de la Cruzada Argenta>", npc = 35119, x = 0.509, y = 0.648, piso = 1 },
+        { n = 3, nombre = "Confesora Argenta Cabelloclaro", npc = 34928, x = 0.580, y = 0.628, piso = 1 },
+        { n = 4, nombre = "El Caballero Negro", npc = 35451, x = 0.510, y = 0.521, piso = 1 },
+    }, { { 0.356, 0.525, 1, nil, nil, "puertaIzq" } } },
     [543] = { "10/25", "80+", { -- TheArgentColiseum
         { n = 1, nombre = "Bestias de Rasganorte", miembros = { { "Gormok el Empalador", 34796 }, { "Fauceácida", 35144 }, { "Aterraescama", 34799 }, { "Aullahielo", 34797 } } },
         { n = 2, nombre = "Lord Jaraxxus", npc = 34780 },
@@ -155,11 +155,11 @@ DF.Jefes = {
         { n = 15, nombre = "Yogg-Saron", npc = 33288 },
     } },
     [525] = { "5", "78-80", { -- HallsofLightning
-        { n = 1, nombre = "General Bjarngrim (Rondando)", npc = 28586, x = 0.325, y = 0.721, piso = 1 },
-        { n = 2, nombre = "Volkhan", npc = 28587, x = 0.681, y = 0.536, piso = 1 },
+        { n = 1, nombre = "General Bjarngrim (Rondando)", npc = 28586, x = 0.435, y = 0.371, piso = 1 },
+        { n = 2, nombre = "Volkhan", npc = 28587 },
         { n = 3, nombre = "Ionar", npc = 28546, x = 0.609, y = 0.741, piso = 2 },
         { n = 4, nombre = "Loken", npc = 28923, x = 0.192, y = 0.520, piso = 2 },
-    } },
+    }, { { 0.919, 0.635, 1, "paso", 2, "cuevaAba" } } },
     [526] = { "5", "75-80", { -- Ulduar77
         { n = 1, nombre = "Ancestro Yurauk (Festival lunar)", npc = 30535, x = 0.406, y = 0.698, piso = 1 },
         { n = 2, nombre = "Krystallus", npc = 27977, x = 0.398, y = 0.599, piso = 1 },
