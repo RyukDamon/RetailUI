@@ -12,20 +12,23 @@ local ALTO_SECCION = 26
 local IZQUIERDA = -30 -- deja sitio a los números de misión que van a la izquierda
 local secciones = {}
 
--- Barra con degradado: oscura a la izquierda y transparente a la derecha
-local function Barra(padre, r, g, b, alfa)
+-- Texturas de Retail (de RetailUI de Dmitriy, licencia MIT): 1024x512
+local TEXTURA = 'Interface\\AddOns\\RetailUI\\Textures\\Seguimiento\\QuestTracker'
+local function Recorte(x0, x1, y0, y1) return x0 / 1024, x1 / 1024, y0 / 512, y1 / 512 end
+local CABECERA = { Recorte(19, 566, 252, 315) } -- barra con filigrana dorada
+local SECCION = { Recorte(36, 566, 328, 378) }  -- barra sencilla de cada grupo
+local MENOS = { Recorte(952, 986, 60, 94) }     -- botón rojo de plegar
+local MAS = { Recorte(906, 940, 162, 196) }     -- botón rojo de desplegar
+
+-- Barra con la textura de Retail (la de la cabecera o la de sección)
+local function Barra(padre, recorte)
     local f = CreateFrame('Frame', nil, padre)
     f:SetHeight(22)
     f.fondo = f:CreateTexture(nil, 'BACKGROUND')
-    f.fondo:SetAllPoints()
-    f.fondo:SetTexture(1, 1, 1, 1)
-    f.fondo:SetGradientAlpha('HORIZONTAL', r, g, b, alfa, r, g, b, 0)
-    f.linea = f:CreateTexture(nil, 'BORDER')
-    f.linea:SetHeight(1)
-    f.linea:SetPoint('BOTTOMLEFT')
-    f.linea:SetPoint('BOTTOMRIGHT')
-    f.linea:SetTexture(1, 1, 1, 1)
-    f.linea:SetGradientAlpha('HORIZONTAL', 1, 0.82, 0, 0.7, 1, 0.82, 0, 0)
+    f.fondo:SetPoint('TOPLEFT', 0, 4)
+    f.fondo:SetPoint('BOTTOMRIGHT', 0, -4)
+    f.fondo:SetTexture(TEXTURA)
+    f.fondo:SetTexCoord(unpack(recorte))
     f.texto = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     f.texto:SetPoint('LEFT', 8, 0)
     f.texto:SetTextColor(1, 0.82, 0)
@@ -46,7 +49,7 @@ local function Envolver(original, clave, texto)
     return function(lineas, desplazamiento, altoMax, ancho)
         local s = secciones[clave]
         if not s then
-            s = Barra(lineas, 0.35, 0.22, 0.05, 0.85)
+            s = Barra(lineas, SECCION)
             secciones[clave] = s
         end
         local usado, anchoMax, cuantos = original(lineas, desplazamiento - ALTO_SECCION, altoMax - ALTO_SECCION, ancho)
@@ -67,12 +70,23 @@ local cabecera
 local function Cabecera()
     if not WatchFrameHeader then return end
     if not cabecera then
-        cabecera = Barra(WatchFrame, 0, 0, 0, 0.75)
-        cabecera:SetPoint('TOPLEFT', WatchFrame, 'TOPLEFT', IZQUIERDA, 2)
-        cabecera:SetPoint('TOPRIGHT', WatchFrame, 'TOPRIGHT', 4, 2)
-        cabecera:SetHeight(24)
+        cabecera = Barra(WatchFrame, CABECERA)
+        cabecera:SetPoint('TOPLEFT', WatchFrame, 'TOPLEFT', IZQUIERDA, 4)
+        cabecera:SetPoint('TOPRIGHT', WatchFrame, 'TOPRIGHT', 6, 4)
+        cabecera:SetHeight(28)
         cabecera:SetFrameLevel(math.max(0, WatchFrame:GetFrameLevel() - 1))
         cabecera.texto:Hide()
+    end
+    -- Botón de plegar con el aspecto de Retail: menos si está abierto, más si plegado
+    local b = WatchFrameCollapseExpandButton
+    if b and b.GetNormalTexture then
+        local recorte = WatchFrame.collapsed and MAS or MENOS
+        for _, t in ipairs({ b:GetNormalTexture(), b:GetPushedTexture() }) do
+            if t then t:SetTexture(TEXTURA); t:SetTexCoord(unpack(recorte)) end
+        end
+        local p = b:GetPushedTexture()
+        if p then p:SetVertexColor(0.7, 0.7, 0.7) end
+        if b:GetDisabledTexture() then b:GetDisabledTexture():SetTexture(nil) end
     end
     if WatchFrameHeader:IsShown() then
         -- Plegado: solo el texto; el fondo vuelve al desplegarlo
