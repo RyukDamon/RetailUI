@@ -104,6 +104,7 @@ end
 
 local menu = CreateFrame('Frame', 'RetailUIMapaRutaMenu', UIParent, 'UIDropDownMenuTemplate')
 local opcionesMenu
+local anclaAbierta -- dónde se abrió el menú (pulsar otra vez ahí lo cierra)
 local function IniciarMenu()
     for _, o in ipairs(opcionesMenu or {}) do
         local info = UIDropDownMenu_CreateInfo()
@@ -121,7 +122,6 @@ local function IniciarMenu()
     end
 end
 
-local anclaAbierta
 function Mapa.AbrirMenu(ancla, opciones)
     -- Pulsar otra vez donde se abrió lo cierra
     if DropDownList1 and DropDownList1:IsShown() and anclaAbierta == ancla then

@@ -124,6 +124,7 @@ end
 local function TooltipEntrada(pin, p)
     GameTooltip:SetOwner(pin, 'ANCHOR_RIGHT')
     GameTooltip:SetText(p.nombre, 1, 0.82, 0)
+    if p.clase == nil and not p.destino then GameTooltip:AddLine('Por aquí se entra y se sale', 1, 1, 1) end
     if p.destino then
         local hay = false
         for _, e in ipairs(Mapa.JefesDe(p.mapa)[3]) do
@@ -142,31 +143,46 @@ local function TooltipEntrada(pin, p)
     GameTooltip:Show()
 end
 local MenuPisos -- se define abajo
+-- Clases de entrada: { clave guardada, nombre, color }. nil = entrada y salida (un solo lugar)
+local CLASES = {
+    { nil, 'Entrada y salida' },
+    { 'entrada', 'Solo entrada', { 0.5, 1, 0.5 } },
+    { 'salida', 'Solo salida', { 1, 0.45, 0.4 } },
+    { 'paso', 'Paso a otro piso', { 0.45, 0.8, 1 } },
+}
+local function Clase(clave)
+    for _, c in ipairs(CLASES) do if c[1] == clave then return c end end
+    return CLASES[1]
+end
 local function ClicEntrada(pin, p, boton)
     if boton == 'LeftButton' and p.destino and not colocando then
         if SetDungeonMapLevel then SetDungeonMapLevel(p.destino) end
         return
     end
-    if boton == 'RightButton' and colocando and p.destino then
-        Mapa.AbrirMenu(pin, {
-            { texto = p.nombre, titulo = true },
-            { texto = 'Cambiar el piso al que lleva', ir = function()
-                MenuPisos(pin, function(d) local en = EntradasEditables(p.mapa)[p.indice]; en[5] = d; Mapa.RefrescarPuntos() end)
-            end },
-            { texto = 'Quitar este paso', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end },
-        })
-        return
-    end
     if boton == 'RightButton' and colocando then
-        Mapa.AbrirMenu(pin, {
-            { texto = p.nombre, titulo = true },
-            { texto = p.salida and 'Cambiar a entrada' or 'Cambiar a salida', ir = function()
-                local en = EntradasEditables(p.mapa)[p.indice]
-                en[4] = (not p.salida) and 'salida' or nil
-                Mapa.RefrescarPuntos()
-            end },
-            { texto = p.salida and 'Quitar esta salida' or 'Quitar esta entrada', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end },
-        })
+        local function Cambiar(clase, destino)
+            local en = EntradasEditables(p.mapa)[p.indice]
+            en[4], en[5] = clase, destino
+            Mapa.RefrescarPuntos()
+        end
+        local opciones = { { texto = p.nombre, titulo = true } }
+        if p.destino then
+            opciones[#opciones + 1] = { texto = 'Cambiar el piso al que lleva', ir = function()
+                MenuPisos(pin, function(d) Cambiar('paso', d) end)
+            end }
+        end
+        for _, c in ipairs(CLASES) do
+            if c[1] ~= p.clase and c[1] ~= 'paso' then
+                opciones[#opciones + 1] = { texto = 'Cambiar a: ' .. c[2], ir = function() Cambiar(c[1]) end }
+            end
+        end
+        if not p.destino then
+            opciones[#opciones + 1] = { texto = 'Cambiar a: paso a otro piso...', ir = function()
+                MenuPisos(pin, function(d) Cambiar('paso', d) end)
+            end }
+        end
+        opciones[#opciones + 1] = { texto = 'Quitarlo', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end }
+        Mapa.AbrirMenu(pin, opciones)
     end
 end
 local function MoverEntrada(p, x, y)
@@ -192,11 +208,12 @@ Mapa.RegistrarFuente('jefes', {
         end
         for k, en in ipairs(Entradas(id)) do
             if EnPiso(en[3] or 0, piso) then
-                local salida, destino = en[4] == 'salida', en[4] == 'paso' and en[5]
-                lista[#lista + 1] = { x = en[1], y = en[2], tipo = destino and 'paso' or salida and 'salida' or 'entrada',
-                    nombre = destino and ('Paso a ' .. NombrePiso(destino)) or salida and 'Salida' or 'Entrada',
-                    mapa = id, indice = k, salida = salida, destino = destino, numero = destino and ('→' .. destino) or nil,
-                    color = destino and { 0.45, 0.8, 1 } or salida and { 1, 0.45, 0.4 } or nil,
+                local c = Clase(en[4])
+                local destino = c[1] == 'paso' and en[5]
+                lista[#lista + 1] = { x = en[1], y = en[2], tipo = destino and 'paso' or c[1] == 'salida' and 'salida' or 'entrada',
+                    nombre = destino and ('Paso a ' .. NombrePiso(destino)) or c[2], clase = c[1],
+                    mapa = id, indice = k, destino = destino, numero = destino and ('→' .. destino) or nil,
+                    color = c[3], escala = TamanoJefes(),
                     Tooltip = TooltipEntrada, Clic = ClicEntrada, Mover = colocando and MoverEntrada or nil }
             end
         end
@@ -243,9 +260,8 @@ function Mapa.OcultarJefe(id, e)
     Refrescar()
 end
 
--- clase: nil (entrada), 'salida' o 'paso' (con destino: piso al que lleva)
+-- clase: nil (entrada y salida), 'entrada', 'salida' o 'paso' (con destino: piso al que lleva)
 function Mapa.AgregarEntrada(id, x, y, piso, clase, destino)
-    if clase == true then clase = 'salida' end
     local lista = EntradasEditables(id)
     lista[#lista + 1] = { Redondear(x), Redondear(y), piso or 0, clase or nil, destino }
     Refrescar()
@@ -282,7 +298,9 @@ end
 function MenuPisos(ancla, alElegirPiso)
     local _, actual = Mapa.MapaActual()
     local opciones = { { texto = '¿A qué piso lleva?', titulo = true } }
-    for i = 1, GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0 do
+    local pisos = GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0
+    if pisos < 2 then opciones[1].texto = 'Este mapa tiene un solo piso' end
+    for i = 1, pisos do
         if i ~= actual then
             opciones[#opciones + 1] = { texto = i .. ') ' .. NombrePiso(i), ir = function() alElegirPiso(i) end }
         end
@@ -295,7 +313,7 @@ Mapa.AlClicMapa(function(x, y)
     local id, piso = Mapa.MapaActual()
     if id ~= aColocar.mapa then return end
     if aColocar.nuevaEntrada then
-        local clase, destino = aColocar.salida and 'salida' or aColocar.destino and 'paso' or nil, aColocar.destino
+        local clase, destino = aColocar.clase, aColocar.destino
         aColocar = nil
         Mapa.AgregarEntrada(id, x, y, piso, clase, destino)
         return true
@@ -555,15 +573,19 @@ local function CrearLista(p)
     entrada:SetText('+ Entrada')
     entrada:SetScript('OnClick', function(self)
         local id = Mapa.MapaActual()
-        local function Poner(salida) aColocar = { mapa = id, nuevaEntrada = true, salida = salida }; Refrescar() end
-        local opciones = {
-            { texto = 'Poner una entrada', ir = function() Poner(false) end },
-            { texto = 'Poner una salida', ir = function() Poner(true) end },
-        }
-        if (GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0) > 1 then
-            opciones[#opciones + 1] = { texto = 'Poner un paso a otro piso...', ir = function()
-                MenuPisos(self, function(d) aColocar = { mapa = id, nuevaEntrada = true, destino = d }; Refrescar() end)
-            end }
+        local function Poner(clase, destino)
+            aColocar = { mapa = id, nuevaEntrada = true, clase = clase, destino = destino }
+            Refrescar()
+        end
+        local opciones = {}
+        for _, c in ipairs(CLASES) do
+            if c[1] == 'paso' then
+                opciones[#opciones + 1] = { texto = 'Poner: paso a otro piso...', ir = function()
+                    MenuPisos(self, function(d) Poner('paso', d) end)
+                end }
+            else
+                opciones[#opciones + 1] = { texto = 'Poner: ' .. c[2], ir = function() Poner(c[1]) end }
+            end
         end
         Mapa.AbrirMenu(self, opciones)
     end)
@@ -591,13 +613,20 @@ local function CrearLista(p)
     barra:SetScript('OnValueChanged', function(self, v)
         v = math.floor(v * 10 + 0.5) / 10
         local texto = _G['RetailUIMapaTamanoJefesText']
-        if texto then texto:SetText(string.format('Tamaño de los iconos: %d%%', v / 1.4 * 100)) end
+        if texto then texto:SetText(string.format('Tamaño de los iconos: %d%%', v / 1.4 * 100 + 0.5)) end
         local db = Mapa.Ajustes and Mapa.Ajustes()
         if db and db.tamanoJefes ~= v then
             db.tamanoJefes = v
             if Mapa.RefrescarPuntos then Mapa.RefrescarPuntos() end
         end
     end)
+    barra:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        GameTooltip:SetText('Tamaño de los iconos', 1, 1, 1)
+        GameTooltip:AddLine('Jefes, entradas, salidas y pasos de piso. Vale para todas las mazmorras y bandas.', nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    barra:SetScript('OnLeave', function() GameTooltip:Hide() end)
     f.tamano = barra
 
     function f:Titulo()
@@ -639,7 +668,7 @@ local function CrearLista(p)
             self.ayuda:ClearAllPoints()
             self.ayuda:SetPoint('TOPLEFT', 8, y)
             self.ayuda:SetText(aColocar and (aColocar.nuevaEntrada and (aColocar.destino and ('Pulsa en el mapa donde está el paso a ' .. NombrePiso(aColocar.destino) .. '.')
-                or ('Pulsa en el mapa donde está la ' .. (aColocar.salida and 'salida.' or 'entrada.')))
+                or ('Pulsa en el mapa dónde va: ' .. Clase(aColocar.clase)[2] .. '.'))
                 or ('Pulsa en el mapa donde está: ' .. aColocar.e.nombre))
                 or 'Elige un jefe de la lista o arrastra los iconos del mapa.')
             self.ayuda:Show()
