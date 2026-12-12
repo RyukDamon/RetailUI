@@ -139,21 +139,29 @@ local function CrearVentana()
     ventana:Hide()
 end
 
-function Despojo.Abrir(autoDespojo)
-    if not ventana then CrearVentana() end
-    for _, f in ipairs(ventana.filas) do f:Hide() end
-    if IsFishingLoot() then
-        ventana.titulo:SetText('Pesca')
-    elseif UnitExists('target') and UnitIsDead('target') and not UnitIsFriend('player', 'target') then
-        ventana.titulo:SetText(UnitName('target'))
-    else
-        ventana.titulo:SetText('Botín')
-    end
-    local mejor, ancho = 0, ventana.titulo:GetStringWidth() + 40
+-- Llena las filas con lo que hay en el cadáver. Devuelve cuántos huecos aún no tienen
+-- datos: con objetos que el juego no tenía en su caché (lo normal al matar un jefe
+-- nuevo), GetLootSlotInfo llega vacío hasta que el servidor manda la información.
+local function Rellenar()
+    local mejor, ancho, faltan = 0, ventana.titulo:GetStringWidth() + 40, 0
     for i = 1, GetNumLootItems() do
         local textura, nombre, cantidad, calidad = GetLootSlotInfo(i)
+        if not textura then
+            -- Sin datos todavía: se muestra con el enlace (si lo hay) y se reintenta
+            faltan = faltan + 1
+            local enlace = GetLootSlotLink and GetLootSlotLink(i)
+            if enlace then
+                local n, _, q, _, _, _, _, _, _, tex = GetItemInfo(enlace)
+                textura = tex or 'Interface\\Icons\\INV_Misc_QuestionMark'
+                nombre = n or enlace:match('%[(.-)%]') or 'Cargando...'
+                calidad = calidad or q
+            elseif not (LootSlotIsCoin and LootSlotIsCoin(i)) then
+                textura, nombre = 'Interface\\Icons\\INV_Misc_QuestionMark', 'Cargando...'
+            end
+        end
+        local f = ventana.filas[i]
         if textura then
-            local f = ventana.filas[i] or CrearFila(i)
+            f = f or CrearFila(i)
             local c = ITEM_QUALITY_COLORS[calidad or 1] or ITEM_QUALITY_COLORS[1]
             if LootSlotIsCoin and LootSlotIsCoin(i) then nombre = (nombre or ''):gsub('\n', ', ') end
             f.calidad = calidad
@@ -165,12 +173,42 @@ function Despojo.Abrir(autoDespojo)
             mejor = math.max(mejor, calidad or 0)
             ancho = math.max(ancho, f.nombre:GetStringWidth() + ALTO_FILA + 36)
             f:Show()
+        elseif f then
+            f:Hide()
         end
     end
     ventana:SetWidth(math.max(200, math.min(380, ancho)))
     local c = ITEM_QUALITY_COLORS[mejor] or ITEM_QUALITY_COLORS[1]
     ventana:SetBackdropBorderColor(c.r, c.g, c.b, 0.9)
     Ordenar()
+    -- Si el juego abrió el botín sin ningún hueco aún, también se reintenta
+    if GetNumLootItems() == 0 then faltan = faltan + 1 end
+    return faltan
+end
+Despojo.Rellenar = function() return Rellenar() end
+
+-- Reintentos mientras falten datos (hasta 5 segundos)
+local reintento = CreateFrame('Frame')
+reintento:Hide()
+reintento:SetScript('OnUpdate', function(self, dt)
+    self.espera = self.espera - dt
+    self.total = self.total - dt
+    if self.espera > 0 then return end
+    self.espera = 0.2
+    if not ventana or not ventana:IsShown() or Rellenar() == 0 or self.total <= 0 then self:Hide() end
+end)
+
+function Despojo.Abrir(autoDespojo)
+    if not ventana then CrearVentana() end
+    for _, f in ipairs(ventana.filas) do f:Hide() end
+    if IsFishingLoot() then
+        ventana.titulo:SetText('Pesca')
+    elseif UnitExists('target') and UnitIsDead('target') and not UnitIsFriend('player', 'target') then
+        ventana.titulo:SetText(UnitName('target'))
+    else
+        ventana.titulo:SetText('Botín')
+    end
+    local faltan = Rellenar()
     -- Bajo el ratón si así lo tiene el juego; si no, donde la dejaste
     if GetCVar('lootUnderMouse') == '1' then
         local x, y = GetCursorPosition()
@@ -181,7 +219,8 @@ function Despojo.Abrir(autoDespojo)
         Colocar(ventana, 'posicion', 'TOPLEFT', 260, -200)
     end
     ventana:Show()
-    if not ventana:IsShown() then CloseLoot(autoDespojo == 0) end
+    if not ventana:IsShown() then CloseLoot(autoDespojo == 0) return end
+    if faltan > 0 then reintento.espera, reintento.total = 0.2, 5; reintento:Show() end
 end
 
 function Despojo.Quitado(hueco)
