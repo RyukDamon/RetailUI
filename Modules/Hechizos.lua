@@ -391,6 +391,8 @@ local function CrearVentana()
     cerrar:SetPushedTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Down')
     cerrar:SetHighlightTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight', 'ADD')
     cerrar:RegisterForClicks('LeftButtonUp')
+    -- Por encima del borde de metal del marco (que va 8 niveles más arriba)
+    cerrar:SetFrameLevel(v:GetFrameLevel() + 10)
     cerrar:SetFrameRef('libro', v)
     cerrar:SetAttribute('_onclick', [=[ self:GetFrameRef('libro'):Hide() ]=])
 
@@ -407,6 +409,7 @@ local function CrearVentana()
     v.contraer:SetHeight(32)
     v.contraer:SetPoint('RIGHT', cerrar, 'LEFT', 6, 0)
     v.contraer:SetPushedTexture('Interface\\Buttons\\UI-Panel-SmallerButton-Down')
+    v.contraer:SetFrameLevel(v:GetFrameLevel() + 10)
     v.contraer:SetHighlightTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight', 'ADD')
 
     -- Pestañas de arriba: clase, General y Mascota
