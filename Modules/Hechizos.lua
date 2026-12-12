@@ -699,3 +699,21 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
         Dibujar()
     end
 end)
+
+-----------------------------------
+-- Pestaña en la ventana de poderes (VentanaPoderes.lua), si está cargada
+
+if DF.Poderes then
+    DF.Poderes.Registrar({
+        clave = 'libro', texto = 'Libro de hechizos', orden = 3, seguro = true,
+        Crear = function()
+            if not Iniciar() or not db.activado then return end
+            if not ventana then CrearVentana() end
+            return ventana
+        end,
+        tecla = function()
+            local tecla = GetBindingKey and GetBindingKey('TOGGLESPELLBOOK')
+            return 'el libro se abre ' .. (tecla and ('con la tecla ' .. tecla) or 'con su tecla')
+        end,
+    })
+end

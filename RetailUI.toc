@@ -101,6 +101,8 @@ Modules\Botin.lua
 Modules\Despojo.lua
 Modules\Medidor.lua
 Modules\Centro.lua
+# Une Especialización, Talentos y Libro de hechizos con pestañas; se puede quitar
+Modules\VentanaPoderes.lua
 Modules\Talentos.lua
 Modules\Hechizos.lua
 Modules\Profesiones.lua

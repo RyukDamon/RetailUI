@@ -1123,3 +1123,23 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
     if evento ~= 'PREVIEW_TALENT_POINTS_CHANGED' then Guardar() end
     Refrescar()
 end)
+
+-----------------------------------
+-- Pestaña en la ventana de poderes (VentanaPoderes.lua), si está cargada
+
+if DF.Poderes then
+    DF.Poderes.Registrar({
+        clave = 'talentos', texto = 'Talentos', orden = 2,
+        Crear = function()
+            if not Iniciar() or not db.activado then return end
+            if not ventana then CrearVentana() end
+            return ventana
+        end,
+        Puede = function()
+            if UnitLevel('player') < (SHOW_TALENT_LEVEL or 10) then
+                return false, 'los talentos se desbloquean en el nivel ' .. (SHOW_TALENT_LEVEL or 10) .. '.'
+            end
+            return true
+        end,
+    })
+end
