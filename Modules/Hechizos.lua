@@ -135,6 +135,11 @@ Hechizos.Paginar = Paginar
 
 local function PorVista() return db.contraido and 1 or 2 end
 
+-- Medida del libro abierto con las dos hojas (la usa también la ventana de talentos)
+function Hechizos.MedidaGrande()
+    return 2 * LADO + 2 * ANCHO_PAG + LOMO, ARRIBA + ALTO_PAG + ABAJO
+end
+
 -----------------------------------
 -- Piezas de las hojas
 

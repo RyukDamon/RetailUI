@@ -23,6 +23,9 @@ local ANCHO_ARBOL = COLUMNAS * PASO_X + 22
 local ARRIBA_ARBOL = 34      -- cabecera del árbol
 local ALTO_ARBOL = ARRIBA_ARBOL + 11 * PASO_Y + 46
 local MAX_PUNTOS_ARBOL = 71
+local ARRIBA_VENTANA = 56    -- los árboles y el panel de la derecha empiezan aquí
+-- Misma medida que el libro de hechizos abierto (Hechizos.MedidaGrande), como en Retail
+local ANCHO_VENTANA, ALTO_VENTANA = 1152, 634
 
 -- Arte de Retail (de New Era UI y de Blizzard): fondo de cada árbol con el personaje
 -- de la especialización, y los marcos de los nodos (amarillo, verde, gris)
@@ -277,7 +280,7 @@ local function CrearArbol(v, n)
     local a = CreateFrame('Frame', nil, v)
     a.arbol = n
     a:SetWidth(ANCHO_ARBOL)
-    a:SetPoint('TOPLEFT', 10 + (n - 1) * (ANCHO_ARBOL + 8), -40)
+    a:SetPoint('TOPLEFT', 12 + (n - 1) * (ANCHO_ARBOL + 8), -ARRIBA_VENTANA)
     a:SetHeight(ALTO_ARBOL)
     -- Fondo del árbol: las cuatro piezas de la imagen del juego
     a.piezas = {}
@@ -782,8 +785,10 @@ local function CrearVentana()
     local v = CreateFrame('Frame', 'DFTalentos', UIParent)
     ventana = v
     v.dialogo, v.menu = false, false
-    v:SetWidth(20 + 3 * ANCHO_ARBOL + 16)
-    v:SetHeight(40 + ALTO_ARBOL + 170 + 44)  -- más la franja de abajo (activar)
+    local ancho, alto = ANCHO_VENTANA, ALTO_VENTANA
+    if DF.Hechizos and DF.Hechizos.MedidaGrande then ancho, alto = DF.Hechizos.MedidaGrande() end
+    v:SetWidth(ancho)
+    v:SetHeight(alto)
     v:SetScale(db.escala or 0.9)
     v:SetFrameStrata('HIGH')
     v:SetToplevel(true)
@@ -837,21 +842,29 @@ local function CrearVentana()
     v.arboles = {}
     for n = 1, 3 do v.arboles[n] = CrearArbol(v, n) end
 
-    -- Glifos
-    local glifos = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    glifos:SetPoint('BOTTOMLEFT', 16, 190)
+    -- Panel de la derecha: glifos, botones y la franja de la especialización.
+    -- Los árboles ocupan la izquierda (a lo alto no cabe todo con la medida del libro)
+    local panel = CreateFrame('Frame', nil, v)
+    panel:SetPoint('TOPLEFT', 12 + 3 * (ANCHO_ARBOL + 8), -ARRIBA_VENTANA)
+    panel:SetPoint('BOTTOMRIGHT', -12, 12)
+    DF.Herramientas.Interior(panel)
+    v.panel = panel
+
+    -- Glifos, uno debajo de otro
+    local glifos = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    glifos:SetPoint('TOPLEFT', 14, -14)
     glifos:SetText('Glifos sublimes')
-    local menores = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    menores:SetPoint('BOTTOMLEFT', 16, 132)
+    local menores = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    menores:SetPoint('TOPLEFT', 14, -156)
     menores:SetText('Glifos menores')
     v.textosGlifos = { glifos, menores }
     v.glifos = {}
-    local anchoGlifo = (3 * ANCHO_ARBOL + 16 - 16) / 3
     for i = 1, 6 do
         local g = CrearGlifo(v, i)
-        g:SetWidth(anchoGlifo)
-        local col = (i - 1) % 3
-        g:SetPoint('BOTTOMLEFT', 12 + col * (anchoGlifo + 8), i <= 3 and 152 or 94)
+        g:SetFrameLevel(panel:GetFrameLevel() + 2)
+        local fila = (i - 1) % 3
+        g:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, (i <= 3 and -34 or -176) - fila * 38)
+        g:SetPoint('RIGHT', panel, 'RIGHT', -12, 0)
         v.glifos[i] = g
     end
 
@@ -859,7 +872,7 @@ local function CrearVentana()
     v.aprender = BotonAbajo(v, 'Aprender', 100, function()
         if LearnPreviewTalents then LearnPreviewTalents(false) end
     end, 'Aprende los puntos puestos en vista previa')
-    v.aprender:SetPoint('BOTTOMLEFT', 12, 58)
+    v.aprender:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -300)
     v.cancelar = BotonAbajo(v, 'Cancelar', 90, function()
         if ResetGroupPreviewTalentPoints then ResetGroupPreviewTalentPoints(false, Grupo()) end
     end, 'Quita todos los puntos sin aprender')
@@ -867,7 +880,7 @@ local function CrearVentana()
     local exportar = BotonAbajo(v, 'Importar / Exportar', 140, function()
         MostrarCodigo(Talentos.Enlace(true))
     end, 'Muestra el código de estos talentos para copiarlo, o pega uno (de Wowhead o de otro jugador) para importarlo')
-    exportar:SetPoint('LEFT', v.cancelar, 'RIGHT', 12, 0)
+    exportar:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -334)
     v.exportar = exportar
     local copiar = BotonAbajo(v, 'Copiar de...', 100, function(self) MenuCopiar(self) end,
         'Trae los talentos de otro de tus personajes de la misma clase')
@@ -887,16 +900,16 @@ local function CrearVentana()
         v:Hide()
         Talentos.Clasica()
     end, 'Abre la ventana de talentos original del juego')
-    clasica:SetPoint('BOTTOMRIGHT', -12, 58)
+    clasica:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -368)
     v.clasica = clasica
 
     -- Mirando a otro personaje: copiar sus talentos a los tuyos o volver a los tuyos
     v.copiarAMi = BotonAbajo(v, 'Copiar a mis talentos', 150, function() Talentos.CopiarInspeccionado() end,
         'Pone sus talentos en tu vista previa (si sois de la misma clase). Después los revisas y pulsas «Aprender»')
-    v.copiarAMi:SetPoint('BOTTOMLEFT', 12, 58)
+    v.copiarAMi:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, -300)
     v.volver = BotonAbajo(v, 'Mis talentos', 100, function() Talentos.SalirInspeccion() end,
         'Vuelve a tus propios talentos')
-    v.volver:SetPoint('BOTTOMRIGHT', -12, 58)
+    v.volver:SetPoint('LEFT', v.copiarAMi, 'RIGHT', 4, 0)
 
     -- Especializaciones (doble especialización)
     -- Pestañas debajo de la ventana, con la misma plantilla que las de la ventana de
@@ -931,20 +944,20 @@ local function CrearVentana()
     v.esp[1]:SetPoint('RIGHT', v.esp[2], 'LEFT', 16, 0)
     -- Franja de abajo, con su propio espacio: dice cuáles son los talentos activos o,
     -- si se mira la otra especialización, ofrece activarla (como la ventana clásica)
-    local franja = v:CreateTexture(nil, 'ARTWORK')
+    local franja = panel:CreateTexture(nil, 'ARTWORK')
     franja:SetTexture(0, 0, 0, 0.35)
-    franja:SetPoint('BOTTOMLEFT', 8, 8)
-    franja:SetPoint('BOTTOMRIGHT', -8, 8)
+    franja:SetPoint('BOTTOMLEFT', panel, 'BOTTOMLEFT', 6, 6)
+    franja:SetPoint('BOTTOMRIGHT', panel, 'BOTTOMRIGHT', -6, 6)
     franja:SetHeight(34)
-    local raya = v:CreateTexture(nil, 'ARTWORK')
+    local raya = panel:CreateTexture(nil, 'ARTWORK')
     raya:SetTexture(1, 0.82, 0, 0.25)
     raya:SetHeight(1)
     raya:SetPoint('BOTTOMLEFT', franja, 'TOPLEFT', 0, 0)
     raya:SetPoint('BOTTOMRIGHT', franja, 'TOPRIGHT', 0, 0)
-    v.activos = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    v.activos = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     v.activos:SetPoint('CENTER', franja, 'CENTER', 0, 0)
     v.activar = CreateFrame('Button', 'DFTalentosActivar', v, 'UIPanelButtonTemplate')
-    v.activar:SetWidth(260)
+    v.activar:SetWidth(240)
     v.activar:SetHeight(26)
     v.activar:SetPoint('CENTER', franja, 'CENTER', 0, 0)
     v.activar:SetText('Activar esta especialización')
@@ -958,6 +971,11 @@ local function CrearVentana()
         GameTooltip:Show()
     end)
     v.activar:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    -- Los botones, por encima del panel
+    for _, b in ipairs({ v.aprender, v.cancelar, v.exportar, v.copiar, v.compartir, v.clasica,
+        v.copiarAMi, v.volver, v.activar }) do
+        b:SetFrameLevel(panel:GetFrameLevel() + 2)
+    end
 
     v:ClearAllPoints()
     local p = db.posicion
@@ -1004,13 +1022,11 @@ function Talentos.BotonesInspeccion()
     end
     if mirando then
         v.copiarAMi:Show(); v.volver:Show()
-        v.exportar:ClearAllPoints(); v.exportar:SetPoint('LEFT', v.copiarAMi, 'RIGHT', 4, 0)
         v.compartir:ClearAllPoints(); v.compartir:SetPoint('LEFT', v.exportar, 'RIGHT', 4, 0)
         -- Solo se pueden copiar los de tu misma clase
         if insp.clase == select(2, UnitClass('player')) then v.copiarAMi:Enable() else v.copiarAMi:Disable() end
     else
         v.copiarAMi:Hide(); v.volver:Hide()
-        v.exportar:ClearAllPoints(); v.exportar:SetPoint('LEFT', v.cancelar, 'RIGHT', 12, 0)
         v.compartir:ClearAllPoints(); v.compartir:SetPoint('LEFT', v.copiar, 'RIGHT', 4, 0)
     end
 end
