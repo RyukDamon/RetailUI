@@ -36,6 +36,9 @@ function CompactUnitFrameProfiles_OnEvent(self, event, ...)
 	elseif ( event == "PLAYER_SPECIALIZATION_CHANGED" ) then	--Check for changing specs
 		CompactUnitFrameProfiles_CheckAutoActivation();
 	elseif ( event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" or event == "PLAYER_REGEN_ENABLED" ) then
+		if ( event == "PLAYER_REGEN_ENABLED" and self.perfilPendiente ) then
+			CompactUnitFrameProfiles_ApplyProfile(self.perfilPendiente);
+		end
 		CompactUnitFrameProfiles_CheckAutoActivation();
 	end
 end
@@ -317,6 +320,10 @@ function CompactUnitFrameProfiles_CheckAutoActivation()
 		CompactUnitFrameProfiles_SetLastActivationType(nil, nil, nil, nil);
 		return;
 	end
+	-- Retail UI: en combate no se cambia de perfil; se revisa al salir (PLAYER_REGEN_ENABLED)
+	if ( InCombatLockdown() ) then
+		return;
+	end
 	
 	local success, numPlayers, activationType, enemyType = CompactUnitFrameProfiles_GetAutoActivationState();
 	
@@ -553,6 +560,12 @@ end
 -----------------Applying of Options----------------------
 -------------------------------------------------------------
 function CompactUnitFrameProfiles_ApplyProfile(profile)
+	-- Retail UI: el perfil cambia tamaños de marcos seguros; en combate se espera
+	if ( InCombatLockdown() ) then
+		CompactUnitFrameProfiles.perfilPendiente = profile;
+		return;
+	end
+	CompactUnitFrameProfiles.perfilPendiente = nil;
 	local settings = GetRaidProfileFlattenedOptions(profile);
 	for settingName, value in pairs(settings) do
 		local func = CUFProfileActionTable[settingName];

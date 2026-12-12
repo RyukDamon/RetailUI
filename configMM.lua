@@ -14,7 +14,7 @@ addon.config = {
 		skin_button = true, 				--; circle skin for addon buttons.
 		fade_button = false, 				--; fading for addon buttons.
 		zonetext_font_size = 12,			--; zone text on top border.
-		zoom_in_out = false,				--; show zoom buttons (+/-).
+		zoom_in_out = true,				--; botones de zoom (+/-) del minimapa.
 	},
 
 	times = {

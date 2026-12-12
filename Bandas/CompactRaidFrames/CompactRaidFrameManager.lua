@@ -18,6 +18,9 @@ local RESIZE_VERTICAL_OUTSETS = 7;
 function CompactRaidFrameManager_OnLoad(self)
 	self.container = CompactRaidFrameContainer;
 	self.container:SetParent(self);
+	-- Retail UI: al terminar de cargar (también tras /reload en combate, cuando el juego
+	-- todavía deja colocar marcos seguros) se arma la banda entera de una vez
+	self:RegisterEvent("PLAYER_LOGIN");
 
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED");
 	self:RegisterEvent("UI_SCALE_CHANGED");
@@ -51,6 +54,21 @@ local settings = { --[["Managed",]] "Locked", "SortMode", "KeepGroupsTogether", 
 function CompactRaidFrameManager_OnEvent(self, event, ...)
 	if ( event ~= "RAID_TARGET_UPDATE" and InCombatLockdown() ) then 
 		self:RegisterEvent("PLAYER_REGEN_ENABLED");
+		return;
+	end
+	if ( event == "PLAYER_LOGIN" ) then
+		self:UnregisterEvent("PLAYER_LOGIN");
+		if ( CompactUnitFrameProfiles and CompactUnitFrameProfiles.perfilPendiente ) then
+			CompactUnitFrameProfiles_ApplyProfile(CompactUnitFrameProfiles.perfilPendiente);
+		end
+		CompactRaidFrameManager_UpdateContainerBounds(self);
+		CompactRaidFrameContainer_UpdateDisplayedUnits(self.container);
+		CompactRaidFrameContainer_TryUpdate(self.container);
+		for i = 1, 8 do
+			local g = _G["CompactRaidGroup"..i];
+			if ( g ) then CompactRaidGroup_UpdateUnits(g); end
+		end
+		CompactRaidFrameManager_UpdateShown(self);
 		return;
 	end
 	-- Entrar o recargar peleando: se rearma también al terminar el combate
