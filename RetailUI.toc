@@ -78,6 +78,7 @@ Modules\Despojo.lua
 Modules\Medidor.lua
 Modules\Centro.lua
 Modules\Talentos.lua
+Modules\Hechizos.lua
 Modules\Profesiones.lua
 Modules\Seguimiento.lua
 

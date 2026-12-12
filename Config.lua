@@ -518,6 +518,31 @@ local options = {
                 },
             },
         },
+        hechizos = {
+            type = 'group',
+            inline = true,
+            name = 'Libro de hechizos',
+            order = 2.755,
+            args = {
+                activado = {
+                    type = 'toggle',
+                    name = 'Usar el libro de hechizos de Retail UI',
+                    desc = 'Libro de dos páginas con los hechizos agrupados por rama, buscador, «Ocultar pasivas» y botón para contraerlo a una página. Desactívalo para volver al libro original del juego. También con /hechizos.',
+                    width = 'full',
+                    order = 1,
+                    get = function() local t = DF.Hechizos and DF.Hechizos.Ajustes(); return t and t.activado end,
+                    set = function(_, v) DF.Hechizos.Cambiar('activado', v and true or false) end,
+                },
+                escala = {
+                    type = 'range',
+                    name = 'Tamaño del libro',
+                    min = 0.6, max = 1.3, step = 0.05, isPercent = true,
+                    order = 2,
+                    get = function() local t = DF.Hechizos and DF.Hechizos.Ajustes(); return t and t.escala or 0.9 end,
+                    set = function(_, v) DF.Hechizos.Cambiar('escala', v) end,
+                },
+            },
+        },
         medidor = {
             type = 'group',
             inline = true,
@@ -768,9 +793,10 @@ Juntar('general', 'centro', 'Botón del minimapa', 4)
 options.args.general.args.nota = nil
 
 -- Talentos y profesiones en una sola sección
-options.args.ventanas = { type = 'group', inline = true, name = 'Talentos y profesiones', order = 2.75, args = {} }
+options.args.ventanas = { type = 'group', inline = true, name = 'Talentos, hechizos y profesiones', order = 2.75, args = {} }
 Juntar('ventanas', 'talentos', 'Talentos', 1)
-Juntar('ventanas', 'profesiones', 'Profesiones', 2)
+Juntar('ventanas', 'hechizos', 'Libro de hechizos', 2)
+Juntar('ventanas', 'profesiones', 'Profesiones', 3)
 
 -- Chat: el chat corto y el chat del addon juntos
 options.args.chat.args.modulo = {
@@ -862,7 +888,7 @@ local SECCIONES = {
     { clave = 'mochila', espacios = { 'Bolsas' }, activar = 'unica' },
     { clave = 'mapa', espacios = { 'Mapa' }, activar = 'activado' },
     { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
-    { clave = 'ventanas', espacios = { 'Talentos', 'Profesiones' } },
+    { clave = 'ventanas', espacios = { 'Talentos', 'Hechizos', 'Profesiones' } },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
     { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
 }

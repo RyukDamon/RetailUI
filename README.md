@@ -84,6 +84,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **LibHealComm-4.0, LibResComm-1.0, LibGroupTalents-1.0, LibTalentQuery-1.0, AbsorbsMonitor-1.0, LibCUFAuras-1.0, LibBetterBlizzOptions-1.0**: librerías incluidas por CompactRaidFrame, de sus respectivos autores.
 - **Recount** v4.0.1 (Cryect, Elsia y colaboradores): va integrado en la carpeta `Recount` con sus librerías (LibGraph-2.0, LibBossIDs-1.0, LibSharedMedia-3.0). Retail UI solo le cambia el aspecto (`Modules\RecountPiel.lua`) y le agrega el botón del historial de batallas. Si tienes el Recount suelto instalado, Retail UI lo desactiva para que no choquen.
 - **AtlasLoot Enhanced** y **Deadly Boss Mods (DBM)**: de sus datos se generó la base de jefes y objetos del historial de botín (`Modules\BaseBotin.lua`).
+- **DialogUI (WotLK)**, de José López (Sxus) y Bset (licencia MIT): las hojas de pergamino del libro de hechizos (`Textures\Libro`).
 - **Wowhead**: el formato de los códigos de talentos es el de su calculadora de WotLK.
 - **Blizzard Entertainment**: texturas e iconos del juego.
 
