@@ -53,8 +53,21 @@ function CompactRaidFrameManager_OnEvent(self, event, ...)
 		self:RegisterEvent("PLAYER_REGEN_ENABLED");
 		return;
 	end
+	-- Entrar o recargar peleando: se rearma también al terminar el combate
+	if ( event == "PLAYER_ENTERING_WORLD" and UnitAffectingCombat("player") ) then
+		self:RegisterEvent("PLAYER_REGEN_ENABLED");
+	end
 
 	if ( event == "PLAYER_REGEN_ENABLED" ) then
+		-- Retail UI: si se cargó o cambió algo en combate (p. ej. /reload peleando), los
+		-- grupos pudieron quedar a medio colocar; al salir del combate se rearman enteros
+		CompactRaidFrameManager_UpdateContainerBounds(self);
+		CompactRaidFrameContainer_UpdateDisplayedUnits(self.container);
+		CompactRaidFrameContainer_TryUpdate(self.container);
+		for i = 1, 8 do
+			local g = _G["CompactRaidGroup"..i];
+			if ( g ) then CompactRaidGroup_UpdateUnits(g); end
+		end
 		CompactRaidFrameManager_UpdateShown(self);
 		CompactRaidFrameManager_UpdateDisplayCounts(self);
 		CompactRaidFrameManager_UpdateOptionsFlowContainer(self);
