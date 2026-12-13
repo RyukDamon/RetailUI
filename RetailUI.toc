@@ -112,6 +112,8 @@ Modules\PersonajeModelo.lua
 Modules\Talentos.lua
 # Talentos de la mascota del cazador; se puede quitar
 Modules\TalentosMascota.lua
+# JcJ del inspeccionado en la ventana de talentos; se puede quitar
+Modules\TalentosJcJ.lua
 Modules\Hechizos.lua
 Modules\Profesiones.lua
 Modules\Seguimiento.lua

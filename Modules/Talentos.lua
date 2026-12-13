@@ -20,7 +20,7 @@ local db, global
 local Aviso = DF.Herramientas.Aviso
 
 -- Árboles grandes: ocupan casi todo el alto; debajo, los botones de especialización
-local ICONO, PASO_X, PASO_Y = 36, 60, 44
+local ICONO, PASO_X, PASO_Y = 36, 60, 46
 local COLUMNAS, POR_NIVEL = 4, 5
 local ANCHO_ARBOL = COLUMNAS * PASO_X + 22
 local ARRIBA_ARBOL = 34      -- cabecera del árbol
@@ -28,7 +28,7 @@ local ALTO_ARBOL = ARRIBA_ARBOL + 6 + 10 * PASO_Y + ICONO + 12
 -- Margen a los lados para que las 4 columnas queden centradas en el árbol
 local MARGEN_ARBOL = (ANCHO_ARBOL - (COLUMNAS - 1) * PASO_X - ICONO) / 2
 local MAX_PUNTOS_ARBOL = 71
-local ARRIBA_VENTANA = 56    -- los árboles y el panel de la derecha empiezan aquí
+local ARRIBA_VENTANA = 36    -- los árboles y el panel empiezan justo debajo de la barra del título
 -- Misma medida que el libro de hechizos abierto (Hechizos.MedidaGrande), como en Retail
 local ANCHO_VENTANA, ALTO_VENTANA = 1152, 634
 
@@ -743,6 +743,7 @@ local function Avisar(metodo, ...)
 end
 Talentos.Grupo, Talentos.EsActivo = Grupo, EsActivo
 function Talentos.Inspeccionando() return insp ~= nil end
+function Talentos.UnidadInspeccionada() return insp and insp.unidad, insp and insp.nombre end
 function Talentos.Ventana() return ventana end
 
 local RefrescarTodo
@@ -771,6 +772,7 @@ function RefrescarTodo()
     for _, a in ipairs(ventana.arboles) do DibujarArbol(a) end
     -- Los glifos del inspeccionado no se pueden leer: mirando a otro no se muestran
     for _, t in ipairs(ventana.textosGlifos) do if insp then t:Hide() else t:Show() end end
+    if insp then ventana.tituloGlifos:Hide() else ventana.tituloGlifos:Show() end
     if insp then
         for _, g in ipairs(ventana.glifos) do g:Hide() end
     else
@@ -991,6 +993,7 @@ local function CrearVentana()
     local tituloGlifos = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
     tituloGlifos:SetPoint('TOPLEFT', 14, -12)
     tituloGlifos:SetText('GLIFOS')
+    v.tituloGlifos = tituloGlifos
     local glifos = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     glifos:SetPoint('TOPLEFT', 14, -36)
     glifos:SetText('Glifos sublimes')

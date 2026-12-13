@@ -11,7 +11,7 @@ local Mascota = {}
 DF.TalentosMascota = Mascota
 
 local ARRIBA = -332            -- debajo de los glifos menores, dentro del panel
-local ICONO, PASO_X, PASO_Y = 22, 50, 27
+local ICONO, PASO_X, PASO_Y = 24, 52, 30
 local POR_NIVEL = 3            -- puntos por nivel en el árbol de la mascota
 local seccion
 

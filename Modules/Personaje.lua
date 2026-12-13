@@ -16,7 +16,8 @@ local Personaje = {}
 DF.Personaje = Personaje
 
 -- plegadas: categorías del equipo y secciones de estadísticas cerradas (Extras, al empezar)
-local PREDETERMINADO = { profile = { activado = true, escala = 0.9, plegadas = { extras = true } } }
+-- fijados: piezas que se muestran debajo de Armadura (Mayús + clic), por ejemplo la munición
+local PREDETERMINADO = { profile = { activado = true, escala = 0.9, plegadas = { extras = true }, fijados = {} } }
 local db
 local ventana
 
@@ -245,16 +246,18 @@ end
 -----------------------------------
 -- Huecos de equipo y modelo del juego, traídos a la ventana
 
--- Por categorías, como en Retail; Extras (camisa, tabardo, munición) empieza plegada
+-- Por categorías, como en Retail; Extras (camisa, tabardo, munición) empieza plegada.
+-- Con Mayús + clic una pieza se fija debajo de Armadura (la munición del cazador, por
+-- ejemplo): depende de lo que elija el jugador, no de la clase.
 local CATEGORIAS = {
     { 'armadura', 'Armadura', { 'Head', 'Shoulder', 'Back', 'Chest', 'Wrist', 'Hands', 'Waist', 'Legs', 'Feet' } },
-    { 'accesorios', 'Accesorios', { 'Neck', 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' } },
     { 'armas', 'Armas', { 'MainHand', 'SecondaryHand', 'Ranged' } },
+    { 'accesorios', 'Accesorios', { 'Neck', 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' } },
     { 'extras', 'Extras', { 'Shirt', 'Tabard', 'Ammo' } },
 }
-local HUECOS = {}
+local HUECOS, FILA_DE = {}, {}
 for _, cat in ipairs(CATEGORIAS) do
-    for _, h in ipairs(cat[3]) do HUECOS[#HUECOS + 1] = h end
+    for _, h in ipairs(cat[3]) do HUECOS[#HUECOS + 1] = h; FILA_DE[h] = #HUECOS end
 end
 local NOMBRE_HUECO = {
     Head = 'Cabeza', Neck = 'Cuello', Shoulder = 'Hombros', Back = 'Espalda', Chest = 'Pecho',
@@ -356,7 +359,6 @@ local function CrearCategoria(p, cat)
     b.texto = b:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     b.texto:SetPoint('LEFT', b.flecha, 'RIGHT', 4, 0)
     b.nombre = string.upper(cat[2])
-    b.cantidad = #cat[3]
     b.raya = b:CreateTexture(nil, 'ARTWORK')
     b.raya:SetHeight(1)
     b.raya:SetPoint('LEFT', b.texto, 'RIGHT', 6, 0)
@@ -386,6 +388,13 @@ local function CrearFilaEquipo(p, i)
     f.brillo = f:CreateTexture(nil, 'HIGHLIGHT')
     f.brillo:SetPoint('TOPLEFT', 3, -3); f.brillo:SetPoint('BOTTOMRIGHT', -3, 3)
     f.brillo:SetTexture(1, 0.82, 0, 0.08)
+    f.slot = HUECOS[i]
+    -- Estrella de pieza fijada (arriba a la izquierda, sobre el hueco)
+    f.alfiler = f:CreateTexture(nil, 'OVERLAY', nil, 2)
+    f.alfiler:SetWidth(14); f.alfiler:SetHeight(14)
+    f.alfiler:SetPoint('TOPLEFT', -2, 3)
+    f.alfiler:SetTexture('Interface\\TargetingFrame\\UI-RaidTargetingIcon_1')
+    f.alfiler:Hide()
     -- Nivel de objeto en grande, en un marco dorado a la derecha
     f.marco = CreateFrame('Frame', nil, f)
     f.marco:SetWidth(44); f.marco:SetHeight(28)
@@ -406,13 +415,17 @@ local function CrearFilaEquipo(p, i)
         if not self.id then return end
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
         GameTooltip:SetInventoryItem('player', self.id)
+        GameTooltip:AddLine(db.fijados[self.slot] and 'Mayús + clic: devolverla a su sitio' or 'Mayús + clic: fijarla debajo de Armadura', 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
     f:SetScript('OnLeave', function() GameTooltip:Hide() end)
-    -- Mayúsculas + clic: el enlace de la pieza al chat
+    -- Mayús + clic: con el chat abierto, el enlace de la pieza; si no, fijarla debajo de Armadura
     f:SetScript('OnClick', function(self)
+        if not (IsShiftKeyDown and IsShiftKeyDown()) then return end
         local enlace = self.id and GetInventoryItemLink('player', self.id)
-        if enlace and IsModifiedClick and IsModifiedClick('CHATLINK') and ChatEdit_InsertLink then ChatEdit_InsertLink(enlace) end
+        local chat = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+        if enlace and chat and ChatEdit_InsertLink then ChatEdit_InsertLink(enlace) return end
+        Personaje.Fijar(self.slot, not db.fijados[self.slot])
     end)
     return f
 end
@@ -530,6 +543,27 @@ local function AltoColumna()
 end
 
 -- Coloca categorías y fichas según lo plegado y la rueda; lo que no cabe se oculta
+-- Fija (o suelta) una pieza debajo de Armadura
+function Personaje.Fijar(hueco, si)
+    if not hueco then return end
+    db.fijados[hueco] = si or nil
+    Personaje.OrdenarEquipo()
+end
+
+-- Huecos de cada categoría según lo fijado: los fijados salen de la suya y van al final de Armadura
+local function HuecosDe(cat)
+    local lista = {}
+    for _, s in ipairs(cat[3]) do
+        if not db.fijados[s] then lista[#lista + 1] = s end
+    end
+    if cat[1] == 'armadura' then
+        for _, s in ipairs(HUECOS) do
+            if db.fijados[s] then lista[#lista + 1] = s end
+        end
+    end
+    return lista
+end
+
 function Personaje.OrdenarEquipo()
     if not ventana then return end
     local e = ventana.equipo
@@ -546,25 +580,28 @@ function Personaje.OrdenarEquipo()
         end
     end
     local y = arriba + desplazEquipo
-    local i = 0
+    for i = 1, #HUECOS do ventana.filas[i]:Hide() end
     for k, cat in ipairs(CATEGORIAS) do
         local b = ventana.categorias[k]
         local plegada = db.plegadas[cat[1]]
+        local lista = HuecosDe(cat)
         b.flecha:SetTexture(plegada and 'Interface\\Buttons\\UI-PlusButton-Up' or 'Interface\\Buttons\\UI-MinusButton-Up')
-        b.texto:SetText(b.nombre .. (plegada and (' (' .. b.cantidad .. ')') or ''))
-        Poner(b, y, ALTO_CATEGORIA)
-        y = y - ALTO_CATEGORIA - 2
-        for _, s in ipairs(cat[3]) do
-            i = i + 1
-            local f = ventana.filas[i]
-            if plegada or (s == 'Ammo' and reliquia) then
-                f:Hide()
-            else
+        b.texto:SetText(b.nombre .. (plegada and (' (' .. #lista .. ')') or ''))
+        if #lista == 0 then
+            b:Hide()
+        else
+            Poner(b, y, ALTO_CATEGORIA)
+            y = y - ALTO_CATEGORIA - 2
+        end
+        for _, s in ipairs(lista) do
+            local f = ventana.filas[FILA_DE[s]]
+            if not (plegada or (s == 'Ammo' and reliquia)) then
                 Poner(f, y, ALTO_FILA)
+                if db.fijados[s] then f.alfiler:Show() else f.alfiler:Hide() end
                 y = y - ALTO_FILA - 2
             end
         end
-        y = y - 4
+        if #lista > 0 then y = y - 4 end
     end
     -- Hasta dónde se puede bajar con la rueda
     local total = (arriba + desplazEquipo) - y
