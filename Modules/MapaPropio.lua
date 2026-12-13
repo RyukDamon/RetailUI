@@ -21,6 +21,26 @@ local function Registrar()
 end
 Registrar()
 
+-- Las entradas del mapa del mundo (Datos\MapaPuntos.lua) llevan a su mapa propio al hacer clic.
+-- Casi todas tienen el mismo nombre; estas se llaman distinto en el mapa del mundo.
+local OTROS_NOMBRES = {
+    ['Minas de la Muerte'] = 756, ['Cumbre de Roca Negra Inferior'] = 721, ['Cumbre de Roca Negra Superior'] = 721,
+    ['La Masacre: Este'] = 699, ['La Masacre: Norte'] = 699, ['La Masacre: Oeste'] = 699,
+    ['Salas Arrasadas'] = 710, ['El Templo Oscuro'] = 796, ['El Ojo'] = 782, ["Templo de Ahn'Qiraj"] = 766,
+    ['La Apertura del Portal Oscuro'] = 733, ['La Fuga de Durnholde'] = 734,
+}
+local function EnlazarEntradas()
+    if not DF.DatosPuntos then return end
+    local porNombre = {}
+    for id, m in pairs(DF.MapasPropios) do porNombre[m[3]] = id end
+    for _, p in ipairs(DF.DatosPuntos) do
+        if not p.mapa and (p.tipo == 'dungeon' or p.tipo == 'raid') then
+            p.mapa = porNombre[p.nombre] or OTROS_NOMBRES[p.nombre]
+        end
+    end
+end
+EnlazarEntradas()
+
 -- Pisos de un mapa propio, en orden (0 si no tiene)
 function Propio.Pisos(id)
     local m = DF.MapasPropios[id]
