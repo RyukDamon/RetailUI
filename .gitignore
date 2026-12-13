@@ -1,9 +1,10 @@
-# Notas internas
-PENDIENTES.md
-# Capturas del proyecto original
-Screenshots/
 # Archivos del sistema
-Thumbs.db
-desktop.ini
-.DS_Store
+# Capturas del proyecto original
+# Notas internas
 *.zip
+.DS_Store
+PENDIENTES.md
+Screenshots/
+Thumbs.db
+__pycache__/
+desktop.ini
