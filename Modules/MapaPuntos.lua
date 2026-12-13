@@ -116,8 +116,9 @@ end
 
 -- Posición del jugador en su zona, sin cambiar el mapa que se está mirando
 function Mapa.PosicionJugador()
-    -- En un mapa propio el juego no da la posición: la estimada (MapaPropioFlecha.lua), si está
-    if Mapa.propio then return Mapa.PosicionEstimada and Mapa.PosicionEstimada() end
+    -- En un mapa propio el juego no da la posición (la flecha estimada es solo para verla:
+    -- no sirve para aprender dónde están los jefes)
+    if Mapa.propio then return end
     if not (SetMapToCurrentZone and GetPlayerMapPosition) then return end
     local abierto = WorldMapFrame and WorldMapFrame:IsShown()
     local c, z = GetCurrentMapContinent(), GetCurrentMapZone()

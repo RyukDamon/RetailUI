@@ -93,6 +93,8 @@ Modules\MapaZoom.lua
 Modules\MapaJefes.lua
 # Mapas de las mazmorras de Vanilla y BC que el juego no trae (imágenes en Textures\Mazmorras)
 Modules\MapaPropio.lua
+# Flecha estimada del jugador en esos mapas (recorrido y jefes); se puede quitar
+Modules\MapaPropioFlecha.lua
 # Herramienta para armar los datos del mapa; se puede quitar sin romper nada
 Modules\MapaJefesEditar.lua
 # Editor: ventana para elegir el icono de un jefe; se puede quitar
