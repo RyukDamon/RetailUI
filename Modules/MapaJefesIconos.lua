@@ -199,7 +199,7 @@ end
 function Mapa.PonerIconoJefe(id, e, icono)
     local g = Guardados()
     if not g then return end
-    g[Mapa.ClaveJefe(id, e)] = icono and { mapa = id, icono = icono } or nil
+    g[Mapa.ClaveJefe(id, e)] = icono and { mapa = id, icono = icono, cuando = time() } or nil
     Refrescar()
 end
 

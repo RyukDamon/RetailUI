@@ -294,6 +294,18 @@ def main():
                 if lineas[datos['cierre']] != nueva:
                     lineas[datos['cierre']] = nueva
                     cambios += 1
+        # Marca de la unión: cada cuenta descarta en el juego lo editado antes de esta hora
+        # (ya está en el addon). Solo cambia si se unió algo nuevo o si todavía no hay marca.
+        import time
+        marca = 'DF.JefesUnidos = %d' % int(time.time())
+        hay = [k for k, l in enumerate(lineas) if l.startswith('DF.JefesUnidos = ')]
+        if hay:
+            if cambios:
+                lineas[hay[0]] = marca
+        else:
+            k = next(i for i, l in enumerate(lineas) if l.startswith('DF.Jefes = {'))
+            lineas[k:k] = ['-- Hora de la última unión de lo editado en el juego (lo escribe «Unir jefes.bat»)', marca]
+            cambios += 1
         with open(destino, 'w', encoding='utf-8', newline='') as f:
             f.write(fin.join(lineas))
         print('%s: %d cambios' % (destino, cambios))

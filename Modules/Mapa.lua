@@ -520,6 +520,7 @@ local function Iniciar()
     local ns = DF.db:RegisterNamespace('Mapa', { profile = PREDETERMINADO, global = { npcs = {} } })
     db = ns.profile
     Mapa.global = ns.global -- compartido por todos los personajes (NPC aprendidos)
+    if Mapa.PodarJefes then Mapa.PodarJefes() end
     if not db.activado then return end
     for _, nombre in ipairs(OTROS) do
         if IsAddOnLoaded(nombre) then

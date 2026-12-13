@@ -28,6 +28,9 @@ local function EntradasEditables(id)
     local g = Mapa.global
     if not g then return {} end
     g.entradas = g.entradas or {}
+    -- Cuándo se editó (para descartarla después de pasarla al addon con «Unir jefes.bat»)
+    g.entradasCuando = g.entradasCuando or {}
+    g.entradasCuando[id] = time()
     if not g.entradas[id] then
         g.entradas[id] = {}
         for _, en in ipairs(C.Entradas(id)) do
@@ -43,7 +46,7 @@ end
 function Mapa.ColocarJefe(id, e, x, y, piso)
     local g = C.Aprendidos()
     if not g then return end
-    g[C.Clave(id, e)] = { mapa = id, piso = piso or 0, manual = true, x = Redondear(x), y = Redondear(y) }
+    g[C.Clave(id, e)] = { mapa = id, piso = piso or 0, manual = true, x = Redondear(x), y = Redondear(y), cuando = time() }
     Refrescar()
 end
 
@@ -57,7 +60,7 @@ end
 -- Sacar del mapa un jefe mal puesto (sigue en la lista)
 function Mapa.OcultarJefe(id, e)
     local g = C.Aprendidos()
-    if g then g[C.Clave(id, e)] = { mapa = id, oculto = true } end
+    if g then g[C.Clave(id, e)] = { mapa = id, oculto = true, cuando = time() } end
     Refrescar()
 end
 
@@ -362,8 +365,9 @@ function Mapa.AprenderJefe(npc)
         local es = e.npc == npc
         for _, m in ipairs(e.miembros or {}) do es = es or m[2] == npc end
         local clave = C.Clave(mapa, e)
-        if es and not (g[clave] and g[clave].manual) then
-            g[clave] = { mapa = id, piso = piso or 0, x = Redondear(x), y = Redondear(y) }
+        -- Solo los que el addon todavía no tiene colocados: lo puesto a mano no se mueve
+        if es and not e.x and not (g[clave] and g[clave].manual) then
+            g[clave] = { mapa = id, piso = piso or 0, x = Redondear(x), y = Redondear(y), cuando = time() }
         end
     end
     if Mapa.RefrescarPuntos then Mapa.RefrescarPuntos() end

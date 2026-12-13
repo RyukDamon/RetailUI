@@ -83,6 +83,57 @@ local function Entradas(id)
     return datos and datos[4] or {}
 end
 Mapa.EntradasDe = Entradas
+
+-- Lo guardado en la cuenta que ya está en el addon (Datos\Jefes.lua, «Unir jefes.bat») se
+-- descarta, así todas las cuentas ven lo mismo: lo igual a los datos, y lo editado antes de la
+-- última unión (campo cuando). Lo que no está unido todavía se queda hasta la próxima vez.
+local function Igual(a, b) return a and b and math.abs(a - b) < 0.0015 end
+local function MismasEntradas(a, b)
+    if #a ~= #b then return false end
+    for i = 1, #a do
+        for k = 1, 6 do
+            local x, y = a[i][k], b[i][k]
+            if type(x) == 'number' and type(y) == 'number' then
+                if not Igual(x, y) then return false end
+            elseif x ~= y and not (k == 3 and (x or 0) == (y or 0)) then
+                return false
+            end
+        end
+    end
+    return true
+end
+function Mapa.PodarJefes()
+    local g = Mapa.global
+    if not (g and DF.Jefes) then return 0 end
+    local unidos = DF.JefesUnidos or 0
+    local function Viejo(p) return p.cuando and p.cuando <= unidos end
+    local quitados = 0
+    for id, datos in pairs(DF.Jefes) do
+        for _, e in ipairs(datos[3] or {}) do
+            local clave = Clave(id, e)
+            local p = g.jefes and g.jefes[clave]
+            if type(p) == 'table' and p.mapa == id then
+                local igual = (p.oculto and not e.x)
+                    or (not p.oculto and Igual(p.x, e.x) and Igual(p.y, e.y) and (p.piso or 0) == (e.piso or 0))
+                if igual or Viejo(p) then g.jefes[clave] = nil; quitados = quitados + 1 end
+            end
+            local ic = g.iconos and g.iconos[clave]
+            if type(ic) == 'table' and ic.mapa == id and (ic.icono == e.icono or Viejo(ic)) then
+                g.iconos[clave] = nil; quitados = quitados + 1
+            end
+        end
+        local en = g.entradas and g.entradas[id]
+        if en then
+            local cuando = g.entradasCuando and g.entradasCuando[id]
+            if MismasEntradas(en, datos[4] or {}) or (cuando and cuando <= unidos) then
+                g.entradas[id] = nil
+                if g.entradasCuando then g.entradasCuando[id] = nil end
+                quitados = quitados + 1
+            end
+        end
+    end
+    return quitados
+end
 local function NombrePiso(i) return Mapa.NombrePiso and Mapa.NombrePiso(i) or ('Piso ' .. i) end
 
 -- Tamaño de jefes, entradas y pasos (Mapa.lua: el del jugador o el que trae el addon)
