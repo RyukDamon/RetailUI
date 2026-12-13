@@ -705,6 +705,13 @@ function Personaje.DibujarDetalles(f, s, enlace)
     if not enlace then return end
     local D = DF.PersonajeDetalles
     local d = D and D.De(s, enlace)
+    -- Si el juego aún no tiene la descripción, se vuelve a intentar al rato (unas pocas veces)
+    if D and not d and ventana and (rawget(ventana, 'reintentos') or 0) < 10 then
+        ventana.reintentos = (rawget(ventana, 'reintentos') or 0) + 1
+        ventana.sucio = true
+    elseif d and ventana then
+        ventana.reintentos = 0
+    end
     local textos = {}
     local enc
     for _, m in ipairs(f.mejoras or {}) do

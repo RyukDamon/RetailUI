@@ -33,8 +33,9 @@ local function Lineas(enlace)
     if not item then return {} end
     if not lector then
         lector = CreateFrame('GameTooltip', 'DFPersonajeLector', nil, 'GameTooltipTemplate')
-        lector:SetOwner(UIParent, 'ANCHOR_NONE')
     end
+    -- El dueño se pone en cada lectura: sin él la descripción queda vacía
+    lector:SetOwner(WorldFrame or UIParent, 'ANCHOR_NONE')
     lector:ClearLines()
     lector:SetHyperlink(item)
     local r = {}
