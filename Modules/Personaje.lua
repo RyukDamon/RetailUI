@@ -1267,6 +1267,9 @@ local function CrearVentana()
     Personaje.AplicarVista()
 end
 
+-- Vista 2: el nivel de objeto va en el marco de la ficha y no encima del icono (NivelObjeto.lua)
+function Personaje.NivelFuera() return tomados and vistaActual == 2 end
+
 -- Lo pide PersonajeConjuntos cuando sube a la columna de estadísticas
 function Personaje.ConjuntosEnEstadisticas(si) conjuntosEnEstad = si end
 
@@ -1332,6 +1335,7 @@ function Personaje.AplicarVista()
         estadArriba = -90
     end
     desplazEquipo, desplazEstad = 0, 0
+    if DF.NivelObjeto and DF.NivelObjeto.ActualizarPropio then DF.NivelObjeto.ActualizarPropio() end
     if v:IsShown() then
         Personaje.DibujarEquipo()
         Personaje.DibujarEstadisticas()

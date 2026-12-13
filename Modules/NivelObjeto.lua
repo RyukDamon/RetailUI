@@ -156,7 +156,12 @@ local function Pintar(prefijo, unidad, resumen)
             else
                 borde:Hide()
             end
-            if nivel and nivel > 1 then
+            -- En la vista 2 de Personaje el nivel va en su marco, fuera del icono
+            local P = DF.Personaje
+            local fuera = prefijo == 'Character' and P and P.NivelFuera and P.NivelFuera()
+            if fuera then
+                texto:SetText('')
+            elseif nivel and nivel > 1 then
                 texto:SetText(nivel)
                 if c then texto:SetTextColor(c.r, c.g, c.b) else texto:SetTextColor(1, 1, 1) end
             else
