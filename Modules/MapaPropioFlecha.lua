@@ -115,8 +115,52 @@ function Flecha.Avanzar(dt)
     if v <= 0 then return end
     local angulo = (GetPlayerFacing() or 0) + Rumbo(v)
     -- Mirando al norte (0) se avanza hacia +X del mundo; girando a la izquierda, hacia +Y (oeste)
-    est.wx = est.wx + math.cos(angulo) * v * dt
-    est.wy = est.wy + math.sin(angulo) * v * dt
+    local dx, dy = math.cos(angulo) * v * dt, math.sin(angulo) * v * dt
+    if not Flecha.Libre(est.wx, est.wy) or Flecha.Libre(est.wx + dx, est.wy + dy) then
+        est.wx, est.wy = est.wx + dx, est.wy + dy; Flecha.frenada = 0
+    else
+        -- Contra el borde de la mazmorra: se desliza por él; si lleva rato frenada, la silueta
+        -- debe de estar mal en ese sitio y se la deja pasar
+        Flecha.frenada = (Flecha.frenada or 0) + dt
+        if Flecha.frenada > 4 then est.wx, est.wy = est.wx + dx, est.wy + dy
+        elseif Flecha.Libre(est.wx + dx, est.wy) then est.wx = est.wx + dx
+        elseif Flecha.Libre(est.wx, est.wy + dy) then est.wy = est.wy + dy end
+    end
+end
+
+-- Silueta caminable del piso (Datos/SiluetasPropias.lua): 67 filas de 100 columnas con tramos "a-b"
+local siluetas = {}
+local function Silueta(id, piso)
+    local clave = id .. ':' .. piso
+    if siluetas[clave] == nil and DF.SiluetasPropias then
+        local filas = DF.SiluetasPropias and DF.SiluetasPropias[clave]
+        local s = false
+        if filas then
+            s = {}
+            for f, texto in ipairs(filas) do
+                local tramos = {}
+                for a, b in texto:gmatch('(%d+)-(%d+)') do tramos[#tramos + 1] = { tonumber(a), tonumber(b) } end
+                s[f] = tramos
+            end
+        end
+        siluetas[clave] = s
+    end
+    return siluetas[clave]
+end
+
+-- ¿Ese punto del mundo está dentro de la mazmorra? (sin silueta, siempre sí)
+function Flecha.Libre(wx, wy)
+    local s = est and Silueta(est.id, est.piso)
+    if not s then return true end
+    local x, y = Flecha.AMapa(est.id, est.piso, wx, wy)
+    if not x then return true end
+    local tramos = s[math.floor(y * #s) + 1]
+    if not tramos then return false end
+    local c = math.floor(x * 100)
+    for _, t in ipairs(tramos) do
+        if c >= t[1] and c <= t[2] then return true end
+    end
+    return false
 end
 
 -----------------------------------

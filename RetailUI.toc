@@ -80,6 +80,8 @@ Modules\MapaPestanas.lua
 # Puntos del mapa: mazmorras, transportes y servicios (datos generados del cliente)
 Datos\Mapas.lua
 Datos\MapasPropios.lua
+Datos\SiluetasPropias.lua
+Datos\SiluetasPropias.lua
 Datos\MapaPuntos.lua
 Datos\NPCsConocidos.lua
 Datos\NPCsCiudades.lua
