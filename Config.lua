@@ -555,6 +555,15 @@ local options = {
                     get = function() local t = DF.Personaje and DF.Personaje.Ajustes(); return t and t.escala or 0.9 end,
                     set = function(_, v) DF.Personaje.Cambiar('escala', v) end,
                 },
+                vista = {
+                    type = 'select',
+                    name = 'Vista del equipo',
+                    desc = 'Lista: el equipo por categorías con el nombre de cada pieza. Como el juego: fichas compactas (hueco, gemas, encantamiento y nivel) en dos columnas a los lados del modelo, con las armas abajo y los conjuntos encima de las estadísticas. También con el botón de arriba de la ventana.',
+                    values = { [1] = 'Lista por categorías', [2] = 'Como el juego' },
+                    order = 3,
+                    get = function() local t = DF.Personaje and DF.Personaje.Ajustes(); return t and t.vista or 1 end,
+                    set = function(_, v) DF.Personaje.Cambiar('vista', v) end,
+                },
             },
         },
         hechizos = {
