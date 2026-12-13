@@ -7,7 +7,7 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 -- jefes, entradas y pasos dentro de mazmorras; puntos del mundo (entradas, bandas, transportes)
 DF.TamanosMapa = { jefes = 2.8, puntos = 1.3 }
 -- Hora de la última unión de lo editado en el juego (lo escribe «Unir jefes.bat»)
-DF.JefesUnidos = 1797141946
+DF.JefesUnidos = 1797142167
 DF.Jefes = {
     [522] = { "5", "71-78", { -- Ahnkahet
         { n = 1, nombre = "Ancestro Nadox", npc = 29309, x = 0.694, y = 0.274, piso = 1 },

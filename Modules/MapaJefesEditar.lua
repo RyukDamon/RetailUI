@@ -32,10 +32,12 @@ local function EntradasEditables(id)
     g.entradasCuando = g.entradasCuando or {}
     g.entradasCuando[id] = time()
     if not g.entradas[id] then
-        g.entradas[id] = {}
-        for _, en in ipairs(C.Entradas(id)) do
-            g.entradas[id][#g.entradas[id] + 1] = { en[1], en[2], en[3], en[4], en[5], en[6] }
+        -- Se lee la lista de los datos ANTES de crear la copia (si no, se leería la copia vacía)
+        local origen, copia = C.Entradas(id), {}
+        for _, en in ipairs(origen) do
+            copia[#copia + 1] = { en[1], en[2], en[3], en[4], en[5], en[6] }
         end
+        g.entradas[id] = copia
     end
     return g.entradas[id]
 end
