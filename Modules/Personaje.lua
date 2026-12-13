@@ -295,6 +295,36 @@ local function Llevar(f, padre, ...)
     f:Show()
 end
 
+-- Las armas del juego abren su lista (Alt) hacia abajo y en filas; aquí todo está en una
+-- columna, así que se abren hacia la derecha como las demás piezas
+local verticales = {}
+local function Popout(b) return rawget(b, 'popoutButton') or _G[(b:GetName() or '') .. 'PopoutButton'] end
+local function Horizontal(b)
+    if not rawget(b, 'verticalFlyout') then return end
+    local flecha, modelo = Popout(b), _G.CharacterHandsSlotPopoutButton
+    verticales[b] = flecha and { flecha:GetWidth(), flecha:GetHeight() } or {}
+    b.verticalFlyout = nil
+    if flecha and modelo and modelo.GetPoint then
+        Guardar(flecha)
+        local p, _, rp, x, y = modelo:GetPoint(1)
+        if p then flecha:ClearAllPoints(); flecha:SetPoint(p, b, rp, x, y) end
+        for _, t in ipairs({ 'SetWidth', 'SetHeight' }) do
+            local medida = t == 'SetWidth' and modelo:GetWidth() or modelo:GetHeight()
+            if medida and medida > 0 then flecha[t](flecha, medida) end
+        end
+    end
+    if flecha and PaperDollFrameItemPopoutButton_SetReversed then PaperDollFrameItemPopoutButton_SetReversed(flecha, false) end
+end
+local function Vertical()
+    for b, medida in pairs(verticales) do
+        b.verticalFlyout = true
+        local flecha = Popout(b)
+        if flecha and medida[1] and medida[1] > 0 then flecha:SetWidth(medida[1]); flecha:SetHeight(medida[2]) end
+        if flecha and PaperDollFrameItemPopoutButton_SetReversed then PaperDollFrameItemPopoutButton_SetReversed(flecha, false) end
+    end
+    verticales = {}
+end
+
 local function Tomar()
     if tomados or not ventana then return end
     tomados = true
@@ -305,6 +335,7 @@ local function Tomar()
             local escala = LADO_ICONO / (LADO_JUEGO[s] or 37)
             Llevar(b, fila, 'LEFT', fila, 'LEFT', 4 / escala, 0)
             b:SetScale(escala)
+            Horizontal(b)
         end
     end
     local c = ventana.centro
@@ -334,6 +365,7 @@ local function Devolver()
         if o.nivel then f:SetFrameLevel(o.nivel) end
         if o.escala and f.SetScale then f:SetScale(o.escala) end
     end
+    Vertical()
 end
 Personaje.Devolver = Devolver
 
