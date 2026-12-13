@@ -6,9 +6,8 @@
 --    nivel de objeto; la camisa, el tabardo y la munición en las esquinas;
 --  * derecha: las estadísticas por secciones de color, con icono y explicación al pasar
 --    el ratón, y las resistencias con sus iconos.
--- Vista 2 (Opciones o el botón de arriba): las fichas sin el nombre de la pieza, en el orden
--- del juego (dos columnas a los lados del modelo y las armas abajo), y los conjuntos
--- encima de las estadísticas.
+-- Vista 2 (Opciones o el botón de arriba): fichas detalladas en el orden del juego (dos
+-- columnas a los lados del modelo y las armas abajo), y los conjuntos encima de las estadísticas.
 -- Vista 3: el modelo a la izquierda y las piezas en dos columnas de fichas detalladas (nombre,
 -- nivel, heroico, encantamiento y gemas; PersonajeDetalles.lua), con los conjuntos arriba.
 -- Monedas, habilidades, reputación y títulos son pestañas aparte (PersonajeListas.lua).
@@ -38,10 +37,8 @@ local ALTO_LINEA = 22                 -- líneas de las estadísticas
 local LETRA_ESTAD = 14                -- tamaño de su letra (la normal es 12)
 local ALTO_SECCION = 24               -- franja de cada sección de estadísticas
 local PASO_RUEDA = 32                 -- lo que baja la rueda del ratón
--- Vista 2: fichas compactas en el orden del juego
--- Ficha: icono grande a la izquierda; a la derecha, el nivel arriba y los cuadritos debajo
-local ANCHO_FICHA2, ALTO_FICHA2 = 182, 58
-local LADO_ICONO2, LADO_CUADRO2 = 48, 24
+-- Vista 2: fichas detalladas en el orden del juego, a los lados del modelo
+local ANCHO_FICHA2, ALTO_FICHA2 = 250, 58
 local ALTO_ARMAS2 = 70                -- franja de las armas, abajo
 local IZQUIERDA2 = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Shirt', 'Tabard', 'Wrist' }
 local DERECHA2 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' }
@@ -347,7 +344,7 @@ end
 -- El hueco del juego en su ficha: más grande en la vista 2
 function Personaje.ColocarHueco(b, fila, s)
     local compacta = rawget(fila, 'compacta')
-    local lado = compacta == 3 and LADO_ICONO3 or compacta and LADO_ICONO2 or LADO_ICONO
+    local lado = compacta and LADO_ICONO3 or LADO_ICONO
     local escala = lado / (LADO_JUEGO[s] or 37)
     Llevar(b, fila, 'LEFT', fila, 'LEFT', (compacta and 5 or 4) / escala, 0)
     b:SetScale(escala)
@@ -568,12 +565,7 @@ local function DibujarCuadros(f, lista)
             if not q then q = CrearCuadro(f); f.cuadros[k] = q end
             q:ClearAllPoints()
             -- Abajo, de derecha a izquierda desde el marco del nivel
-            local lado = rawget(f, 'compacta') and LADO_CUADRO2 or LADO_CUADRO
-            q:SetWidth(lado); q:SetHeight(lado)
-            if rawget(f, 'compacta') then
-                -- Vista 2: debajo del nivel, de izquierda a derecha (el encantamiento primero)
-                if anterior then q:SetPoint('LEFT', anterior, 'RIGHT', 5, 0) else q:SetPoint('TOPLEFT', f.marco, 'BOTTOMLEFT', 0, -3) end
-            elseif anterior then q:SetPoint('RIGHT', anterior, 'LEFT', -3, 0) else q:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', -54, 4) end
+            if anterior then q:SetPoint('RIGHT', anterior, 'LEFT', -3, 0) else q:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', -54, 4) end
             anterior = q
             q.tex:SetTexture(d[1])
             if d[1]:find('EmptySocket') then q.tex:SetTexCoord(0, 1, 0, 1) else q.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
@@ -646,14 +638,17 @@ local function OrdenarVista2()
     local e = ventana.equipo
     for _, b in ipairs(ventana.categorias) do b:Hide() end
     for i = 1, #HUECOS do ventana.filas[i]:Hide() end
+    local ancho, alto
     local function Poner(s, x, y)
         local f = ventana.filas[FILA_DE[s]]
         f:ClearAllPoints()
         f:SetPoint('TOPLEFT', e, 'TOPLEFT', x, y)
+        f:SetWidth(ancho or ANCHO_FICHA2); f:SetHeight(alto)
         f.alfiler:Hide()
         f:Show()
     end
     local paso = math.min(62, math.floor((AltoColumna() - ALTO_ARMAS2 - 8) / #IZQUIERDA2))
+    alto = math.min(ALTO_FICHA2, paso - 3)
     local anchoE = ANCHO_EQUIPO + 8 + ANCHO_CENTRO
     local derecha = anchoE - 6 - ANCHO_FICHA2
     for k, s in ipairs(IZQUIERDA2) do Poner(s, 6, -8 - (k - 1) * paso) end
@@ -665,11 +660,12 @@ local function OrdenarVista2()
         local id = s == 'Ammo' and GetInventorySlotInfo('AmmoSlot')
         if s ~= 'Ammo' or (not reliquia and id and GetInventoryItemLink('player', id)) then abajo[#abajo + 1] = s end
     end
-    local ancho = #abajo * ANCHO_FICHA2 + (#abajo - 1) * 10
-    local x = (anchoE - ancho) / 2
+    -- Más estrechas si son cuatro (con la munición)
+    ancho = math.min(ANCHO_FICHA2, math.floor((anchoE - 12 - (#abajo - 1) * 10) / #abajo))
+    local x = (anchoE - (#abajo * ancho + (#abajo - 1) * 10)) / 2
     for _, s in ipairs(abajo) do
-        Poner(s, x, -(AltoColumna() - 8 - ALTO_FICHA2))
-        x = x + ANCHO_FICHA2 + 10
+        Poner(s, x, -(AltoColumna() - 8 - alto))
+        x = x + ancho + 10
     end
     topeEquipo, desplazEquipo = 0, 0
 end
@@ -1343,7 +1339,7 @@ local function CrearVentana()
         GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
         GameTooltip:SetText('Vista del equipo', 1, 1, 1)
         local siguiente = {
-            'Clic: fichas compactas en el orden del juego, a los lados del modelo (vista 2).',
+            'Clic: fichas detalladas en el orden del juego, a los lados del modelo (vista 2).',
             'Clic: fichas detalladas con encantamientos y gemas, junto al modelo (vista 3).',
             'Clic: lista por categorías con el nombre de cada pieza (vista 1).',
         }
@@ -1373,8 +1369,8 @@ function Personaje.AplicarVista()
     -- Recuadros del GearScore y el nivel: más estrechos en la columna del modelo de la vista 3
     for k, r in ipairs({ c.gs, c.nivel }) do
         r:ClearAllPoints()
-        r:SetWidth(vista == 3 and 120 or 150)
-        r:SetPoint('BOTTOM', (k == 1 and -1 or 1) * (vista == 3 and 63 or 80), 12)
+        r:SetWidth(vista >= 2 and 120 or 150)
+        r:SetPoint('BOTTOM', (k == 1 and -1 or 1) * (vista >= 2 and 63 or 80), 12)
     end
     if vista == 3 then
         c:SetPoint('TOPLEFT', v, 'TOPLEFT', 12, -ARRIBA)
@@ -1407,18 +1403,16 @@ function Personaje.AplicarVista()
         e.titulo:Show()
     end
     st:SetPoint('BOTTOMRIGHT', v, 'BOTTOMRIGHT', -12, 12)
-    -- Fichas: en la vista 2 sin el nombre de la pieza, con el del hueco arriba y más grande
+    -- Fichas: detalladas en las vistas 2 y 3 (el tamaño lo pone OrdenarVista2/3)
     for _, f in ipairs(v.filas) do
-        local compacta = vista == 2
-        f.compacta = (vista == 3 and 3) or compacta or nil
+        f.compacta = vista >= 2 and 3 or nil
         f:ClearAllPoints()
-        f:SetHeight(compacta and ALTO_FICHA2 or ALTO_FILA)
-        if compacta then f:SetWidth(ANCHO_FICHA2) end
+        f:SetHeight(ALTO_FILA)
         f.hueco:ClearAllPoints()
         f.marco:ClearAllPoints()
         f.objeto:ClearAllPoints()
         for _, l in ipairs(f.lineas) do l:Hide() end
-        if vista == 3 then
+        if vista >= 2 then
             -- Ficha detallada: icono grande, nombre y nivel arriba; heroico, encantamiento y gemas debajo
             f.hueco:Hide(); f.objeto:Show()
             f.marco:SetWidth(40); f.marco:SetHeight(22)
@@ -1432,12 +1426,6 @@ function Personaje.AplicarVista()
                 l:SetPoint('RIGHT', f, 'RIGHT', -6, 0)
                 l:Show()
             end
-        elseif compacta then
-            -- Solo icono, nivel y cuadritos: el nombre de la pieza y del hueco salen al pasar el ratón
-            f.objeto:Hide(); f.hueco:Hide()
-            f.marco:SetPoint('TOPLEFT', f, 'TOPLEFT', LADO_ICONO2 + 13, -5)
-            f.marco:SetPoint('TOPRIGHT', f, 'TOPRIGHT', -6, -5)
-            f.marco:SetHeight(ALTO_FICHA2 - LADO_CUADRO2 - 13)
         else
             f.objeto:Show(); f.hueco:Show()
             f.hueco:SetPoint('BOTTOMLEFT', LADO_ICONO + 10, 6)

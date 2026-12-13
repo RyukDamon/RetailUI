@@ -558,8 +558,8 @@ local options = {
                 vista = {
                     type = 'select',
                     name = 'Vista del equipo',
-                    desc = 'Lista: el equipo por categorías con el nombre de cada pieza. Como el juego: fichas compactas (hueco, gemas, encantamiento y nivel) en dos columnas a los lados del modelo, con las armas abajo y los conjuntos encima de las estadísticas. Fichas detalladas: el modelo a la izquierda y cada pieza con su nombre, nivel, si es heroica, su encantamiento y sus gemas. También con el botón de arriba de la ventana.',
-                    values = { [1] = 'Lista por categorías', [2] = 'Como el juego', [3] = 'Fichas detalladas' },
+                    desc = 'Lista: el equipo por categorías con el nombre de cada pieza. Como el juego: fichas detalladas en dos columnas a los lados del modelo, con las armas abajo y los conjuntos encima de las estadísticas. Modelo a la izquierda: el modelo a un lado y las fichas en dos columnas. En las dos, cada pieza con su nombre, nivel, si es heroica, su encantamiento y sus gemas. También con el botón de arriba de la ventana.',
+                    values = { [1] = 'Lista por categorías', [2] = 'Como el juego', [3] = 'Modelo a la izquierda' },
                     order = 3,
                     get = function() local t = DF.Personaje and DF.Personaje.Ajustes(); return t and t.vista or 1 end,
                     set = function(_, v) DF.Personaje.Cambiar('vista', v) end,
