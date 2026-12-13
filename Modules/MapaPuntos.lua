@@ -42,6 +42,9 @@ local TIPOS = {
     portalAzul = { 34, 'Portal azul', 'puntosJefes' },
     portalRojo = { 35, 'Portal rojo', 'puntosJefes' },
     tele       = { 26, 'Teletransportador', 'puntosJefes' },
+    -- Puntos sueltos dentro de mazmorras: cofre que deja un jefe y portal de mago a una ciudad
+    cofre        = { 36, 'Cofre', 'puntosJefes' },
+    portalCiudad = { 5, 'Portal a una ciudad', 'puntosJefes' },   -- con el color de tu bando
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },
     tram       = { 4, 'Tranvía', 'puntosTransporte' },
@@ -74,6 +77,9 @@ end
 
 -- Textura y recorte del icono de un tipo (para que otros módulos usen la misma hoja)
 function Mapa.IconoTipo(tipo)
+    if tipo == 'portalCiudad' and UnitFactionGroup and UnitFactionGroup('player') == 'Horde' then
+        return TEXTURA, Celda(PORTAL_FACCION.Horda)
+    end
     return TEXTURA, Celda(TIPOS[tipo][1])
 end
 

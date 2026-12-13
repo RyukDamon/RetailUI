@@ -131,7 +131,8 @@ end
 local function TooltipEntrada(pin, p)
     GameTooltip:SetOwner(pin, 'ANCHOR_RIGHT')
     GameTooltip:SetText(p.nombre, 1, 0.82, 0)
-    if p.clase == nil and not p.destino then GameTooltip:AddLine('Por aquí se entra y se sale', 1, 1, 1) end
+    if p.suelto then GameTooltip:AddLine(SUELTOS[p.suelto][3], 1, 1, 1, true)
+    elseif p.clase == nil and not p.destino then GameTooltip:AddLine('Por aquí se entra y se sale', 1, 1, 1) end
     if p.destino then
         local hay = false
         for _, e in ipairs(Mapa.JefesDe(p.mapa)[3]) do
@@ -169,6 +170,12 @@ local ICONOS = {
     { 'portalRojo', 'Portal rojo', 'portalRojo' },
     { 'tele', 'Teletransportador', 'tele' },
 }
+-- Puntos sueltos que se ponen como una entrada (cuarto campo = su clave): { nombre, tipo de punto, ayuda }
+local SUELTOS = {
+    cofre = { 'Cofre', 'cofre', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!' },
+    portalCiudad = { 'Portal', 'portalCiudad', 'Un portal de mago: úsalo para ir a la ciudad.' },
+}
+local ORDEN_SUELTOS = { 'cofre', 'portalCiudad' }
 local function IconoDe(clave)
     for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
     return ICONOS[1]
@@ -189,6 +196,7 @@ end
 Mapa.JefesComun = {
     Aprendidos = Aprendidos, Clave = Clave, Posicion = Posicion, Entradas = Entradas, EnPiso = EnPiso,
     CLASES = CLASES, ICONOS = ICONOS, Clase = Clase, NombrePiso = NombrePiso,
+    SUELTOS = SUELTOS, ORDEN_SUELTOS = ORDEN_SUELTOS,
     Elegido = function() return elegido end,
 }
 
@@ -209,7 +217,13 @@ Mapa.RegistrarFuente('jefes', {
             end
         end
         for k, en in ipairs(Entradas(id)) do
-            if EnPiso(en[3] or 0, piso) then
+            local s = SUELTOS[en[4] or '']
+            if s and EnPiso(en[3] or 0, piso) then
+                local textura, recorte = Mapa.IconoTipo(s[2])
+                lista[#lista + 1] = { x = en[1], y = en[2], tipo = 'entrada', clase = en[4], suelto = en[4],
+                    nombre = s[1], mapa = id, indice = k, escala = TamanoJefes(), icono = textura, recorte = recorte,
+                    Tooltip = TooltipEntrada, Clic = ClicEntrada, Mover = Editando() and editor.MoverEntrada or nil }
+            elseif EnPiso(en[3] or 0, piso) then
                 local c, ic = Clase(en[4]), IconoDe(en[6])
                 local destino = c[1] == 'paso' and en[5]
                 local nombre = destino and ('Paso a ' .. NombrePiso(destino)) or c[2]
@@ -540,12 +554,16 @@ local function CrearLista(p)
         if not datos then
             detalle = nil
             if editor then editor.Ocultar(self) end
+            self.vacio:SetText('Abre el mapa de una mazmorra o banda de Rasganorte para ver sus jefes.')
+            self.vacio:ClearAllPoints(); self.vacio:SetPoint('TOPLEFT', 8, -10)
             self.info:Hide(); self.ficha:Hide(); self.tamano:Hide(); self.dragon:Hide(); self.vacio:Show(); self:Alto(40)
             return
         end
         -- Ficha del jefe elegido (si es de este mapa)
+        -- Fuera del editor solo existe lo que está puesto en el mapa (con su botín)
+        local function Visible(e) return Editando() or Posicion(id, e) ~= nil end
         local enMapa = false
-        for _, e in ipairs(datos[3]) do enMapa = enMapa or e == elegido end
+        for _, e in ipairs(datos[3]) do enMapa = enMapa or (e == elegido and Visible(e)) end
         if detalle and enMapa and not Editando() then
             if editor then editor.Ocultar(self) end
             self.vacio:Hide(); self.info:Hide(); self.tamano:Hide(); self.dragon:Hide()
@@ -571,9 +589,12 @@ local function CrearLista(p)
         self.dragon:Show()
         y = y - 26
         if editor then y = editor.Refrescar(self, datos, y) end
+        local hay = false
         for i, e in ipairs(datos[3]) do
             local b = self.filas[i] or NuevaFila(hijo)
             self.filas[i] = b
+            if not Visible(e) then b:Hide() else
+            hay = true
             b.entrada, b.mapa = e, id
             b:ClearAllPoints()
             b:SetPoint('TOPLEFT', 4, y)
@@ -604,6 +625,13 @@ local function CrearLista(p)
                 t:Show()
                 y = y - 16
             end
+            end
+        end
+        if not hay then
+            self.vacio:SetText('Todavía no hay jefes marcados en este mapa.')
+            self.vacio:ClearAllPoints(); self.vacio:SetPoint('TOPLEFT', 8, y - 4)
+            self.vacio:Show()
+            y = y - 30
         end
         self:Alto(-y + 8)
     end

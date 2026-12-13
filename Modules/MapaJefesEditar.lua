@@ -129,6 +129,12 @@ local function MenuEntrada(pin, p)
         Mapa.RefrescarPuntos()
     end
     local opciones = { { texto = p.nombre, titulo = true } }
+    -- Cofre y portal: solo se mueven o se quitan
+    if p.suelto then
+        opciones[#opciones + 1] = { texto = 'Quitarlo', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end }
+        Mapa.AbrirMenu(pin, opciones)
+        return
+    end
     -- Icono: cambia cómo se ve sin crear otro punto (segundo menú)
     opciones[#opciones + 1] = { texto = 'Cambiar icono...', ir = function()
         local iconos = { { texto = 'Icono', titulo = true } }
@@ -212,7 +218,7 @@ local function Crear(f, hijo)
     local entrada = CreateFrame('Button', 'RetailUIMapaEntrada', hijo, 'UIPanelButtonTemplate')
     entrada:SetWidth(90); entrada:SetHeight(20)
     entrada:SetPoint('RIGHT', boton, 'LEFT', -4, 0)
-    entrada:SetText('+ Entrada')
+    entrada:SetText('+ Punto')
     entrada:SetScript('OnClick', function(self)
         local id = Mapa.MapaActual()
         local function Poner(clase, destino)
@@ -229,12 +235,18 @@ local function Crear(f, hijo)
                 opciones[#opciones + 1] = { texto = 'Poner: ' .. c[2], ir = function() Poner(c[1]) end }
             end
         end
+        -- Puntos sueltos: el cofre que deja un jefe y el portal de mago a una ciudad
+        for _, clave in ipairs(C.ORDEN_SUELTOS) do
+            local s = C.SUELTOS[clave]
+            opciones[#opciones + 1] = { texto = 'Poner: ' .. (clave == 'portalCiudad' and 'Portal a una ciudad' or s[1]),
+                ir = function() Poner(clave) end }
+        end
         Mapa.AbrirMenu(self, opciones)
     end)
     entrada:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-        GameTooltip:SetText('Entradas y salidas', 1, 1, 1)
-        GameTooltip:AddLine('Elige entrada, salida o paso a otro piso y pulsa en el mapa donde está. Se pueden arrastrar después; clic derecho para cambiarla o quitarla.', nil, nil, nil, true)
+        GameTooltip:SetText('Entradas, cofres y portales', 1, 1, 1)
+        GameTooltip:AddLine('Elige entrada, salida, paso a otro piso, cofre (el que deja un jefe al morir) o portal a una ciudad, y pulsa en el mapa donde está. Se pueden arrastrar después; clic derecho para cambiarlo o quitarlo.', nil, nil, nil, true)
         GameTooltip:Show()
     end)
     entrada:SetScript('OnLeave', function() GameTooltip:Hide() end)
@@ -263,7 +275,7 @@ local function RefrescarLista(f, datos, y)
     local texto = 'Elige un jefe de la lista o arrastra los iconos del mapa.'
     if aColocar and aColocar.nuevaEntrada then
         texto = aColocar.destino and ('Pulsa en el mapa donde está el paso a ' .. C.NombrePiso(aColocar.destino) .. '.')
-            or ('Pulsa en el mapa dónde va: ' .. C.Clase(aColocar.clase)[2] .. '.')
+            or ('Pulsa en el mapa dónde va: ' .. (C.SUELTOS[aColocar.clase or ''] and C.SUELTOS[aColocar.clase][1] or C.Clase(aColocar.clase)[2]) .. '.')
     elseif aColocar then
         texto = 'Pulsa en el mapa donde está: ' .. aColocar.e.nombre
     end
