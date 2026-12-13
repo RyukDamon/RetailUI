@@ -7,7 +7,7 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 -- jefes, entradas y pasos dentro de mazmorras; puntos del mundo (entradas, bandas, transportes)
 DF.TamanosMapa = { jefes = 2.8, puntos = 1.3 }
 -- Hora de la última unión de lo editado en el juego (lo escribe «Unir jefes.bat»)
-DF.JefesUnidos = 1797143920
+DF.JefesUnidos = 1797147220
 DF.Jefes = {
     [522] = { "5", "71-78", { -- Ahnkahet
         { n = 1, nombre = "Ancestro Nadox", npc = 29309, x = 0.694, y = 0.274, piso = 1 },
@@ -529,10 +529,10 @@ DF.Jefes = {
         { n = 3, nombre = "Vazruden el Heraldo", npc = 17537, miembros = { { "Nazan <Montura de Vazruden>", 17536 } } },
     } },
     [725] = { "5", "60-68", { -- HCBloodFurnace
-        { n = 1, nombre = "El Hacedor", npc = 17381 },
-        { n = 2, nombre = "Broggok", npc = 17380 },
-        { n = 3, nombre = "Keli'dan el Ultrajador", npc = 17377 },
-    } },
+        { n = 1, nombre = "El Hacedor", npc = 17381, x = 0.583, y = 0.411, piso = 1 },
+        { n = 2, nombre = "Broggok", npc = 17380, x = 0.392, y = 0.411, piso = 1 },
+        { n = 3, nombre = "Keli'dan el Ultrajador", npc = 17377, x = 0.434, y = 0.220, piso = 1 },
+    }, { { 0.483, 0.906, 1, "entrada" } } },
     [710] = { "5", "69-70", { -- HCTheShatteredHalls
         { n = 1, nombre = "Randy Whizzlesprocket (Alianza, Heroico)", npc = 17288, miembros = { { "Drisella (Horda, Heroico)", 17294 } } },
         { n = 2, nombre = "Brujo supremo Malbisal", npc = 16807 },
