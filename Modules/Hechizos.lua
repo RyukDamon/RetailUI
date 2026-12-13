@@ -22,6 +22,8 @@ local PREDETERMINADO = {
 local db
 
 local RUTA = 'Interface\\AddOns\\RetailUI\\Textures\\Libro\\'
+-- Hojas, separador y aro de piedra oscura (de DialogUI-WotLK, licencia MIT; ver LICENCIA.txt)
+local PIEDRA = 'Interface\\AddOns\\RetailUI\\Textures\\LibroPiedra\\'
 
 -- Tamaño grande, como el libro de Retail (sus hojas son cuadradas). La ventana de
 -- talentos toma esta misma medida cuando está la ventana de poderes.
@@ -33,8 +35,9 @@ local COLS, FILA, CABECERA = 3, 50, 44 -- filas altas: el marco del icono sobres
 local ANCHO_COL = math.floor((ANCHO_PAG - 2 * MARGEN) / COLS)
 local ALTO_UTIL = ALTO_PAG - 2 * MARGEN - 34 -- deja sitio para «Página 1/2» y las flechas
 
-local TINTA = { 0.18, 0.106, 0.059 }   -- tinta del libro de Retail (2e1b0f)
-local TINTA_SUAVE = { 0.42, 0.3, 0.17 }
+-- Letra clara sobre la piedra oscura
+local TINTA = { 0.93, 0.87, 0.72 }
+local TINTA_SUAVE = { 0.68, 0.64, 0.56 }
 
 local ventana, alternar
 local pestana = 'clase' -- 'clase', 'general' o 'mascota'
@@ -147,7 +150,9 @@ local botones, titulos = {}, {}
 
 local function Tinta(fs, c)
     fs:SetTextColor(c[1], c[2], c[3])
-    if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+    -- Sombra negra fina: sobre la piedra se lee mejor
+    if fs.SetShadowOffset then fs:SetShadowOffset(1, -1) end
+    if fs.SetShadowColor then fs:SetShadowColor(0, 0, 0, 0.9) end
 end
 
 local function Ayuda(self)
@@ -207,15 +212,16 @@ end
 local function PonerMarco(b, pasiva)
     b.marco:ClearAllPoints(); b.brillo:ClearAllPoints()
     if pasiva then
-        b.marco:SetTexture(RUTA .. 'AroPasiva')
-        b.marco:SetPoint('TOPLEFT', b.icono, -3, 3)
-        b.marco:SetPoint('BOTTOMRIGHT', b.icono, 3, -3)
+        -- Aro de piedra (el dibujo ocupa el centro de la textura)
+        b.marco:SetTexture(PIEDRA .. 'Aro')
+        b.marco:SetPoint('TOPLEFT', b.icono, -26, 26)
+        b.marco:SetPoint('BOTTOMRIGHT', b.icono, 26, -26)
     else
         b.marco:SetTexture(RUTA .. 'MarcoIcono')
         b.marco:SetPoint('TOPLEFT', b.icono, -12, 3)
         b.marco:SetPoint('BOTTOMRIGHT', b.icono, 3, -8)
     end
-    b.brillo:SetAllPoints(b.marco)
+    if pasiva then b.brillo:SetAllPoints(b.icono) else b.brillo:SetAllPoints(b.marco) end
 end
 
 local function Poner(b, e)
@@ -231,7 +237,7 @@ local function Poner(b, e)
     b.nombre:SetText(e.nombre)
     b.nombre:ClearAllPoints()
     if e.pasiva then
-        b.nombre:SetPoint('TOPLEFT', b.icono, 'TOPRIGHT', 7, 1)
+        b.nombre:SetPoint('TOPLEFT', b.icono, 'TOPRIGHT', 12, 1)
         b.sub:Show()
         b:SetAttribute('type', nil)
     else
@@ -262,8 +268,10 @@ local function CrearTitulo(i)
     t.texto = ventana.capa:CreateFontString(nil, 'OVERLAY', 'QuestTitleFont')
     Tinta(t.texto, TINTA)
     t.linea = ventana.capa:CreateTexture(nil, 'ARTWORK')
-    t.linea:SetTexture(RUTA .. 'Separador')
-    t.linea:SetHeight(8)
+    -- Solo la franja de la línea (la textura tiene aire arriba y abajo)
+    t.linea:SetTexture(PIEDRA .. 'Separador')
+    t.linea:SetTexCoord(0.06, 1, 0.4, 0.6)
+    t.linea:SetHeight(10)
     t.linea:SetWidth(ANCHO_PAG - 2 * MARGEN + 10)
     -- Placa suave detrás del título
     t.placa = ventana.capa:CreateTexture(nil, 'BACKGROUND')
@@ -386,8 +394,9 @@ local function CrearHoja(v, espejo)
     h:SetWidth(ANCHO_PAG)
     h:SetHeight(ALTO_PAG)
     local fondo = h:CreateTexture(nil, 'BACKGROUND', nil, 1)
-    -- Las hojas del libro de Retail (cada lado tiene su dibujo)
-    fondo:SetTexture(RUTA .. (espejo and 'HojaIzquierda' or 'HojaDerecha'))
+    -- Hoja de piedra; la izquierda es la misma en espejo
+    fondo:SetTexture(PIEDRA .. 'Hoja')
+    if espejo then fondo:SetTexCoord(1, 0, 0, 1) end
     fondo:SetAllPoints()
     return h
 end
