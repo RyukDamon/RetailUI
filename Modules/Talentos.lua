@@ -508,14 +508,50 @@ local function DibujarArbol(a)
     end
 end
 
--- Icono de la habilidad que mejora un glifo: «Glifo de Destripar» -> icono de Destripar.
--- Si el nombre completo no es una habilidad conocida se prueba quitando palabras del final
--- («Glifo de Renacer desahogado» -> «Renacer»).
+-- Icono de la habilidad que mejora un glifo: «Glifo de Golpe mortal» -> icono de Golpe mortal.
+-- El juego solo da el icono por nombre de lo que está en tu libro, así que se busca en un
+-- índice propio: tus hechizos y TODOS los talentos de la clase (aprendidos o no; así sale
+-- Golpe mortal aunque estés en Protección). Orden:
+--  1. el nombre del glifo sin «Glifo de», quitando palabras del final si hace falta;
+--  2. la descripción del glifo: el nombre más largo del índice que aparezca en ella
+--     («Glifo de orden» -> «...tu facultad Grito de orden...» -> Grito de orden).
 local PREFIJOS = { '^Glifo de los ', '^Glifo de las ', '^Glifo de la ', '^Glifo del ', '^Glifo de ', '^Glifo ', '^Glyph of the ', '^Glyph of ' }
 local iconos = {}
-function Talentos.IconoHabilidad(nombreGlifo)
+local indice, indiceDe -- nombre en minúsculas -> icono; y de quién es (tú o el inspeccionado)
+
+local function Indice()
+    local quien = Insp() and 'insp' or 'yo'
+    if indice and indiceDe == quien then return indice end
+    indice, indiceDe = {}, quien
+    -- Talentos de la clase (de los tres árboles)
+    for t = 1, (GetNumTalentTabs and GetNumTalentTabs(Insp(), false) or 3) do
+        for k = 1, (GetNumTalents(t, Insp(), false) or 0) do
+            local nombre, icono = GetTalentInfo(t, k, Insp(), false, Grupo())
+            if nombre and icono then indice[nombre:lower()] = icono end
+        end
+    end
+    -- Tu libro de hechizos (las habilidades que no son talento)
+    if not Insp() and GetNumSpellTabs and GetSpellName then
+        local total = 0
+        for t = 1, GetNumSpellTabs() do
+            local _, _, desde, cuantos = GetSpellTabInfo(t)
+            total = math.max(total, (desde or 0) + (cuantos or 0))
+        end
+        for k = 1, total do
+            local nombre = GetSpellName(k, BOOKTYPE_SPELL or 'spell')
+            local icono = nombre and GetSpellTexture and GetSpellTexture(k, BOOKTYPE_SPELL or 'spell')
+            if nombre and icono and not indice[nombre:lower()] then indice[nombre:lower()] = icono end
+        end
+    end
+    return indice
+end
+Talentos.IndiceHabilidades = function() indice = nil; return Indice() end
+
+function Talentos.IconoHabilidad(nombreGlifo, descripcion)
     if not nombreGlifo then return end
-    if iconos[nombreGlifo] ~= nil then return iconos[nombreGlifo] or nil end
+    local clave = nombreGlifo .. (Insp() and '|insp' or '')
+    if iconos[clave] then return iconos[clave] end
+    local idx = Indice()
     local base = nombreGlifo
     for _, p in ipairs(PREFIJOS) do
         local sin = base:gsub(p, '')
@@ -523,11 +559,18 @@ function Talentos.IconoHabilidad(nombreGlifo)
     end
     local icono
     while base and base ~= '' do
-        icono = select(3, GetSpellInfo(base))
+        icono = idx[base:lower()] or select(3, GetSpellInfo(base))
         if icono then break end
         base = base:match('^(.*)%s+%S+$')
     end
-    iconos[nombreGlifo] = icono or false
+    -- Si el nombre no sirve, la habilidad que nombra su descripción (la más larga)
+    if not icono and descripcion and descripcion ~= '' then
+        local texto, largo = descripcion:lower(), 0
+        for nombre, ic in pairs(idx) do
+            if #nombre > largo and #nombre >= 4 and texto:find(nombre, 1, true) then icono, largo = ic, #nombre end
+        end
+    end
+    if icono then iconos[clave] = icono end
     return icono
 end
 
@@ -682,6 +725,7 @@ local function MarcarHuecos(v)
 end
 
 local function DibujarGlifos(v)
+    indice = nil -- se rehace: puede haber hechizos o talentos nuevos
     local mayores, menores = {}, {}
     for s = 1, (GetNumGlyphSockets and GetNumGlyphSockets() or 6) do
         local activo, tipo, hechizo, icono = GetGlyphSocketInfo(s, Grupo())
@@ -701,14 +745,16 @@ local function DibujarGlifos(v)
                     g.nombre:SetText('|cff777777Bloqueado|r')
                 elseif d.hechizo then
                     local nombre, _, iconoGlifo = GetSpellInfo(d.hechizo)
-                    local habilidad = Talentos.IconoHabilidad(nombre)
-                    g:PonerIcono(habilidad or d.icono or iconoGlifo)
+                    local desc = Talentos.DescripcionGlifo(d.socket)
+                    local habilidad = Talentos.IconoHabilidad(nombre, desc)
+                    -- Sin habilidad: el icono cuadrado del glifo (la runa redondeada se veía vacía)
+                    g:PonerIcono(habilidad or iconoGlifo or d.icono)
                     if habilidad then
                         g.sello:SetTexture(d.icono or iconoGlifo)
                         g.sello:Show()
                     end
                     g.nombre:SetText(nombre or '?')
-                    g.desc:SetText(Talentos.DescripcionGlifo(d.socket))
+                    g.desc:SetText(desc)
                 else
                     g:PonerIcono('Interface\\PaperDoll\\UI-Backpack-EmptySlot')
                     g.nombre:SetText('|cff999999Vacío|r')

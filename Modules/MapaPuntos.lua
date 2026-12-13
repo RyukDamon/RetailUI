@@ -361,6 +361,11 @@ function Mapa.RefrescarPuntos()
                     pin.icono:SetTexture(textura); pin.icono:SetTexCoord(unpack(recorte))
                     -- El brillo usa la misma textura (los puntos con icono propio no son de la hoja)
                     pin.brillo:SetTexture(textura); pin.brillo:SetTexCoord(unpack(recorte))
+                    -- Iconos cuadrados del juego elegidos para un jefe: se ven redondos, como los retratos
+                    if p.redondo and SetPortraitToTexture then
+                        pin.icono:SetTexCoord(0, 1, 0, 1); SetPortraitToTexture(pin.icono, textura)
+                        pin.brillo:SetTexCoord(0, 1, 0, 1); SetPortraitToTexture(pin.brillo, textura)
+                    end
                     -- p.color tiñe el icono (las salidas de mazmorra van en rojo)
                     pin.icono:SetVertexColor(unpack(p.color or { 1, 1, 1 }))
                     -- p.escala agranda o achica un punto (los jefes tienen su tamaño en los ajustes)

@@ -18,12 +18,28 @@ local FILA = 290
 -- Lista de un mapa: { jugadores, niveles, { entradas } } o nada
 function Mapa.JefesDe(id) return DF.Jefes and DF.Jefes[id] end
 
--- Retrato redondo de un jefe (Datos\RetratosJefes.lua), o nada si no tiene
+-- Retrato redondo de un jefe, o nada si no tiene. Orden: el icono elegido a mano en el
+-- editor (Mapa.global.iconos), el de los datos (campo icono de Datos\Jefes.lua) y el
+-- retrato de la Guía de aventura (Datos\RetratosJefes.lua). Segundo valor: true si es un
+-- icono cuadrado del juego (se dibuja redondo con SetPortraitToTexture).
 local RETRATOS = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Jefes\\'
+Mapa.RUTA_RETRATOS = RETRATOS
+local function Cuadrado(ruta) return ruta:find('^Interface\\Icons\\') ~= nil end
 function Mapa.RetratoJefe(id, e)
+    if not e then return nil end
+    local g = Mapa.global and Mapa.global.iconos
+    local elegido = g and g[e.npc or (id .. ':' .. e.n)]
+    local ruta = (elegido and elegido.mapa == id and elegido.icono) or e.icono
+    if ruta then return ruta, Cuadrado(ruta) end
     local m = DF.RetratosJefes and DF.RetratosJefes[id]
-    local n = m and e and m[e.n]
+    local n = m and m[e.n]
     return n and (RETRATOS .. n .. '.blp') or nil
+end
+
+-- Pone un retrato en una textura (redondo si es un icono cuadrado del juego)
+function Mapa.PonerRetratoEn(t, ruta, cuadrado)
+    t:SetTexCoord(0, 1, 0, 1)
+    if cuadrado and SetPortraitToTexture then SetPortraitToTexture(t, ruta) else t:SetTexture(ruta) end
 end
 local ENTERO = { 0, 1, 0, 1 }
 -- Dragón dorado alrededor del retrato (el del objetivo jefe de Retail); 2,08 veces el retrato
@@ -209,9 +225,10 @@ Mapa.RegistrarFuente('jefes', {
             local x, y, pisoJefe, aprendido = Posicion(id, e)
             if x and EnPiso(pisoJefe, piso) then
                 -- Con retrato, el jefe se ve con su cara; sin él, la calavera de siempre
-                local retrato = Mapa.RetratoJefe(id, e)
+                local retrato, cuadrado = Mapa.RetratoJefe(id, e)
                 lista[#lista + 1] = { x = x, y = y, tipo = 'jefe', numero = e.n, nombre = e.nombre,
                     icono = retrato, recorte = retrato and ENTERO or nil, marco = retrato and Mapa.MarcoJefe() or nil,
+                    redondo = cuadrado,
                     entrada = e, mapa = id, aprendido = aprendido, Tooltip = Tooltip, Clic = Clic, escala = TamanoJefes(),
                     Mover = Editando() and editor.MoverJefe or nil }
             end
@@ -255,8 +272,8 @@ end
 
 -- Retrato del jefe en una textura; sin retrato, la calavera del mapa
 local function PonerRetrato(t, id, e)
-    local retrato = Mapa.RetratoJefe(id, e)
-    if retrato then t:SetTexture(retrato); t:SetTexCoord(0, 1, 0, 1)
+    local retrato, cuadrado = Mapa.RetratoJefe(id, e)
+    if retrato then Mapa.PonerRetratoEn(t, retrato, cuadrado)
     else
         local textura, recorte = Mapa.IconoTipo('jefe')
         t:SetTexture(textura); t:SetTexCoord(unpack(recorte))

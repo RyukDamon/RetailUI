@@ -45,6 +45,7 @@ local function Aplicar()
     -- La mancha de la misión no se recorta: se esconde mientras hay zoom
     if WorldMapBlobFrame and not InCombatLockdown() then WorldMapBlobFrame:SetAlpha(zoom > 1 and 0 or 1) end
     if Mapa.RefrescarPuntos then Mapa.RefrescarPuntos() end
+    Mapa.PonerFlecha()
 end
 
 function Mapa.Reiniciar()
@@ -70,6 +71,20 @@ function Mapa.Acercar(sentido)
     zoom = nuevo
     cx, cy = mx - px / (base * zoom), my - py / (base * zoom)
     Aplicar()
+end
+
+-----------------------------------
+-- Flecha del jugador con zoom
+
+function Mapa.PonerFlecha()
+    if not (vista and PositionWorldMapArrowFrame) or zoom == 1 then return end
+    local x, y = GetPlayerMapPosition('player')
+    if not x or (x == 0 and y == 0) then return end
+    local px, py = x * ANCHO, y * ALTO
+    PositionWorldMapArrowFrame('CENTER', 'WorldMapDetailFrame', 'TOPLEFT', px * base * zoom, -py * base * zoom)
+    -- Fuera de lo que se ve, se esconde (la vista recorta el mapa, pero no la flecha)
+    local dentro = px >= cx and px <= cx + ANCHO / zoom and py >= cy and py <= cy + ALTO / zoom
+    if ShowWorldMapArrowFrame then ShowWorldMapArrowFrame(dentro and 1 or nil) end
 end
 
 -----------------------------------
@@ -168,6 +183,9 @@ function Mapa.CrearVista()
     boton:SetScript('OnMouseWheel', function(_, delta) Mapa.Acercar(delta) end)
     boton:HookScript('OnMouseDown', Empezar)
     vista:SetScript('OnUpdate', Seguir)
+    -- La flecha del jugador la pone el juego con la escala del mapa sin nuestro zoom: con zoom
+    -- quedaba fuera de lugar (o fuera de la vista). Se vuelve a poner después del juego.
+    boton:HookScript('OnUpdate', Mapa.PonerFlecha)
     -- El juego cambia de mapa al soltar el botón: si se movió el mapa, no
     local soltar = boton:GetScript('OnMouseUp')
     boton:SetScript('OnMouseUp', function(self, ...)

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # Une en Datos\Jefes.lua lo que se colocó jugando en todas las cuentas:
-# jefes colocados, movidos o quitados del mapa, y entradas, salidas y pasos de piso.
+# jefes colocados, movidos o quitados del mapa, su icono elegido, y entradas, salidas,
+# pasos de piso, cofres y portales.
 #
 # WoW guarda los datos de los addons por cuenta (WTF\Account\CUENTA\SavedVariables)
 # y un addon no puede leer los de otra cuenta. Este script los junta fuera del juego
@@ -178,6 +179,7 @@ def main():
         archivos += glob.glob(os.path.join(c, 'WTF', 'Account', '*', 'SavedVariables', 'RetailUI.lua'))
     archivos.sort(key=os.path.getmtime)
     jefes, entradas, cuentas = {}, {}, set()
+    iconos = {}  # icono elegido para un jefe: { clave: { mapa, icono } }
     tamanos = {}  # tamaño de los iconos: el de la partida más nueva que lo cambió
     for ruta in archivos:
         try:
@@ -194,6 +196,10 @@ def main():
                     continue
                 jefes[clave] = p
                 cuentas.add(cuenta)
+        for clave, p in (g.get('iconos') or {}).items():
+            if isinstance(p, dict) and p.get('mapa') and p.get('icono'):
+                iconos[clave] = p
+                cuentas.add(cuenta)
         for mapa, l in (g.get('entradas') or {}).items():
             entradas[mapa] = lista(l)
             cuentas.add(cuenta)
@@ -206,7 +212,7 @@ def main():
                     tamanos[clave] = v
                     break
 
-    if not jefes and not entradas and not tamanos:
+    if not jefes and not entradas and not tamanos and not iconos:
         print('No hay nada colocado en ninguna cuenta (revisadas %d).' % len(archivos))
         print('Recuerda: el juego guarda al salir del personaje o con /reload.')
         return 0
@@ -248,6 +254,18 @@ def main():
                 else:
                     resto = pos + resto
                 nueva = m.group(1) + resto + m.group(5)
+                if nueva != lineas[k]:
+                    lineas[k] = nueva
+                    cambios += 1
+            # Icono elegido en el editor: campo icono = "..." al final de la línea del jefe
+            for n, npc, k in datos['entradas']:
+                p = (iconos.get(npc) if npc else None) or iconos.get('%d:%d' % (mapa, n))
+                if not p or p.get('mapa') != mapa:
+                    continue
+                m = ENTRADA.match(lineas[k])
+                resto = re.sub(r', icono = "(?:[^"\\]|\\.)*"', '', m.group(4))
+                ruta = str(p['icono']).replace('\\', '\\\\').replace('"', '')
+                nueva = m.group(1) + resto + ', icono = "%s"' % ruta + m.group(5)
                 if nueva != lineas[k]:
                     lineas[k] = nueva
                     cambios += 1

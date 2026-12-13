@@ -101,6 +101,10 @@ local function MenuJefe(ancla, id, e)
             Refrescar()
         end },
     }
+    -- Ventana para elegir su icono (MapaJefesIconos.lua), si está
+    if Mapa.ElegirIconoJefe then
+        opciones[#opciones + 1] = { texto = 'Elegir icono...', ir = function() Mapa.ElegirIconoJefe(id, e) end }
+    end
     if x then
         opciones[#opciones + 1] = { texto = 'Quitarlo del mapa', ir = function() Mapa.OcultarJefe(id, e) end }
     end
