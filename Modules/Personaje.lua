@@ -268,6 +268,7 @@ local NOMBRE_HUECO = {
 }
 -- Medida del hueco del juego (la munición es más chica)
 local LADO_JUEGO = { Ammo = 27 }
+Personaje.NOMBRE_HUECO = NOMBRE_HUECO
 Personaje.CATEGORIAS = CATEGORIAS
 Personaje.HUECOS = HUECOS
 
@@ -522,6 +523,7 @@ local function DibujarCuadros(f, lista)
     -- El nombre del hueco (abajo) llega hasta los cuadritos
     f.hueco:SetPoint('RIGHT', anterior or f.marco, 'LEFT', -6, 0)
 end
+Personaje.DibujarCuadros = DibujarCuadros
 
 -- Nivel de objeto en plateado, con la letra de los números del juego (se lee mejor)
 function CrearNivel(padre)
@@ -532,6 +534,7 @@ function CrearNivel(padre)
 end
 
 function PonerNivel(t, texto) t:SetText(texto) end
+Personaje.CrearNivel = function(p) return CrearNivel(p) end
 
 -- Lo bajado con la rueda en el equipo y en las estadísticas, y su máximo
 local desplazEquipo, topeEquipo, desplazEstad, topeEstad = 0, 0, 0, 0

@@ -345,6 +345,19 @@ local function PintarPanel(f)
     end
 end
 
+-- Pergamino de piedra oscura (de DialogUI-WotLK, MIT) dentro de un panel: el mismo color
+-- que las hojas del libro de hechizos. Se pone encima del fondo del panel.
+local PIEDRA = 'Interface\\AddOns\\RetailUI\\Textures\\LibroPiedra\\Pergamino'
+function H.Piedra(f)
+    local t = f:CreateTexture(nil, 'BACKGROUND', nil, 2)
+    t:SetTexture(PIEDRA)
+    -- Sin el borde rasgado de la textura: solo la piedra de dentro
+    t:SetTexCoord(0.03, 0.97, 0.03, 0.97)
+    t:SetPoint('TOPLEFT', 4, -4)
+    t:SetPoint('BOTTOMRIGHT', -4, 4)
+    return t
+end
+
 -- negro: fondo negro liso en vez de mármol o pergamino
 function H.Interior(f, negro)
     if negro then negros[f] = true end

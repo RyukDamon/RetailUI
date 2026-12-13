@@ -83,6 +83,14 @@ local function Poner(m)
     m.marco:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', db.posicion[1] / e, db.posicion[2] / e)
 end
 
+-- Pone otra ventana (la de inspección, por ejemplo) en el lugar común
+function Poderes.Lugar(marco)
+    if not (Ajustes() and db.posicion and marco) then return end
+    local e = marco:GetEffectiveScale()
+    marco:ClearAllPoints()
+    marco:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', db.posicion[1] / e, db.posicion[2] / e)
+end
+
 local pendiente -- algo protegido quedó sin poner durante el combate
 local function PonerTodas()
     for _, m in ipairs(miembros) do

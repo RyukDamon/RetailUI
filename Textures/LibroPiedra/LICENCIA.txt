@@ -1,5 +1,6 @@
 Texturas oscuras del libro de hechizos tomadas de DialogUI-WotLK (licencia MIT):
-Hoja.tga = BookPage-Dark, Separador.tga = Divider-H-Dark, Aro.tga = PortraitRing-Dark.
+Hoja.tga = BookPage-Dark, Separador.tga = Divider-H-Dark, Aro.tga = PortraitRing-Dark,
+Pergamino.tga = Parchment-Dark.
 
 MIT License
 

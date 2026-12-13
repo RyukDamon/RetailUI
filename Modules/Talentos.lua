@@ -987,6 +987,8 @@ local function CrearVentana()
     panel:SetPoint('TOPLEFT', 12 + 3 * (ANCHO_ARBOL + 8), -ARRIBA_VENTANA)
     panel:SetPoint('BOTTOMRIGHT', -12, 12 + ABAJO_FILA)
     DF.Herramientas.Interior(panel)
+    -- Fondo de piedra, como las hojas del libro de hechizos
+    if DF.Herramientas.Piedra then panel.piedra = DF.Herramientas.Piedra(panel) end
     v.panel = panel
 
     -- Glifos, uno debajo de otro

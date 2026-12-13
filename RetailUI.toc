@@ -107,13 +107,15 @@ Modules\Personaje.lua
 # Conjuntos de equipo y pestañas de monedas, habilidades y reputación; se pueden quitar
 Modules\PersonajeConjuntos.lua
 Modules\PersonajeListas.lua
-# Girar el modelo con el ratón y gestos (bailar, reír...); se puede quitar
+# Girar los modelos con el ratón y acercarlos con la rueda; se puede quitar
 Modules\PersonajeModelo.lua
 Modules\Talentos.lua
 # Talentos de la mascota del cazador; se puede quitar
 Modules\TalentosMascota.lua
 # JcJ del inspeccionado en la ventana de talentos; se puede quitar
 Modules\TalentosJcJ.lua
+# Inspeccionar con pestañas Personaje y Talentos, como en Retail; se puede quitar
+Modules\Inspeccion.lua
 Modules\Hechizos.lua
 Modules\Profesiones.lua
 Modules\Seguimiento.lua
