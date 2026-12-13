@@ -27,6 +27,41 @@ function Detalles.ColorGema(tipo)
     return COLOR_GEMA[string.lower(tipo or '')] or 'ffffff'
 end
 
+-- Nombres cortos de las estadísticas para que quepan en la ficha (de más largo a más corto)
+local CORTOS = {
+    { 'índice de penetración de armadura', 'Arpen' },
+    { 'penetración de armadura', 'Arpen' },
+    { 'penetración de hechizos', 'SPen' },
+    { 'índice de golpe crítico', 'crítico' },
+    { 'índice de golpe', 'golpe' },
+    { 'poder con hechizos', 'hechizo' },
+    { 'todas las estadísticas', 'estadísticas' },
+    { 'índice de celeridad', 'celeridad' },
+    { 'índice de pericia', 'pericia' },
+    { 'índice de defensa', 'defensa' },
+    { 'índice de esquivar', 'esquivar' },
+    { 'índice de esquiva', 'esquiva' },
+    { 'índice de parada', 'parada' },
+    { 'índice de bloqueo', 'bloqueo' },
+    { 'índice de temple', 'temple' },
+    { 'poder de ataque', 'ataque' },
+    { 'maná cada 5 segundos', 'MP5' },
+    { 'maná cada 5 s', 'MP5' },
+    { 'maná cada 5 seg%.', 'MP5' },
+}
+local function Mayuscula(s) return s:sub(1, 1):upper() .. s:sub(2) end
+function Detalles.Resumir(texto)
+    if not texto then return texto end
+    for _, c in ipairs(CORTOS) do
+        local largo = c[1]
+        texto = texto:gsub(largo, c[2])
+        -- Al principio de la línea suele ir con mayúscula (la «í» se cambia a mano: son dos bytes)
+        if largo:sub(1, 1):match('%a') then texto = texto:gsub(Mayuscula(largo), c[2])
+        elseif largo:find('^í') then texto = texto:gsub('Í' .. largo:sub(3), c[2]) end
+    end
+    return texto
+end
+
 local lector
 local function Lineas(enlace)
     local item = enlace and enlace:match('item:[%-%d:]+')
@@ -75,7 +110,7 @@ function Detalles.De(hueco, enlace)
         for _, l in ipairs(sin) do vistas[l] = (vistas[l] or 0) + 1 end
         for _, l in ipairs(con) do
             if (vistas[l] or 0) > 0 then vistas[l] = vistas[l] - 1
-            elseif not d.encantamiento then d.encantamiento = (l:gsub('^[^:]*[Ee]ncantad[oa]: ', ''):gsub('^Enchanted: ', '')) end
+            elseif not d.encantamiento then d.encantamiento = Detalles.Resumir((l:gsub('^[^:]*[Ee]ncantad[oa]: ', ''):gsub('^Enchanted: ', ''))) end
         end
     end
     -- Gemas puestas y huecos vacíos (en el mismo orden que los cuadritos)
@@ -87,7 +122,7 @@ function Detalles.De(hueco, enlace)
                 local nombre, enlaceGema
                 if GetItemGem then nombre, enlaceGema = GetItemGem(enlace, k) end
                 local tipo = enlaceGema and GetItemInfo and select(7, GetItemInfo(enlaceGema))
-                d.gemas[#d.gemas + 1] = { m[1], enlaceGema and EfectoGema(enlaceGema, nombre) or nombre or 'Gema', nil, Detalles.ColorGema(tipo) }
+                d.gemas[#d.gemas + 1] = { m[1], Detalles.Resumir(enlaceGema and EfectoGema(enlaceGema, nombre) or nombre or 'Gema'), nil, Detalles.ColorGema(tipo) }
             else
                 local color = m[1]:match('EmptySocket%-(%a+)')
                 d.gemas[#d.gemas + 1] = { m[1], 'Ranura ' .. (COLOR_HUECO[color] or '') .. ' vacía', true, Detalles.ColorGema(COLOR_RANURA[color]) }
