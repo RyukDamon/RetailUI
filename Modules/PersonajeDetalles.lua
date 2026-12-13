@@ -1,0 +1,81 @@
+-- Detalles de cada pieza para la vista 3 de Personaje (Personaje.lua): si es heroica, el
+-- texto de su encantamiento y lo que dan sus gemas, leídos de la descripción del objeto.
+-- El encantamiento sale de comparar la descripción con y sin él (la línea que sobra).
+-- Se puede quitar: la vista 3 muestra entonces solo si falta encantamiento o gemas.
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
+local Personaje = DF.Personaje
+if not Personaje then return end
+
+local Detalles = {}
+DF.PersonajeDetalles = Detalles
+
+local COLOR_HUECO = { Red = 'roja', Yellow = 'amarilla', Blue = 'azul', Meta = 'meta', Prismatic = 'prismática' }
+
+local lector
+local function Lineas(enlace)
+    local item = enlace and enlace:match('item:[%-%d:]+')
+    if not item then return {} end
+    if not lector then
+        lector = CreateFrame('GameTooltip', 'DFPersonajeLector', nil, 'GameTooltipTemplate')
+        lector:SetOwner(UIParent, 'ANCHOR_NONE')
+    end
+    lector:ClearLines()
+    lector:SetHyperlink(item)
+    local r = {}
+    for i = 2, (lector:NumLines() or 0) do
+        local t = _G['DFPersonajeLectorTextLeft' .. i]
+        local texto = t and t:GetText()
+        if texto and texto ~= '' then r[#r + 1] = texto end
+    end
+    return r
+end
+Detalles.Lineas = Lineas
+
+-- Lo que da una gema: la primera línea de su descripción que empieza con «+»
+local function EfectoGema(enlaceGema, nombre)
+    for _, l in ipairs(Detalles.Lineas(enlaceGema)) do
+        if l:find('^%+') then return l end
+    end
+    return nombre
+end
+
+local cache = {}
+
+-- { heroico = true|nil, encantamiento = texto|nil, gemas = { { icono, texto, vacia } } }
+function Detalles.De(hueco, enlace)
+    if not enlace then return end
+    local clave = hueco .. enlace
+    if cache[clave] then return cache[clave] end
+    local con = Detalles.Lineas(enlace)
+    if #con == 0 then return end -- el objeto aún no está en la caché del juego
+    local d = { gemas = {} }
+    d.heroico = ITEM_HEROIC and con[1] == ITEM_HEROIC or nil
+    -- Encantamiento: la línea que tiene la pieza y no tiene la misma pieza sin encantar
+    local campos = { enlace:match('item:(%-?%d+):(%-?%d+)') }
+    if tonumber(campos[2] or 0) ~= 0 then
+        local sin = Detalles.Lineas((enlace:gsub('(item:%-?%d+):%-?%d+', '%1:0', 1)))
+        local vistas = {}
+        for _, l in ipairs(sin) do vistas[l] = (vistas[l] or 0) + 1 end
+        for _, l in ipairs(con) do
+            if (vistas[l] or 0) > 0 then vistas[l] = vistas[l] - 1
+            elseif not d.encantamiento then d.encantamiento = l end
+        end
+    end
+    -- Gemas puestas y huecos vacíos (en el mismo orden que los cuadritos)
+    local k = 0
+    for _, m in ipairs(Personaje.Mejoras(hueco, enlace)) do
+        if m.tipo == 'gema' then
+            if m[2] then
+                k = k + 1
+                local nombre, enlaceGema
+                if GetItemGem then nombre, enlaceGema = GetItemGem(enlace, k) end
+                d.gemas[#d.gemas + 1] = { m[1], enlaceGema and EfectoGema(enlaceGema, nombre) or nombre or 'Gema' }
+            else
+                local color = m[1]:match('EmptySocket%-(%a+)')
+                d.gemas[#d.gemas + 1] = { m[1], 'Ranura ' .. (COLOR_HUECO[color] or '') .. ' vacía', true }
+            end
+        end
+    end
+    cache[clave] = d
+    return d
+end

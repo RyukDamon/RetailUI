@@ -6,7 +6,7 @@
 --    (pone lo que llevas puesto en el conjunto activo) y borrar;
 -- Así funciona el gestor del juego: un conjunto guarda lo que llevas puesto. Para
 -- cambiarle piezas, te pones las nuevas y pulsas guardar.
--- En la vista 2 de Personaje van arriba de la columna de estadísticas.
+-- En la vista 2 de Personaje van arriba de la columna de estadísticas; en la 3, arriba de las fichas.
 -- Se puede quitar: Personaje sigue funcionando sin conjuntos.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local Personaje = DF.Personaje
@@ -200,15 +200,16 @@ local function BotonIcono(p, textura, ayuda, fn)
 end
 
 -- Pone el selector y sus botones arriba de esa columna (equipo o estadísticas)
-local function Colocar(p)
+local function Colocar(p, arriba)
     selector:SetParent(p)
     selector:ClearAllPoints()
-    selector:SetPoint('TOPLEFT', p, 'TOPLEFT', 6, -28)
-    selector:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -90, -28)
+    arriba = arriba or 0
+    selector:SetPoint('TOPLEFT', p, 'TOPLEFT', 6, -28 + arriba)
+    selector:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -90, -28 + arriba)
     selector:SetFrameLevel(p:GetFrameLevel() + 2)
     for _, x in pairs(botones) do x:SetParent(p); x:SetFrameLevel(p:GetFrameLevel() + 2) end
     botones.borrar:ClearAllPoints()
-    botones.borrar:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -6, -30)
+    botones.borrar:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -6, -30 + arriba)
     if menu then menu:Hide() end
 end
 
@@ -315,7 +316,8 @@ Personaje.Enganchar({
     end,
     AlVista = function(v, vista)
         if not selector then return end
-        Colocar(vista == 2 and v.estad or v.equipo)
+        -- Vista 2: encima de las estadísticas; vista 3: arriba de las fichas, sin el título
+        Colocar(vista == 2 and v.estad or v.equipo, vista == 3 and 22 or 0)
         Personaje.ConjuntosEnEstadisticas(vista == 2 or nil)
     end,
     AlMostrar = function() Conjuntos.Dibujar() end,
