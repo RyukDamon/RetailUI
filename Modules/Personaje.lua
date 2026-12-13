@@ -374,6 +374,7 @@ Personaje.Tomar = Tomar
 local function Devolver()
     if not tomados then return end
     tomados = false
+    if DF.NivelObjeto and DF.NivelObjeto.ActualizarPropio then DF.NivelObjeto.ActualizarPropio() end
     for f, o in pairs(originales) do
         f:SetParent(o.padre)
         f:ClearAllPoints()
@@ -1267,8 +1268,9 @@ local function CrearVentana()
     Personaje.AplicarVista()
 end
 
--- Vista 2: el nivel de objeto va en el marco de la ficha y no encima del icono (NivelObjeto.lua)
-function Personaje.NivelFuera() return tomados and vistaActual == 2 end
+-- El nivel de objeto va en el marco de la ficha y no encima del icono (NivelObjeto.lua);
+-- en la ventana del juego sí se ve en el icono
+function Personaje.NivelFuera() return tomados end
 
 -- Lo pide PersonajeConjuntos cuando sube a la columna de estadísticas
 function Personaje.ConjuntosEnEstadisticas(si) conjuntosEnEstad = si end

@@ -156,7 +156,7 @@ local function Pintar(prefijo, unidad, resumen)
             else
                 borde:Hide()
             end
-            -- En la vista 2 de Personaje el nivel va en su marco, fuera del icono
+            -- En la ventana de Personaje de Retail UI el nivel va en el marco de la ficha, fuera del icono
             local P = DF.Personaje
             local fuera = prefijo == 'Character' and P and P.NivelFuera and P.NivelFuera()
             if fuera then
