@@ -43,8 +43,9 @@ local ALTO_ARMAS2 = 70                -- franja de las armas, abajo
 -- Los dos abalorios van en una ficha (Trinket0 marca su fila); la camisa y el tabardo se
 -- despliegan desde el pecho y la munición desde la pieza a distancia (DESPLEGABLES)
 local IZQUIERDA2 = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist' }
-local DERECHA2 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Finger0', 'Finger1', 'Trinket0' }
-local ABAJO2 = { 'MainHand', 'SecondaryHand', 'Ranged' }
+local DERECHA2 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Finger0', 'Finger1' }
+local ABAJO2 = { 'MainHand', 'SecondaryHand', 'Ranged', 'Trinket0' }
+local ANCHO_ABALORIOS2 = 240          -- la ficha doble de los abalorios, abajo
 local DESPLEGABLES = { Chest = { 'Shirt', 'Tabard' }, Ranged = { 'Ammo' } }
 local DESPLEGADO = { Shirt = 'Chest', Tabard = 'Chest', Ammo = 'Ranged' }
 -- Vista 3: modelo a la izquierda y fichas detalladas en dos columnas
@@ -777,12 +778,13 @@ local function OrdenarVista2()
     local anchoE = ANCHO_EQUIPO + 8 + ANCHO_CENTRO
     for k, s in ipairs(IZQUIERDA2) do PonerFicha(s, 6, -8 - (k - 1) * paso, ANCHO_FICHA2, paso - 3) end
     for k, s in ipairs(DERECHA2) do PonerFicha(s, anchoE - 6 - ANCHO_FICHA2, -8 - (k - 1) * paso, ANCHO_FICHA2, paso - 3) end
-    -- Las armas, centradas
-    local ancho = math.min(ANCHO_FICHA2, math.floor((anchoE - 12 - (#ABAJO2 - 1) * 10) / #ABAJO2))
-    local x = (anchoE - (#ABAJO2 * ancho + (#ABAJO2 - 1) * 10)) / 2
+    -- Las armas y los abalorios (más ancha, lleva los dos), centrados
+    local ancho = math.min(ANCHO_FICHA2, math.floor((anchoE - 12 - ANCHO_ABALORIOS2 - (#ABAJO2 - 1) * 10) / (#ABAJO2 - 1)))
+    local x = (anchoE - ((#ABAJO2 - 1) * ancho + ANCHO_ABALORIOS2 + (#ABAJO2 - 1) * 10)) / 2
     for _, s in ipairs(ABAJO2) do
-        PonerFicha(s, x, -(AltoColumna() - 8 - alto), ancho, alto)
-        x = x + ancho + 10
+        local a = s == 'Trinket0' and ANCHO_ABALORIOS2 or ancho
+        PonerFicha(s, x, -(AltoColumna() - 8 - alto), a, alto)
+        x = x + a + 10
     end
     Desplegables(ANCHO_FICHA2, math.min(paso - 3, 60))
     topeEquipo, desplazEquipo = 0, 0
