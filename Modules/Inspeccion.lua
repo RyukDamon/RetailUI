@@ -196,17 +196,53 @@ function Inspeccion.Ordenar()
     end
 end
 
--- Dibuja su equipo; devuelve true si falta algún enlace (el servidor aún no lo mandó)
-function Inspeccion.Dibujar()
-    if not (ventana and unidad and UnitExists(unidad)) then return end
-    local falta = false
+-- Lo ya cargado del inspeccionado, para no perderlo cuando se aleja (el servidor deja de
+-- mandar sus datos), cuando cambias de objetivo o cuando otro addon inspecciona a otro.
+-- Solo se reemplaza con datos nuevos de ESE mismo jugador (mismo GUID), nunca con vacíos.
+local memo
+
+local function Vivo()
+    return memo and unidad and UnitExists(unidad) and UnitGUID(unidad) == memo.guid
+end
+
+local function Leer()
+    if not Vivo() then return end
     for _, cat in ipairs(ventana.categorias) do
         for _, f in ipairs(cat.filas) do
             local id = GetInventorySlotInfo(f.slot .. 'Slot')
-            f.id = id
+            local p = memo.piezas[f.slot] or {}
+            memo.piezas[f.slot] = p
+            p.id = id
             local textura = id and GetInventoryItemTexture(unidad, id)
             local enlace = id and GetInventoryItemLink(unidad, id)
-            f.enlace = enlace
+            if textura then p.textura = textura end
+            if enlace then p.enlace = enlace end
+        end
+    end
+    memo.nombre = UnitPVPName and UnitPVPName(unidad) or UnitName(unidad) or memo.nombre
+    memo.corto = UnitName(unidad) or memo.corto
+    memo.clase, memo.archivo = UnitClass(unidad)
+    memo.nivel, memo.raza = UnitLevel(unidad), UnitRace(unidad)
+    local hermandad, rango = GetGuildInfo(unidad)
+    if hermandad then memo.hermandad, memo.rango = hermandad, rango end
+    local N = DF.NivelObjeto
+    if N and N.Calcular then
+        local medio, gs = N.Calcular(unidad)
+        if medio and medio > 0 then memo.medio = medio end
+        if gs and gs > 0 then memo.gs = gs end
+    end
+end
+
+-- Dibuja su equipo; devuelve true si falta algún enlace (el servidor aún no lo mandó)
+function Inspeccion.Dibujar()
+    if not (ventana and memo) then return end
+    Leer()
+    local falta = false
+    for _, cat in ipairs(ventana.categorias) do
+        for _, f in ipairs(cat.filas) do
+            local p = memo.piezas[f.slot] or {}
+            local textura, enlace = p.textura, p.enlace
+            f.id, f.enlace = p.id, enlace
             if textura and not enlace then falta = true end
             f.icono:SetTexture(textura or 'Interface\\PaperDoll\\UI-PaperDoll-Slot-' .. f.slot)
             if enlace then
@@ -229,22 +265,17 @@ function Inspeccion.Dibujar()
     Inspeccion.Ordenar()
     -- Centro: nombre, nivel y clase, hermandad, GearScore y nivel medio
     local c = ventana.centro
-    c.nombre:SetText(UnitPVPName and UnitPVPName(unidad) or UnitName(unidad) or '')
-    local clase, archivo = UnitClass(unidad)
-    c.clase:SetText('Nivel ' .. (UnitLevel(unidad) or '?') .. ' ' .. (clase or '') .. ' - ' .. (UnitRace(unidad) or ''))
-    local cc = RAID_CLASS_COLORS and RAID_CLASS_COLORS[archivo or '']
+    c.nombre:SetText(memo.nombre or '')
+    c.clase:SetText('Nivel ' .. (memo.nivel or '?') .. ' ' .. (memo.clase or '') .. ' - ' .. (memo.raza or ''))
+    local cc = RAID_CLASS_COLORS and RAID_CLASS_COLORS[memo.archivo or '']
     if cc then c.clase:SetTextColor(cc.r, cc.g, cc.b) end
-    local hermandad, rango = GetGuildInfo(unidad)
-    c.hermandad:SetText(hermandad and ('<' .. hermandad .. '>' .. (rango and ('  ' .. rango) or '')) or '')
-    local N = DF.NivelObjeto
-    if N and N.Calcular then
-        local medio, gs = N.Calcular(unidad)
-        c.nivel.valor:SetText(medio and medio > 0 and string.format('%.1f', medio) or '-')
-        c.gs.valor:SetText(gs and gs > 0 and gs or '-')
-    end
-    ventana.titulo:SetText(UnitName(unidad) or '')
-    if ventana.retrato and SetPortraitTexture then SetPortraitTexture(ventana.retrato, unidad) end
-    return falta
+    c.hermandad:SetText(memo.hermandad and ('<' .. memo.hermandad .. '>' .. (memo.rango and ('  ' .. memo.rango) or '')) or '')
+    c.nivel.valor:SetText(memo.medio and string.format('%.1f', memo.medio) or '-')
+    c.gs.valor:SetText(memo.gs or '-')
+    ventana.titulo:SetText(memo.corto or '')
+    if Vivo() and ventana.retrato and SetPortraitTexture then SetPortraitTexture(ventana.retrato, unidad) end
+    -- Lejos: se ve lo guardado y no se insiste
+    return falta and Vivo()
 end
 
 local function Recuadro(c, etiqueta, x, r, g, b)
@@ -340,8 +371,11 @@ end
 -- Abre la pestaña Personaje con lo que lleva la unidad
 function Inspeccion.Abrir(u)
     if not (u and UnitExists(u)) then return end
-    unidad = u
     if not ventana then Crear() end
+    -- Otro jugador: se empieza de cero; el mismo: se conserva lo cargado
+    local guid = UnitGUID(u)
+    if not memo or memo.guid ~= guid then memo = { guid = guid, piezas = {} } end
+    unidad = u
     desplaz = 0
     Pedir(u)
     if DF.Poderes and DF.Poderes.Lugar then DF.Poderes.Lugar(ventana) end
@@ -356,14 +390,25 @@ function Inspeccion.Abrir(u)
     ventana.reintentar = Inspeccion.Dibujar() or nil
 end
 
+-- Volver a la pestaña Personaje: si ya no está cerca, con lo guardado
 function Inspeccion.VerPersonaje()
-    if unidad then Inspeccion.Abrir(unidad) end
+    if not unidad then return end
+    local T = DF.Talentos
+    local vt = T and T.Ventana and T.Ventana()
+    if Vivo() then return Inspeccion.Abrir(unidad) end
+    if vt and vt:IsShown() then vt:Hide() end
+    if ventana then ventana:Show(); Inspeccion.Dibujar() end
 end
 
 -- Pestaña Talentos: nuestra ventana de talentos mirando los suyos
 function Inspeccion.VerTalentos()
     local T = DF.Talentos
     if not (unidad and T and T.Inspeccionar) then return end
+    -- Los talentos no se guardan: hace falta tenerlo cerca (y que siga siendo él)
+    if not Vivo() then
+        if H.Aviso then H.Aviso('para ver sus talentos tiene que estar cerca y seleccionado.') end
+        return
+    end
     local u = unidad
     if ventana then ventana:Hide() end
     T.Inspeccionar(u)
@@ -431,5 +476,6 @@ eventos:RegisterEvent('UNIT_INVENTORY_CHANGED')
 eventos:SetScript('OnEvent', function(_, evento, u)
     if not (ventana and ventana:IsShown() and unidad) then return end
     if evento == 'UNIT_INVENTORY_CHANGED' and not (u and UnitIsUnit(u, unidad)) then return end
+    if not Vivo() then return end
     ventana.reintentar = Inspeccion.Dibujar() or nil
 end)
