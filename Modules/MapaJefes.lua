@@ -47,7 +47,7 @@ Mapa.MARCO_JEFE = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\MarcoJefe', 2.
 -- El dragón se puede quitar (casilla debajo del tamaño, o /df > Mapa del mundo)
 function Mapa.MarcoJefe()
     local db = Mapa.Ajustes and Mapa.Ajustes()
-    if db and db.marcoJefes == false then return nil end
+    if not (db and db.marcoJefes) then return nil end
     return Mapa.MARCO_JEFE
 end
 
