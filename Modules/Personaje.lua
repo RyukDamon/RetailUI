@@ -368,9 +368,18 @@ local function Tomar()
     local c = ventana.centro
     local modelo = _G.CharacterModelFrame
     if modelo then
-        Llevar(modelo, c, 'TOPLEFT', c, 'TOPLEFT', 4, -50)
-        modelo:SetPoint('BOTTOMRIGHT', c, 'BOTTOMRIGHT', -4, 62)
+        -- Ocupa todo el recuadro: el nombre, el GearScore y el nivel van encima, como descripciones
+        Llevar(modelo, c, 'TOPLEFT', c, 'TOPLEFT', 4, -4)
+        modelo:SetPoint('BOTTOMRIGHT', c, 'BOTTOMRIGHT', -4, 4)
         modelo:SetFrameLevel(c:GetFrameLevel() + 2)
+        -- Las flechas de girar del juego, debajo del personaje (encima del GearScore y el nivel)
+        local izq, der = _G.CharacterModelFrameRotateLeftButton, _G.CharacterModelFrameRotateRightButton
+        if izq and der then
+            Guardar(izq); Guardar(der)
+            izq:ClearAllPoints(); izq:SetPoint('BOTTOMRIGHT', modelo, 'BOTTOM', -2, 70)
+            der:ClearAllPoints(); der:SetPoint('LEFT', izq, 'RIGHT', 4, 0)
+            izq:SetFrameLevel(modelo:GetFrameLevel() + 4); der:SetFrameLevel(modelo:GetFrameLevel() + 4)
+        end
     end
     -- La lista para elegir pieza (Alt sobre un hueco) va con los huecos
     local lista = _G.PaperDollFrameItemFlyout
@@ -944,6 +953,9 @@ function Personaje.DibujarEquipo()
     local texto, color = Personaje.TextoNivel()
     c.clase:SetText(texto)
     if color then c.clase:SetTextColor(color.r, color.g, color.b) end
+    -- La descripción del nombre se ajusta a lo más largo
+    local w = math.max(c.nombre:GetStringWidth() or 0, c.clase:GetStringWidth() or 0)
+    if w > 0 then c.cabeza:SetWidth(w + 30) end
     -- GearScore y nivel medio (con el cálculo de NivelObjeto.lua)
     local N = DF.NivelObjeto
     if N and N.Calcular then
@@ -1323,12 +1335,25 @@ local function Titulo(p, texto)
 end
 
 -- Recuadro de abajo del modelo: «GearScore» y el número grande
+-- Fondo de descripción (tooltip) semitransparente, para lo que va encima del modelo
+local BURBUJA = {
+    bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
+    edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+    tile = true, tileSize = 16, edgeSize = 14,
+    insets = { left = 4, right = 4, top = 4, bottom = 4 },
+}
+local function Burbuja(f)
+    f:SetBackdrop(BURBUJA)
+    f:SetBackdropColor(0.05, 0.05, 0.1, 0.75)
+    f:SetBackdropBorderColor(0.7, 0.7, 0.75, 0.9)
+end
+
 local function Recuadro(c, etiqueta, x, r, g, b)
     local f = CreateFrame('Frame', nil, c)
     f:SetWidth(150); f:SetHeight(52)
     f:SetPoint('BOTTOM', x, 12)
-    f:SetFrameLevel(c:GetFrameLevel() + 4)
-    H.Interior(f)
+    f:SetFrameLevel(c:GetFrameLevel() + 6)
+    Burbuja(f)
     f.etiqueta = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
     f.etiqueta:SetPoint('TOP', 0, -6)
     f.etiqueta:SetText(etiqueta)
@@ -1369,11 +1394,17 @@ local function CrearVentana()
     H.Interior(c, true)
     v.centro = c
     -- El nombre con el título, en amarillo y sin fondo: clic para elegir título
-    c.boton = CreateFrame('Button', nil, c)
+    -- Nombre y clase en una descripción encima del modelo
+    c.cabeza = CreateFrame('Frame', nil, c)
+    c.cabeza:SetHeight(48); c.cabeza:SetWidth(240)
+    c.cabeza:SetPoint('TOP', 0, -8)
+    c.cabeza:SetFrameLevel(c:GetFrameLevel() + 6)
+    Burbuja(c.cabeza)
+    c.boton = CreateFrame('Button', nil, c.cabeza)
     c.boton:SetHeight(24)
-    c.boton:SetPoint('TOP', 0, -10)
-    c.boton:SetWidth(240)
-    c.boton:SetFrameLevel(c:GetFrameLevel() + 6)
+    c.boton:SetPoint('TOP', 0, -5)
+    c.boton:SetPoint('LEFT', 6, 0); c.boton:SetPoint('RIGHT', -6, 0)
+    c.boton:SetFrameLevel(c:GetFrameLevel() + 7)
     c.nombre = c.boton:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
     c.nombre:SetPoint('CENTER')
     c.boton.brillo = c.boton:CreateTexture(nil, 'HIGHLIGHT')
@@ -1388,7 +1419,7 @@ local function CrearVentana()
         GameTooltip:Show()
     end)
     c.boton:SetScript('OnLeave', function() GameTooltip:Hide() end)
-    c.clase = c:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+    c.clase = c.cabeza:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
     c.clase:SetPoint('TOP', c.boton, 'BOTTOM', 0, -2)
     c.gs = Recuadro(c, 'GearScore', -80, 1, 0.82, 0)
     c.nivel = Recuadro(c, 'Nivel de objeto', 80, 0.64, 0.21, 0.93)
