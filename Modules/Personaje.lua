@@ -37,8 +37,10 @@ local LETRA_ESTAD = 14                -- tamaño de su letra (la normal es 12)
 local ALTO_SECCION = 24               -- franja de cada sección de estadísticas
 local PASO_RUEDA = 32                 -- lo que baja la rueda del ratón
 -- Vista 2: fichas compactas en el orden del juego
-local ANCHO_FICHA2, ALTO_FICHA2 = 196, 48
-local ALTO_ARMAS2 = 62                -- franja de las armas, abajo
+-- Ficha: icono grande a la izquierda; a la derecha, el nivel arriba y los cuadritos debajo
+local ANCHO_FICHA2, ALTO_FICHA2 = 182, 58
+local LADO_ICONO2, LADO_CUADRO2 = 48, 24
+local ALTO_ARMAS2 = 70                -- franja de las armas, abajo
 local IZQUIERDA2 = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Shirt', 'Tabard', 'Wrist' }
 local DERECHA2 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' }
 local ABAJO2 = { 'MainHand', 'SecondaryHand', 'Ranged', 'Ammo' }
@@ -334,16 +336,21 @@ local function Vertical()
     verticales = {}
 end
 
+-- El hueco del juego en su ficha: más grande en la vista 2
+function Personaje.ColocarHueco(b, fila, s)
+    local compacta = rawget(fila, 'compacta')
+    local escala = (compacta and LADO_ICONO2 or LADO_ICONO) / (LADO_JUEGO[s] or 37)
+    Llevar(b, fila, 'LEFT', fila, 'LEFT', (compacta and 5 or 4) / escala, 0)
+    b:SetScale(escala)
+end
+
 local function Tomar()
     if tomados or not ventana then return end
     tomados = true
     for i, s in ipairs(HUECOS) do
         local b = _G['Character' .. s .. 'Slot']
-        local fila = ventana.filas[i]
         if b then
-            local escala = LADO_ICONO / (LADO_JUEGO[s] or 37)
-            Llevar(b, fila, 'LEFT', fila, 'LEFT', 4 / escala, 0)
-            b:SetScale(escala)
+            Personaje.ColocarHueco(b, ventana.filas[i], s)
             Horizontal(b)
         end
     end
@@ -542,9 +549,11 @@ local function DibujarCuadros(f, lista)
             if not q then q = CrearCuadro(f); f.cuadros[k] = q end
             q:ClearAllPoints()
             -- Abajo, de derecha a izquierda desde el marco del nivel
+            local lado = rawget(f, 'compacta') and LADO_CUADRO2 or LADO_CUADRO
+            q:SetWidth(lado); q:SetHeight(lado)
             if rawget(f, 'compacta') then
-                -- Vista 2: debajo del nombre del hueco, de izquierda a derecha
-                if anterior then q:SetPoint('LEFT', anterior, 'RIGHT', 3, 0) else q:SetPoint('BOTTOMLEFT', f, 'BOTTOMLEFT', LADO_ICONO + 9, 5) end
+                -- Vista 2: debajo del nivel, de izquierda a derecha (el encantamiento primero)
+                if anterior then q:SetPoint('LEFT', anterior, 'RIGHT', 5, 0) else q:SetPoint('TOPLEFT', f.marco, 'BOTTOMLEFT', 0, -3) end
             elseif anterior then q:SetPoint('RIGHT', anterior, 'LEFT', -3, 0) else q:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', -54, 4) end
             anterior = q
             q.tex:SetTexture(d[1])
@@ -1293,15 +1302,25 @@ function Personaje.AplicarVista()
         f:SetHeight(compacta and ALTO_FICHA2 or ALTO_FILA)
         if compacta then f:SetWidth(ANCHO_FICHA2) end
         f.hueco:ClearAllPoints()
+        f.marco:ClearAllPoints()
         if compacta then
-            f.objeto:Hide()
-            f.hueco:SetFontObject(GameFontHighlight)
-            f.hueco:SetPoint('TOPLEFT', LADO_ICONO + 10, -7)
-            f.hueco:SetPoint('RIGHT', f.marco, 'LEFT', -4, 0)
+            -- Solo icono, nivel y cuadritos: el nombre de la pieza y del hueco salen al pasar el ratón
+            f.objeto:Hide(); f.hueco:Hide()
+            f.marco:SetPoint('TOPLEFT', f, 'TOPLEFT', LADO_ICONO2 + 13, -5)
+            f.marco:SetPoint('TOPRIGHT', f, 'TOPRIGHT', -6, -5)
+            f.marco:SetHeight(ALTO_FICHA2 - LADO_CUADRO2 - 13)
         else
-            f.objeto:Show()
-            f.hueco:SetFontObject(GameFontDisableSmall)
+            f.objeto:Show(); f.hueco:Show()
             f.hueco:SetPoint('BOTTOMLEFT', LADO_ICONO + 10, 6)
+            f.marco:SetWidth(44); f.marco:SetHeight(28)
+            f.marco:SetPoint('RIGHT', -4, 0)
+        end
+    end
+    -- Los huecos del juego cambian de tamaño con la ficha
+    if tomados then
+        for i, s in ipairs(HUECOS) do
+            local b = _G['Character' .. s .. 'Slot']
+            if b then Personaje.ColocarHueco(b, v.filas[i], s) end
         end
     end
     -- Los conjuntos (si está su módulo) suben encima de las estadísticas
