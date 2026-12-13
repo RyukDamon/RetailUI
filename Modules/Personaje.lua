@@ -38,17 +38,21 @@ local LETRA_ESTAD = 14                -- tamaño de su letra (la normal es 12)
 local ALTO_SECCION = 24               -- franja de cada sección de estadísticas
 local PASO_RUEDA = 32                 -- lo que baja la rueda del ratón
 -- Vista 2: fichas detalladas en el orden del juego, a los lados del modelo
-local ANCHO_FICHA2, ALTO_FICHA2 = 250, 58
+local ANCHO_FICHA2 = 250
 local ALTO_ARMAS2 = 70                -- franja de las armas, abajo
-local IZQUIERDA2 = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Shirt', 'Tabard', 'Wrist' }
-local DERECHA2 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' }
-local ABAJO2 = { 'MainHand', 'SecondaryHand', 'Ranged', 'Ammo' }
+-- Los dos abalorios van en una ficha (Trinket0 marca su fila); la camisa y el tabardo se
+-- despliegan desde el pecho y la munición desde la pieza a distancia (DESPLEGABLES)
+local IZQUIERDA2 = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist' }
+local DERECHA2 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Finger0', 'Finger1', 'Trinket0' }
+local ABAJO2 = { 'MainHand', 'SecondaryHand', 'Ranged' }
+local DESPLEGABLES = { Chest = { 'Shirt', 'Tabard' }, Ranged = { 'Ammo' } }
+local DESPLEGADO = { Shirt = 'Chest', Tabard = 'Chest', Ammo = 'Ranged' }
 -- Vista 3: modelo a la izquierda y fichas detalladas en dos columnas
 local ANCHO_MODELO3, ANCHO_FICHAS3 = 260, 540
-local LADO_ICONO3 = 42
+local LADO_ICONO3 = 46
 local ARRIBA_FICHAS3 = 6              -- los conjuntos van encima de las estadísticas
-local IZQUIERDA3 = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Shirt', 'Tabard', 'Wrist', 'MainHand', 'Ranged' }
-local DERECHA3 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Finger0', 'Finger1', 'Trinket0', 'Trinket1', 'SecondaryHand', 'Ammo' }
+local IZQUIERDA3 = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist', 'MainHand', 'Ranged' }
+local DERECHA3 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Finger0', 'Finger1', 'Trinket0', 'SecondaryHand' }
 
 local function Combate() return InCombatLockdown and InCombatLockdown() end
 Personaje.Combate = Combate
@@ -633,72 +637,176 @@ local function HuecosDe(cat)
     return lista
 end
 
--- Vista 2: dos columnas a los lados del modelo y las armas abajo, sin rueda
-local function OrdenarVista2()
+-- Dentro de la ficha detallada: nombre y nivel arriba y las líneas debajo, con la letra
+-- según el alto; en media ficha (abalorios) el nombre ocupa varias líneas y el nivel va abajo
+local function TamLetra(t, tam)
+    local fuente, _, borde = t:GetFont()
+    if fuente then t:SetFont(fuente, tam, borde) end
+end
+function Personaje.Diseno(f, alto, media)
+    f.objeto:ClearAllPoints(); f.marco:ClearAllPoints()
+    f.objeto:SetPoint('TOPLEFT', f, 'TOPLEFT', LADO_ICONO3 + 10, -4)
+    f.objeto:SetJustifyV('TOP')
+    f.marco:SetWidth(36); f.marco:SetHeight(15)
+    if media then
+        f.objeto:SetPoint('RIGHT', f, 'RIGHT', -4, 0)
+        f.objeto:SetHeight(alto - 26)
+        f.marco:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', -4, 4)
+        for _, l in ipairs(f.lineas) do l:Hide() end
+        return
+    end
+    f.objeto:SetPoint('RIGHT', f.marco, 'LEFT', -4, 0)
+    f.objeto:SetHeight(13)
+    f.marco:SetPoint('TOPRIGHT', f, 'TOPRIGHT', -4, -3)
+    local paso = math.min(12, (alto - 20) / #f.lineas)
+    for k, l in ipairs(f.lineas) do
+        l:ClearAllPoints()
+        l:SetPoint('TOPLEFT', f, 'TOPLEFT', LADO_ICONO3 + 10, -18 - (k - 1) * paso)
+        l:SetPoint('RIGHT', f, 'RIGHT', -6, 0)
+        l:SetHeight(paso)
+        TamLetra(l, paso >= 11.5 and 11 or 10)
+        l:Show()
+    end
+end
+
+-- Pone una ficha en el equipo; la de los abalorios lleva los dos, uno al lado del otro
+local function PonerFicha(s, x, y, ancho, alto)
     local e = ventana.equipo
-    for _, b in ipairs(ventana.categorias) do b:Hide() end
-    for i = 1, #HUECOS do ventana.filas[i]:Hide() end
-    local ancho, alto
-    local function Poner(s, x, y)
-        local f = ventana.filas[FILA_DE[s]]
+    local function Una(hueco, px, an, media)
+        local f = ventana.filas[FILA_DE[hueco]]
         f:ClearAllPoints()
-        f:SetPoint('TOPLEFT', e, 'TOPLEFT', x, y)
-        f:SetWidth(ancho or ANCHO_FICHA2); f:SetHeight(alto)
-        Personaje.PonerLineas(f, alto)
+        f:SetPoint('TOPLEFT', e, 'TOPLEFT', px, y)
+        f:SetWidth(an); f:SetHeight(alto)
+        Personaje.Diseno(f, alto, media)
         f.alfiler:Hide()
         f:Show()
     end
-    local paso = math.min(62, math.floor((AltoColumna() - ALTO_ARMAS2 - 8) / #IZQUIERDA2))
-    alto = math.min(ALTO_FICHA2, paso - 3)
+    if s == 'Trinket0' then
+        local mitad = math.floor((ancho - 2) / 2)
+        Una('Trinket0', x, mitad, true)
+        Una('Trinket1', x + mitad + 2, ancho - mitad - 2, true)
+    else
+        Una(s, x, ancho, false)
+    end
+end
+
+-- Camisa y tabardo (desde el pecho) y munición (desde la pieza a distancia): una flecha en la
+-- ficha abre debajo un recuadro con ellas, encima de lo demás, sin mover la lista
+local function CrearDesplegable(v, base)
+    local d = CreateFrame('Frame', nil, v)
+    d:SetFrameLevel(v:GetFrameLevel() + 30)
+    d:SetBackdrop(FICHA)
+    d:SetBackdropColor(0.04, 0.04, 0.05, 0.97)
+    d:SetBackdropBorderColor(0.85, 0.68, 0.2, 1)
+    d:EnableMouse(true)
+    d:Hide()
+    local b = CreateFrame('Button', nil, ventana.filas[FILA_DE[base]])
+    b:SetWidth(16); b:SetHeight(16)
+    b:SetPoint('BOTTOMRIGHT', -3, 3)
+    b:SetFrameLevel(ventana.equipo:GetFrameLevel() + 8)
+    b:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up')
+    b:SetPushedTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Down')
+    b:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight', 'ADD')
+    b:SetScript('OnClick', function()
+        if d:IsShown() then d:Hide() else
+            for _, otro in pairs(v.desplegables) do otro:Hide() end
+            d:Show()
+        end
+    end)
+    b:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        GameTooltip:SetText(base == 'Chest' and 'Camisa y tabardo' or 'Munición', 1, 1, 1)
+        GameTooltip:AddLine('Clic: mostrarlos u ocultarlos.', nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    b:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    d.flecha = b
+    return d
+end
+
+-- Mete las fichas desplegables en su recuadro (vistas 2 y 3) o las devuelve a la lista (vista 1)
+local function Desplegables(ancho, alto)
+    local v = ventana
+    if not rawget(v, 'desplegables') then
+        v.desplegables = {}
+        for base in pairs(DESPLEGABLES) do v.desplegables[base] = CrearDesplegable(v, base) end
+    end
+    for base, lista in pairs(DESPLEGABLES) do
+        local d = v.desplegables[base]
+        if vistaActual >= 2 then
+            d.flecha:Show()
+            d:ClearAllPoints()
+            d:SetPoint('TOPLEFT', v.filas[FILA_DE[base]], 'BOTTOMLEFT', -4, 2)
+            d:SetWidth(ancho + 8); d:SetHeight(#lista * (alto + 2) + 6)
+            for k, s in ipairs(lista) do
+                local f = v.filas[FILA_DE[s]]
+                f:SetParent(d)
+                f:SetFrameLevel(d:GetFrameLevel() + 1)
+                f:ClearAllPoints()
+                f:SetPoint('TOPLEFT', d, 'TOPLEFT', 4, -4 - (k - 1) * (alto + 2))
+                f:SetWidth(ancho); f:SetHeight(alto)
+                Personaje.Diseno(f, alto, false)
+                f.alfiler:Hide()
+                f:Show()
+            end
+        else
+            d:Hide(); d.flecha:Hide()
+            for _, s in ipairs(lista) do
+                local f = v.filas[FILA_DE[s]]
+                f:SetParent(v.equipo)
+                f:SetFrameLevel(v.equipo:GetFrameLevel() + 1)
+            end
+        end
+    end
+    -- Los huecos del juego siguen a su ficha (nivel de marco incluido)
+    if tomados then
+        for s in pairs(DESPLEGADO) do
+            local b = _G['Character' .. s .. 'Slot']
+            if b then Personaje.ColocarHueco(b, v.filas[FILA_DE[s]], s) end
+        end
+    end
+end
+
+-- Vista 2: dos columnas a los lados del modelo y las armas abajo, sin rueda
+local function OrdenarVista2()
+    for _, b in ipairs(ventana.categorias) do b:Hide() end
+    for i = 1, #HUECOS do ventana.filas[i]:Hide() end
+    local filas = math.max(#IZQUIERDA2, #DERECHA2)
+    local paso = math.min(80, math.floor((AltoColumna() - ALTO_ARMAS2 - 8) / filas))
+    local alto = math.min(paso - 3, ALTO_ARMAS2 - 8)
     local anchoE = ANCHO_EQUIPO + 8 + ANCHO_CENTRO
-    local derecha = anchoE - 6 - ANCHO_FICHA2
-    for k, s in ipairs(IZQUIERDA2) do Poner(s, 6, -8 - (k - 1) * paso) end
-    for k, s in ipairs(DERECHA2) do Poner(s, derecha, -8 - (k - 1) * paso) end
-    -- Las armas y la munición, centradas (cuatro, para que quede par)
-    local abajo = ABAJO2
-    ancho = math.min(ANCHO_FICHA2, math.floor((anchoE - 12 - (#abajo - 1) * 10) / #abajo))
-    local x = (anchoE - (#abajo * ancho + (#abajo - 1) * 10)) / 2
-    for _, s in ipairs(abajo) do
-        Poner(s, x, -(AltoColumna() - 8 - alto))
+    for k, s in ipairs(IZQUIERDA2) do PonerFicha(s, 6, -8 - (k - 1) * paso, ANCHO_FICHA2, paso - 3) end
+    for k, s in ipairs(DERECHA2) do PonerFicha(s, anchoE - 6 - ANCHO_FICHA2, -8 - (k - 1) * paso, ANCHO_FICHA2, paso - 3) end
+    -- Las armas, centradas
+    local ancho = math.min(ANCHO_FICHA2, math.floor((anchoE - 12 - (#ABAJO2 - 1) * 10) / #ABAJO2))
+    local x = (anchoE - (#ABAJO2 * ancho + (#ABAJO2 - 1) * 10)) / 2
+    for _, s in ipairs(ABAJO2) do
+        PonerFicha(s, x, -(AltoColumna() - 8 - alto), ancho, alto)
         x = x + ancho + 10
     end
+    Desplegables(ANCHO_FICHA2, math.min(paso - 3, 60))
     topeEquipo, desplazEquipo = 0, 0
 end
 
 -- Vista 3: dos columnas de fichas detalladas a la derecha del modelo
 local function OrdenarVista3()
-    local e = ventana.equipo
     for _, b in ipairs(ventana.categorias) do b:Hide() end
     for i = 1, #HUECOS do ventana.filas[i]:Hide() end
-    local paso = math.min(60, math.floor((AltoColumna() - ARRIBA_FICHAS3 - 4) / #IZQUIERDA3))
+    local paso = math.min(80, math.floor((AltoColumna() - ARRIBA_FICHAS3 - 4) / #IZQUIERDA3))
     local ancho = math.floor((ANCHO_FICHAS3 - 18) / 2)
     for col, lista in ipairs({ IZQUIERDA3, DERECHA3 }) do
         for k, s in ipairs(lista) do
-            local f = ventana.filas[FILA_DE[s]]
-            f:ClearAllPoints()
-            f:SetPoint('TOPLEFT', e, 'TOPLEFT', 6 + (col - 1) * (ancho + 6), -ARRIBA_FICHAS3 - (k - 1) * paso)
-            f:SetWidth(ancho); f:SetHeight(paso - 2)
-            Personaje.PonerLineas(f, paso - 2)
-            f.alfiler:Hide()
-            f:Show()
+            PonerFicha(s, 6 + (col - 1) * (ancho + 6), -ARRIBA_FICHAS3 - (k - 1) * paso, ancho, paso - 3)
         end
     end
+    Desplegables(ancho, math.min(paso - 3, 60))
     topeEquipo, desplazEquipo = 0, 0
 end
 
--- Las líneas de la ficha detallada, repartidas en el alto que tenga
-function Personaje.PonerLineas(f, alto)
-    local paso = math.min(10, (alto - 16) / #f.lineas)
-    for k, l in ipairs(f.lineas) do
-        l:ClearAllPoints()
-        l:SetPoint('TOPLEFT', f, 'TOPLEFT', LADO_ICONO3 + 10, -15 - (k - 1) * paso)
-        l:SetPoint('RIGHT', f, 'RIGHT', -6, 0)
-    end
-end
-
--- Debajo del nombre: el encantamiento (verde, o el aviso en rojo si falta) y una línea por
+-- Debajo del nombre: el encantamiento (verde, o el aviso en gris si falta) y una línea por
 -- gema con lo que da, en el color de la gema
-local ROJO, VERDE = '|cffff5555', '|cff40ff40'
+-- Lo que falta (encantamiento, gema) va en gris: ausencia, sin chocar con las gemas rojas
+local GRIS, VERDE = '|cff9d9d9d', '|cff40ff40'
 function Personaje.DibujarDetalles(f, s, enlace)
     local l = f.lineas
     for k = 1, #l do l[k]:SetText('') end
@@ -722,15 +830,15 @@ function Personaje.DibujarDetalles(f, s, enlace)
     elseif enc == true then
         textos[#textos + 1] = VERDE .. 'Encantado|r'
     elseif enc == false then
-        textos[#textos + 1] = ROJO .. 'Sin encantamiento|r'
+        textos[#textos + 1] = GRIS .. 'Sin encantamiento|r'
     end
     if d then
         for _, g in ipairs(d.gemas) do
-            textos[#textos + 1] = '|cff' .. (g[4] or 'ffffff') .. g[2] .. '|r'
+            textos[#textos + 1] = '|cff' .. (g[3] and '9d9d9d' or g[4] or 'ffffff') .. g[2] .. '|r'
         end
     else
         for _, m in ipairs(f.mejoras or {}) do
-            if m.tipo == 'gema' then textos[#textos + 1] = m[2] and 'Gema' or (ROJO .. 'Ranura vacía|r') end
+            if m.tipo == 'gema' then textos[#textos + 1] = m[2] and 'Gema' or (GRIS .. 'Ranura vacía|r') end
         end
     end
     -- Si no caben, las últimas van juntas en la última línea
@@ -742,6 +850,7 @@ function Personaje.OrdenarEquipo()
     if not ventana then return end
     if vistaActual == 2 then return OrdenarVista2() end
     if vistaActual == 3 then return OrdenarVista3() end
+    if rawget(ventana, 'desplegables') then Desplegables(0, 0) end
     local e = ventana.equipo
     local arriba, abajo = -ARRIBA_FILAS, -(AltoColumna() - 6)
     local reliquia = UnitHasRelicSlot and UnitHasRelicSlot('player')
@@ -1320,6 +1429,7 @@ local function CrearVentana()
     v:SetScript('OnHide', function(self)
         if PlaySound then PlaySound('igCharacterInfoClose') end
         self.centro.menu:Hide()
+        for _, d in pairs(rawget(self, 'desplegables') or {}) do d:Hide() end
         Avisar('AlOcultar', self)
     end)
     -- Las estadísticas cambian a menudo: se redibujan como mucho cada 0,2 s
