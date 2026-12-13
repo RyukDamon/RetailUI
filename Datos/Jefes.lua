@@ -7,7 +7,7 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 -- jefes, entradas y pasos dentro de mazmorras; puntos del mundo (entradas, bandas, transportes)
 DF.TamanosMapa = { jefes = 2.8, puntos = 1.3 }
 -- Hora de la última unión de lo editado en el juego (lo escribe «Unir jefes.bat»)
-DF.JefesUnidos = 1797141531
+DF.JefesUnidos = 1797141946
 DF.Jefes = {
     [522] = { "5", "71-78", { -- Ahnkahet
         { n = 1, nombre = "Ancestro Nadox", npc = 29309, x = 0.694, y = 0.274, piso = 1 },
@@ -78,7 +78,7 @@ DF.Jefes = {
         { n = 11, nombre = "Valithria Caminasueños", npc = 36789, x = 0.768, y = 0.739, piso = 5 },
         { n = 12, nombre = "Sindragosa <Reina de los Razaescarcha>", npc = 37755, x = 0.369, y = 0.235, piso = 4 },
         { n = 13, nombre = "El Rey Exánime", npc = 36597, x = 0.498, y = 0.524, piso = 7 },
-    }, { { 0.390, 0.078, 1 }, { 0.316, 0.223, 1, "portalCiudad" }, { 0.391, 0.714, 1, "paso", 2, "portalAzul" }, { 0.716, 0.312, 3, "cofre" } } },
+    }, { { 0.390, 0.078, 1 }, { 0.316, 0.223, 1, "portalCiudad" }, { 0.391, 0.714, 1, "paso", 2, "portalAzul" }, { 0.716, 0.312, 3, "cofre" }, { 0.457, 0.846, 2, "paso", 1, "cuevaAba" }, { 0.516, 0.181, 3, "paso", 5, "cuevaArr" }, { 0.517, 0.759, 3, "paso", 1, "portalAzul" }, { 0.367, 0.922, 4, "paso", 5, "cuevaArr" }, { 0.251, 0.333, 4, "paso", 5, "portalAzul" }, { 0.768, 0.938, 5, "paso", 4, "cuevaAba" }, { 0.519, 0.842, 5, "paso", 3, "cuevaAba" }, { 0.519, 0.535, 5, "paso", 7, "portal" }, { 0.520, 0.728, 5, "paso", 1, "portalAzul" }, { 0.390, 0.869, 1, "paso", 2, "cuevaArr" }, { 0.614, 0.196, 5, "paso", 6, "cuevaAba" }, { 0.426, 0.185, 5, "paso", 6, "cuevaAba" }, { 0.793, 0.404, 6, "paso", 5, "cuevaArr" }, { 0.233, 0.393, 6, "paso", 5, "cuevaArr" }, { 0.499, 0.387, 7, "entrada", nil, "cuevaArr" }, { 0.458, 0.784, 2, "paso", 3, "portalAzul" } } },
     [535] = { "10/25", "80+", { -- Naxxramas
         { n = 1, nombre = "Remendejo", npc = 16028, x = 0.539, y = 0.418, piso = 1 },
         { n = 2, nombre = "Grobbulus", npc = 15931, x = 0.616, y = 0.527, piso = 1 },
@@ -138,7 +138,7 @@ DF.Jefes = {
         { n = 3, nombre = "Campeones de la facción", x = 0.581, y = 0.637, piso = 1 },
         { n = 4, nombre = "Gemelas Val'kyr", x = 0.508, y = 0.527, piso = 1, miembros = { { "Fjola Penívea", 34497 }, { "Eydis Penaumbra", 34496 } } },
         { n = 5, nombre = "Anub'arak", npc = 34564, x = 0.528, y = 0.347, piso = 2 },
-    }, { { 0.534, 0.639, 2, "portalCiudad" } } },
+    }, { { 0.534, 0.639, 2, "portalCiudad" }, { 0.510, 0.302, 1 }, { 0.394, 0.527, 1, "paso", 2, "cuevaAba" } } },
     [529] = { "10/25", "80+", { -- Ulduar
         { n = 1, nombre = "Leviatán de llamas", npc = 33113, x = 0.492, y = 0.390, piso = 1 },
         { n = 2, nombre = "Tajoescama (Opcional)", npc = 33186, x = 0.543, y = 0.265, piso = 0 },

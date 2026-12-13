@@ -245,7 +245,7 @@ local function Crear(f, hijo)
         -- Puntos sueltos: el cofre que deja un jefe y el portal de mago a una ciudad
         for _, clave in ipairs(C.ORDEN_SUELTOS) do
             local s = C.SUELTOS[clave]
-            opciones[#opciones + 1] = { texto = 'Poner: ' .. (clave == 'portalCiudad' and 'Portal a una ciudad' or s[1]),
+            opciones[#opciones + 1] = { texto = 'Poner: ' .. (s[4] or s[1]),
                 ir = function() Poner(clave) end }
         end
         Mapa.AbrirMenu(self, opciones)

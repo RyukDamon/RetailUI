@@ -173,7 +173,20 @@ def main():
             unicas.append(c)
     carpetas = unicas
 
-    # Partidas guardadas de todas las cuentas; la más nueva gana
+    # Hora de la última unión (DF.JefesUnidos en Datos\Jefes.lua): lo editado antes ya está en
+    # el addon y no se vuelve a tomar; así una copia vieja de otra cuenta no pisa lo bueno
+    unidos = 0
+    for c in carpetas:
+        d = os.path.join(c, 'Interface', 'AddOns', 'RetailUI', 'Datos', 'Jefes.lua')
+        if os.path.exists(d):
+            m = re.search(r'^DF\.JefesUnidos = (\d+)', open(d, encoding='utf-8').read(), re.M)
+            if m:
+                unidos = max(unidos, int(m.group(1)))
+
+    def nuevo(cuando):
+        return isinstance(cuando, (int, float)) and cuando > unidos
+
+    # Partidas guardadas de todas las cuentas; gana lo editado más tarde (campo cuando)
     archivos = []
     for c in carpetas:
         archivos += glob.glob(os.path.join(c, 'WTF', 'Account', '*', 'SavedVariables', 'RetailUI.lua'))
@@ -190,19 +203,27 @@ def main():
         g = (((db or {}).get('namespaces') or {}).get('Mapa') or {}).get('global') or {}
         cuenta = os.path.basename(os.path.dirname(os.path.dirname(ruta)))
         for clave, p in (g.get('jefes') or {}).items():
-            if isinstance(p, dict) and p.get('mapa'):
-                # Lo puesto a mano gana a lo visto al matarlo
-                if clave in jefes and jefes[clave].get('manual') and not (p.get('manual') or p.get('oculto')):
-                    continue
+            if isinstance(p, dict) and p.get('mapa') and nuevo(p.get('cuando')):
+                # Lo puesto a mano gana a lo visto al matarlo; entre iguales, lo más reciente
+                if clave in jefes:
+                    a = jefes[clave]
+                    if a.get('manual') and not (p.get('manual') or p.get('oculto')):
+                        continue
+                    if (a.get('manual') or a.get('oculto')) == (p.get('manual') or p.get('oculto')) and a['cuando'] > p['cuando']:
+                        continue
                 jefes[clave] = p
                 cuentas.add(cuenta)
         for clave, p in (g.get('iconos') or {}).items():
-            if isinstance(p, dict) and p.get('mapa') and p.get('icono'):
-                iconos[clave] = p
-                cuentas.add(cuenta)
+            if isinstance(p, dict) and p.get('mapa') and p.get('icono') and nuevo(p.get('cuando')):
+                if clave not in iconos or iconos[clave]['cuando'] < p['cuando']:
+                    iconos[clave] = p
+                    cuentas.add(cuenta)
+        cuandos = g.get('entradasCuando') or {}
         for mapa, l in (g.get('entradas') or {}).items():
-            entradas[mapa] = lista(l)
-            cuentas.add(cuenta)
+            cuando = cuandos.get(mapa)
+            if nuevo(cuando) and (mapa not in entradas or entradas[mapa][0] < cuando):
+                entradas[mapa] = (cuando, lista(l))
+                cuentas.add(cuenta)
         perfiles = (((db or {}).get('namespaces') or {}).get('Mapa') or {}).get('profiles') or {}
         orden = sorted(perfiles, key=lambda k: k != 'Default')
         for campo, clave in (('tamanoJefes', 'jefes'), ('tamanoPuntos', 'puntos')):
@@ -211,6 +232,8 @@ def main():
                 if isinstance(v, (int, float)):
                     tamanos[clave] = v
                     break
+
+    entradas = {m: v[1] for m, v in entradas.items()}
 
     if not jefes and not entradas and not tamanos and not iconos:
         print('No hay nada colocado en ninguna cuenta (revisadas %d).' % len(archivos))

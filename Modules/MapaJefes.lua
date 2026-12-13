@@ -85,8 +85,9 @@ end
 Mapa.EntradasDe = Entradas
 
 -- Lo guardado en la cuenta que ya está en el addon (Datos\Jefes.lua, «Unir jefes.bat») se
--- descarta, así todas las cuentas ven lo mismo: lo igual a los datos, y lo editado antes de la
--- última unión (campo cuando). Lo que no está unido todavía se queda hasta la próxima vez.
+-- descarta, así todas las cuentas ven lo mismo: lo igual a los datos y lo editado antes de la
+-- última unión (campo cuando; sin él es de antes de que existiera y ya se unió). Lo editado
+-- después se queda hasta la próxima unión.
 local function Igual(a, b) return a and b and math.abs(a - b) < 0.0015 end
 local function MismasEntradas(a, b)
     if #a ~= #b then return false end
@@ -106,7 +107,7 @@ function Mapa.PodarJefes()
     local g = Mapa.global
     if not (g and DF.Jefes) then return 0 end
     local unidos = DF.JefesUnidos or 0
-    local function Viejo(p) return p.cuando and p.cuando <= unidos end
+    local function Viejo(p) return unidos > 0 and (not p.cuando or p.cuando <= unidos) end
     local quitados = 0
     for id, datos in pairs(DF.Jefes) do
         for _, e in ipairs(datos[3] or {}) do
@@ -125,7 +126,7 @@ function Mapa.PodarJefes()
         local en = g.entradas and g.entradas[id]
         if en then
             local cuando = g.entradasCuando and g.entradasCuando[id]
-            if MismasEntradas(en, datos[4] or {}) or (cuando and cuando <= unidos) then
+            if MismasEntradas(en, datos[4] or {}) or (unidos > 0 and (not cuando or cuando <= unidos)) then
                 g.entradas[id] = nil
                 if g.entradasCuando then g.entradasCuando[id] = nil end
                 quitados = quitados + 1
@@ -194,6 +195,9 @@ local function Clic(pin, p, boton)
     Mapa.ElegirJefe(p.mapa, p.entrada)
 end
 
+-- Puntos sueltos (cofre, portales): se definen más abajo
+local SUELTOS
+
 -- Entradas, salidas y pasos de piso
 local function TooltipEntrada(pin, p)
     GameTooltip:SetOwner(pin, 'ANCHOR_RIGHT')
@@ -238,11 +242,12 @@ local ICONOS = {
     { 'tele', 'Teletransportador', 'tele' },
 }
 -- Puntos sueltos que se ponen como una entrada (cuarto campo = su clave): { nombre, tipo de punto, ayuda }
-local SUELTOS = {
+SUELTOS = {
     cofre = { 'Cofre', 'cofre', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!' },
-    portalCiudad = { 'Portal', 'portalCiudad', 'Un portal de mago: úsalo para ir a la ciudad.' },
+    portalCiudad = { 'Portal', 'portalCiudad', 'Un portal de mago: úsalo para ir a la ciudad.', 'Portal a una ciudad (azul)' },
+    portalCiudadRojo = { 'Portal', 'portalCiudadRojo', 'Un portal de mago: úsalo para ir a la ciudad.', 'Portal a una ciudad (rojo)' },
 }
-local ORDEN_SUELTOS = { 'cofre', 'portalCiudad' }
+local ORDEN_SUELTOS = { 'cofre', 'portalCiudad', 'portalCiudadRojo' }
 local function IconoDe(clave)
     for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
     return ICONOS[1]
