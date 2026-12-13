@@ -631,6 +631,8 @@ local function AbrirPorNumero(id)
 end
 
 function Mapa.MapaActual()
+    -- Mazmorra antigua que el juego no trae (MapaPropio.lua)
+    if Mapa.propio then return Mapa.propio.id, Mapa.propio.piso end
     local crudo = GetCurrentMapAreaID and GetCurrentMapAreaID() or 0
     local piso = GetCurrentMapDungeonLevel and GetCurrentMapDungeonLevel() or 0
     local nombres = DF.DatosMapas and DF.DatosMapas.nombres
@@ -644,6 +646,20 @@ end
 
 -- Lleva el mapa a otro, por su número de las tablas de RetailUI
 function Mapa.IrAMapa(id, piso)
+    if not id then return end
+    -- Mapas que el juego no trae: los dibuja el addon (MapaPropio.lua)
+    if Mapa.AbrirPropio and Mapa.AbrirPropio(id, piso) then return end
+    Mapa.IrAMapaJuego(id, piso)
+end
+
+-- Mapas que avisan al cambiar el mapa propio (además de WORLD_MAP_UPDATE del juego)
+local oyentesMapa = {}
+function Mapa.AlCambiarMapa(fn) oyentesMapa[#oyentesMapa + 1] = fn end
+function Mapa.AvisarCambioMapa()
+    for _, fn in ipairs(oyentesMapa) do fn() end
+end
+
+function Mapa.IrAMapaJuego(id, piso)
     if not id then return end
     -- Zonas y continentes se abren por su nombre, sin depender del número
     local datos = DF.DatosMapas

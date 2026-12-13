@@ -79,6 +79,7 @@ Modules\MapaRuta.lua
 Modules\MapaPestanas.lua
 # Puntos del mapa: mazmorras, transportes y servicios (datos generados del cliente)
 Datos\Mapas.lua
+Datos\MapasPropios.lua
 Datos\MapaPuntos.lua
 Datos\NPCsConocidos.lua
 Datos\NPCsCiudades.lua
@@ -90,6 +91,8 @@ Modules\MapaPuntos.lua
 Modules\MapaPuntosAprender.lua
 Modules\MapaZoom.lua
 Modules\MapaJefes.lua
+# Mapas de las mazmorras de Vanilla y BC que el juego no trae (imágenes en Textures\Mazmorras)
+Modules\MapaPropio.lua
 # Herramienta para armar los datos del mapa; se puede quitar sin romper nada
 Modules\MapaJefesEditar.lua
 # Editor: ventana para elegir el icono de un jefe; se puede quitar

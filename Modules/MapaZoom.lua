@@ -77,7 +77,7 @@ end
 -- Flecha del jugador con zoom
 
 function Mapa.PonerFlecha()
-    if not (vista and PositionWorldMapArrowFrame) or zoom == 1 then return end
+    if not (vista and PositionWorldMapArrowFrame) or zoom == 1 or Mapa.propio then return end
     local x, y = GetPlayerMapPosition('player')
     if not x or (x == 0 and y == 0) then return end
     local px, py = x * ANCHO, y * ALTO

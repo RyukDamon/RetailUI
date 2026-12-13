@@ -116,6 +116,8 @@ end
 
 -- Posición del jugador en su zona, sin cambiar el mapa que se está mirando
 function Mapa.PosicionJugador()
+    -- En un mapa propio el juego no da la posición: la estimada (MapaPropioFlecha.lua), si está
+    if Mapa.propio then return Mapa.PosicionEstimada and Mapa.PosicionEstimada() end
     if not (SetMapToCurrentZone and GetPlayerMapPosition) then return end
     local abierto = WorldMapFrame and WorldMapFrame:IsShown()
     local c, z = GetCurrentMapContinent(), GetCurrentMapZone()
@@ -399,6 +401,7 @@ local function CrearCapa()
     capa:SetFrameLevel((WORLDMAP_POI_FRAMELEVEL or 100) - 5)
     capa:RegisterEvent('WORLD_MAP_UPDATE')
     capa:SetScript('OnEvent', Mapa.RefrescarPuntos)
+    Mapa.AlCambiarMapa(Mapa.RefrescarPuntos)
     WorldMapFrame:HookScript('OnShow', Mapa.RefrescarPuntos)
     hooksecurefunc(WorldMapDetailFrame, 'SetScale', Mapa.RefrescarPuntos)
     Mapa.AlCambiar(function(campo)

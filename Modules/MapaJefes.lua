@@ -718,7 +718,7 @@ local automatico
 local ultimo
 local avisos = CreateFrame('Frame')
 avisos:RegisterEvent('WORLD_MAP_UPDATE')
-avisos:SetScript('OnEvent', function()
+local function AlCambiar()
     if not (Mapa.panel and WorldMapFrame:IsShown()) then return end
     local id, piso = Mapa.MapaActual()
     local clave = id .. ':' .. (piso or 0)
@@ -732,4 +732,6 @@ avisos:SetScript('OnEvent', function()
         automatico = nil
         Mapa.CambiarModo('misiones')
     end
-end)
+end
+avisos:SetScript('OnEvent', AlCambiar)
+Mapa.AlCambiarMapa(AlCambiar)

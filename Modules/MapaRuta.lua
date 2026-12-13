@@ -18,6 +18,7 @@ local function Lista(...)
 end
 
 local function NombrePiso(i)
+    if Mapa.propio then return string.format(FLOOR_NUMBER or 'Piso %d', i) end
     local mapa = strupper(GetMapInfo and GetMapInfo() or '')
     local n = i
     if DungeonUsesTerrainMap and DungeonUsesTerrainMap() then n = i - 1 end
@@ -47,7 +48,10 @@ function Mapa.Ruta()
     local c = GetCurrentMapContinent and GetCurrentMapContinent() or COSMICO
     local z = GetCurrentMapZone and GetCurrentMapZone() or 0
     local instancia
-    if c == COSMICO and (GetMapInfo and GetMapInfo() or 'Cosmic') ~= 'Cosmic' then
+    if Mapa.propio then
+        local ci, zi, nombre = DeInstancia()
+        c, z, instancia = ci or COSMICO, zi or 0, nombre or '?'
+    elseif c == COSMICO and (GetMapInfo and GetMapInfo() or 'Cosmic') ~= 'Cosmic' then
         local ci, zi, nombre = DeInstancia()
         instancia = nombre or (GetRealZoneText and GetRealZoneText()) or '?'
         if ci then c, z = ci, zi end
@@ -88,6 +92,18 @@ function Mapa.Ruta()
     if instancia then
         -- Mapa de una mazmorra o banda
         partes[#partes + 1] = { texto = instancia }
+    end
+    local propio = Mapa.propio
+    if propio and Mapa.Propio then
+        local lista = Mapa.Propio.Pisos(propio.id)
+        if #lista > 1 then
+            local menu = {}
+            for _, i in ipairs(lista) do
+                menu[#menu + 1] = Opcion(NombrePiso(i), i == propio.piso, function() Mapa.IrAMapa(propio.id, i) end)
+            end
+            partes[#partes + 1] = { texto = NombrePiso(math.max(propio.piso, 1)), menu = menu }
+        end
+        return partes
     end
     local pisos = GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0
     if pisos > 1 then
@@ -358,6 +374,7 @@ function Mapa.CrearRuta(ventana)
 
     barra:RegisterEvent('WORLD_MAP_UPDATE')
     barra:SetScript('OnEvent', function(self) if self:IsVisible() then self:Refrescar() end end)
+    Mapa.AlCambiarMapa(function() if barra:IsVisible() then barra:Refrescar() end end)
     barra:SetScript('OnShow', function(self) self:Refrescar() end)
     return barra
 end
