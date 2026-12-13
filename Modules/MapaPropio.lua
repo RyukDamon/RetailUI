@@ -77,14 +77,7 @@ end
 local function CrearCapa()
     if capa or not WorldMapDetailFrame then return capa end
     capa = CreateFrame('Frame', 'RetailUIMapaPropio', WorldMapDetailFrame)
-    capa:SetAllPoints(WorldMapDetailFrame)
-    capa:SetFrameLevel(WorldMapDetailFrame:GetFrameLevel() + 1)
     capa:EnableMouse(false)
-    capa.fondo = capa:CreateTexture(nil, 'BACKGROUND')
-    capa.fondo:SetAllPoints()
-    capa.fondo:SetTexture(0, 0, 0, 1)
-    capa.piezas = {}
-    for i = 1, 12 do capa.piezas[i] = capa:CreateTexture(nil, 'ARTWORK') end
     capa:Hide()
     -- Lo del mapa de debajo (jugador, grupo, misiones) no tiene que ver con esta mazmorra
     capa:SetScript('OnUpdate', function()
@@ -95,23 +88,27 @@ local function CrearCapa()
     return capa
 end
 
--- Las 12 piezas (4 x 3 de 256) del piso, con la medida del mapa
+-- Las 12 piezas (4 x 3 de 256) del piso van en las mismas piezas del mapa del juego
+-- (WorldMapDetailTile), así los iconos, la flecha y el zoom quedan encima como siempre
 local function Dibujar()
     local p = Mapa.propio
     if not (p and CrearCapa()) then return end
     local m = DF.MapasPropios[p.id]
-    local ancho = WorldMapDetailFrame:GetWidth()
-    ancho = (ancho and ancho > 0) and ancho or 1002
-    local lado = ancho / 1002 * 256
     local nombre = p.piso > 0 and (m[1] .. p.piso .. '_') or m[1]
-    for i, t in ipairs(capa.piezas) do
-        local col, fila = (i - 1) % 4, math.floor((i - 1) / 4)
-        t:ClearAllPoints()
-        t:SetWidth(lado); t:SetHeight(lado)
-        t:SetPoint('TOPLEFT', capa, 'TOPLEFT', col * lado, -fila * lado)
-        t:SetTexture(RUTA .. m[1] .. '\\' .. nombre .. i)
+    for i = 1, NUM_WORLDMAP_DETAIL_TILES or 12 do
+        local t = _G['WorldMapDetailTile' .. i]
+        if t then t:SetTexture(RUTA .. m[1] .. '\\' .. nombre .. i) end
+    end
+    -- Las zonas exploradas del mapa de debajo no van aquí
+    for i = 1, NUM_WORLDMAP_OVERLAYS or 0 do
+        local t = _G['WorldMapOverlay' .. i]
+        if t then t:Hide() end
     end
     capa:Show()
+end
+-- El juego vuelve a poner sus piezas en cada actualización: se ponen las nuestras otra vez
+if WorldMapFrame_Update then
+    hooksecurefunc('WorldMapFrame_Update', function() if Mapa.propio then Dibujar() end end)
 end
 
 -----------------------------------
@@ -135,6 +132,12 @@ function Propio.Salir()
     if not Mapa.propio then return end
     Mapa.propio = nil
     if capa then capa:Hide() end
+    -- El juego vuelve a poner las piezas de su mapa
+    if WorldMapFrame_Update and WorldMapFrame and WorldMapFrame:IsShown() then
+        activando = true
+        WorldMapFrame_Update()
+        activando = false
+    end
     Avisar()
 end
 

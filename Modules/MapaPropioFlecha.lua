@@ -49,6 +49,8 @@ function Flecha.Olvidar() est = nil end
 
 -- Piso en el que debería abrirse el mapa (lo usa MapaPropio.lua)
 function Mapa.PisoEstimado(id)
+    -- Si aún no se empezó (se abrió el mapa antes del aviso de entrada), se empieza ahora
+    if (not est or est.id ~= id) and Propio.DelJugador() == id then Flecha.Entrar(id) end
     return est and est.id == id and est.piso or nil
 end
 

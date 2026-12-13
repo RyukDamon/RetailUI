@@ -159,7 +159,12 @@ local function CrearCoordenadas()
         if espera < 0.05 then return end
         espera = 0
         local x, y = GetPlayerMapPosition('player')
-        if x and (x ~= 0 or y ~= 0) then
+        -- En los mapas propios, la posición estimada (con ~ porque es aproximada)
+        local _, piso, ex, ey
+        if Mapa.propio and Mapa.PosicionEstimada then _, piso, ex, ey = Mapa.PosicionEstimada() end
+        if ex and piso == Mapa.propio.piso then
+            self.jugador:SetFormattedText('Jugador: ~%.1f, %.1f', ex * 100, ey * 100)
+        elseif x and (x ~= 0 or y ~= 0) and not Mapa.propio then
             self.jugador:SetFormattedText('Jugador: %.2f, %.2f', x * 100, y * 100)
         else
             self.jugador:SetText('Jugador: --')
