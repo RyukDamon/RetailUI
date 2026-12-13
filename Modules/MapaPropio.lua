@@ -63,7 +63,7 @@ end
 -- Dibujo
 
 local capa
-local ESCONDER = { 'WorldMapPlayer', 'WorldMapPOIFrame', 'WorldMapCorpse', 'WorldMapDeathRelease', 'WorldMapBlobFrame' }
+local ESCONDER = { 'WorldMapPlayer', 'WorldMapPOIFrame', 'WorldMapCorpse', 'WorldMapDeathRelease', 'WorldMapBlobFrame', 'WorldMapHighlight' }
 for i = 1, 4 do ESCONDER[#ESCONDER + 1] = 'WorldMapParty' .. i end
 for i = 1, 40 do ESCONDER[#ESCONDER + 1] = 'WorldMapRaid' .. i end
 
@@ -82,6 +82,9 @@ local function CrearCapa()
     -- Lo del mapa de debajo (jugador, grupo, misiones) no tiene que ver con esta mazmorra
     capa:SetScript('OnUpdate', function()
         Esconder(0)
+        -- Nombre de la zona de debajo al pasar el ratón
+        if WorldMapFrameAreaLabel then WorldMapFrameAreaLabel:SetText('') end
+        if WorldMapFrameAreaDescription then WorldMapFrameAreaDescription:SetText('') end
         if ShowWorldMapArrowFrame then ShowWorldMapArrowFrame(nil) end
     end)
     capa:SetScript('OnHide', function() Esconder(1) end)
@@ -99,10 +102,14 @@ local function Dibujar()
         local t = _G['WorldMapDetailTile' .. i]
         if t then t:SetTexture(RUTA .. m[1] .. '\\' .. nombre .. i) end
     end
-    -- Las zonas exploradas del mapa de debajo no van aquí
+    -- Las zonas exploradas y los pueblos y posadas del mapa de debajo no van aquí
     for i = 1, NUM_WORLDMAP_OVERLAYS or 0 do
         local t = _G['WorldMapOverlay' .. i]
         if t then t:Hide() end
+    end
+    for i = 1, NUM_WORLDMAP_POIS or 0 do
+        local f = _G['WorldMapFramePOI' .. i]
+        if f then f:Hide() end
     end
     capa:Show()
 end
@@ -192,7 +199,17 @@ local function AlAbrir()
     Propio.Activar(id, piso)
 end
 
+-- El clic izquierdo entraría a una zona del mapa de debajo: en un mapa propio no hace nada.
+-- Se registra al abrir el mapa por primera vez, detrás de los demás (editor, colocar).
+local clicRegistrado
+local function RegistrarClic()
+    if clicRegistrado or not Mapa.AlClicMapa then return end
+    clicRegistrado = true
+    Mapa.AlClicMapa(function() return Mapa.propio ~= nil end)
+end
+
 if WorldMapFrame then
+    WorldMapFrame:HookScript('OnShow', RegistrarClic)
     WorldMapFrame:HookScript('OnShow', AlAbrir)
     WorldMapFrame:HookScript('OnHide', function() Propio.Salir() end)
     if WorldMapDetailFrame then hooksecurefunc(WorldMapDetailFrame, 'SetScale', function() if Mapa.propio then Dibujar() end end) end

@@ -78,8 +78,26 @@ for nombre, fn in pairs(GANCHOS) do
 end
 
 -- Dirección del movimiento respecto a donde miras (radianes; a la izquierda es positivo)
-local function Rumbo()
+-- El juego mueve al personaje con las teclas sin pasar por esas funciones (solo las usan
+-- macros y otros addons), y no hay forma de leer el teclado. Pero al retroceder se va a una
+-- velocidad fija más lenta: 4,5 contra 7 corriendo (2,5 contra 4,72 nadando), y se mantiene
+-- la proporción con montura o aumentos de velocidad. De lado se va a la misma velocidad que
+-- hacia delante: eso no se puede saber y lo corrigen los jefes, las subzonas o arrastrar.
+local referencia, nadando -- última velocidad hacia delante
+local function HaciaAtras(v)
+    local agua = IsSwimming and IsSwimming() and true or false
+    if agua ~= nadando then nadando, referencia = agua, nil end
+    local proporcion = agua and 2.5 / 4.722 or 4.5 / 7
+    if referencia and math.abs(v / referencia - proporcion) < 0.04 then return true end
+    referencia = v
+    return false
+end
+Flecha.HaciaAtras = HaciaAtras
+function Flecha.Referencia(v) referencia, nadando = v, false end
+
+local function Rumbo(v)
     local adelante = teclas.adelante - teclas.atras
+    if adelante == 0 and v and HaciaAtras(v) then adelante = -1 end
     if teclas.auto then adelante = math.max(adelante, 1) end
     -- Los dos botones del ratón también hacen avanzar
     if IsMouseButtonDown and IsMouseButtonDown('LeftButton') and IsMouseButtonDown('RightButton') then adelante = 1 end
@@ -95,7 +113,7 @@ function Flecha.Avanzar(dt)
     if not est or not GetUnitSpeed or not GetPlayerFacing then return end
     local v = GetUnitSpeed('player') or 0
     if v <= 0 then return end
-    local angulo = (GetPlayerFacing() or 0) + Rumbo()
+    local angulo = (GetPlayerFacing() or 0) + Rumbo(v)
     -- Mirando al norte (0) se avanza hacia +X del mundo; girando a la izquierda, hacia +Y (oeste)
     est.wx = est.wx + math.cos(angulo) * v * dt
     est.wy = est.wy + math.sin(angulo) * v * dt
@@ -289,7 +307,7 @@ function Flecha.Dibujar()
     if not x or x < 0 or x > 1 or y < 0 or y > 1 then boton:Hide(); return end
     boton:ClearAllPoints()
     boton:SetPoint('CENTER', WorldMapDetailFrame, 'TOPLEFT', x * WorldMapDetailFrame:GetWidth(), -y * WorldMapDetailFrame:GetHeight())
-    Girar(boton.t, -(GetPlayerFacing and GetPlayerFacing() or 0))
+    Girar(boton.t, GetPlayerFacing and GetPlayerFacing() or 0)
     boton:SetAlpha(est.seguro and 1 or 0.6)
     boton:Show()
 end
