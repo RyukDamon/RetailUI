@@ -11,6 +11,22 @@ DF.PersonajeDetalles = Detalles
 
 local COLOR_HUECO = { Red = 'roja', Yellow = 'amarilla', Blue = 'azul', Meta = 'meta', Prismatic = 'prismática' }
 
+-- Color del texto de cada gema según su tipo (el subtipo del objeto, en español o inglés);
+-- azules y moradas en tonos pastel claros para que se lean sobre el fondo oscuro
+local COLOR_GEMA = {
+    rojo = 'ff6464', red = 'ff6464',
+    amarillo = 'ffe060', yellow = 'ffe060',
+    azul = '9ccfff', blue = '9ccfff',
+    morado = 'd8b0ff', purple = 'd8b0ff',
+    verde = '8ee88e', green = '8ee88e',
+    naranja = 'ffad5c', orange = 'ffad5c',
+    meta = 'e8e8e8', ['prismático'] = 'ffffff', prismatic = 'ffffff', simple = 'ffffff',
+}
+local COLOR_RANURA = { Red = 'rojo', Yellow = 'amarillo', Blue = 'azul', Meta = 'meta', Prismatic = 'prismático' }
+function Detalles.ColorGema(tipo)
+    return COLOR_GEMA[string.lower(tipo or '')] or 'ffffff'
+end
+
 local lector
 local function Lineas(enlace)
     local item = enlace and enlace:match('item:[%-%d:]+')
@@ -41,7 +57,7 @@ end
 
 local cache = {}
 
--- { heroico = true|nil, encantamiento = texto|nil, gemas = { { icono, texto, vacia } } }
+-- { heroico = true|nil, encantamiento = texto|nil, gemas = { { icono, texto, vacia, color } } }
 function Detalles.De(hueco, enlace)
     if not enlace then return end
     local clave = hueco .. enlace
@@ -58,7 +74,7 @@ function Detalles.De(hueco, enlace)
         for _, l in ipairs(sin) do vistas[l] = (vistas[l] or 0) + 1 end
         for _, l in ipairs(con) do
             if (vistas[l] or 0) > 0 then vistas[l] = vistas[l] - 1
-            elseif not d.encantamiento then d.encantamiento = l end
+            elseif not d.encantamiento then d.encantamiento = (l:gsub('^[^:]*[Ee]ncantad[oa]: ', ''):gsub('^Enchanted: ', '')) end
         end
     end
     -- Gemas puestas y huecos vacíos (en el mismo orden que los cuadritos)
@@ -69,10 +85,11 @@ function Detalles.De(hueco, enlace)
                 k = k + 1
                 local nombre, enlaceGema
                 if GetItemGem then nombre, enlaceGema = GetItemGem(enlace, k) end
-                d.gemas[#d.gemas + 1] = { m[1], enlaceGema and EfectoGema(enlaceGema, nombre) or nombre or 'Gema' }
+                local tipo = enlaceGema and GetItemInfo and select(7, GetItemInfo(enlaceGema))
+                d.gemas[#d.gemas + 1] = { m[1], enlaceGema and EfectoGema(enlaceGema, nombre) or nombre or 'Gema', nil, Detalles.ColorGema(tipo) }
             else
                 local color = m[1]:match('EmptySocket%-(%a+)')
-                d.gemas[#d.gemas + 1] = { m[1], 'Ranura ' .. (COLOR_HUECO[color] or '') .. ' vacía', true }
+                d.gemas[#d.gemas + 1] = { m[1], 'Ranura ' .. (COLOR_HUECO[color] or '') .. ' vacía', true, Detalles.ColorGema(COLOR_RANURA[color]) }
             end
         end
     end
