@@ -65,6 +65,74 @@ local grupoVisto -- especialización que se está mirando (1 o 2)
 local insp
 local function Insp() return insp ~= nil end
 
+-- Talentos guardados de cada inspeccionado (por GUID): al llegar del servidor se copian y desde
+-- entonces la ventana los lee de la copia, así no se pierden si se aleja, si cambias de
+-- objetivo o si otro addon inspecciona a otro. Las funciones del juego que la ventana usa
+-- se cubren aquí: con «inspeccionado» y copia, contestan desde la copia.
+local fotos = {}
+local API = _G
+local function Foto() return insp and insp.foto end
+local function Empaquetar(...) return { n = select('#', ...), ... } end
+local function Abrir(t) if t then return unpack(t, 1, t.n) end end
+local function Juego(nombre, ...)
+    local f = API[nombre]
+    if f then return f(...) end
+end
+local function GetNumTalentTabs(i, p)
+    if i and Foto() then return #Foto().arboles end
+    return Juego('GetNumTalentTabs', i, p)
+end
+local function GetNumTalents(t, i, p)
+    if i and Foto() then local a = Foto().arboles[t]; return a and #a.talentos or 0 end
+    return Juego('GetNumTalents', t, i, p)
+end
+local function GetTalentTabInfo(t, i, p, g)
+    if i and Foto() then local a = Foto().arboles[t]; return Abrir(a and a.info) end
+    return Juego('GetTalentTabInfo', t, i, p, g)
+end
+local function GetTalentInfo(t, k, i, p, g)
+    if i and Foto() then local a = Foto().arboles[t]; local x = a and a.talentos[k]; return Abrir(x and x.info) end
+    return Juego('GetTalentInfo', t, k, i, p, g)
+end
+local function GetTalentPrereqs(t, k, i, p, g)
+    if i and Foto() then local a = Foto().arboles[t]; local x = a and a.talentos[k]; return Abrir(x and x.req) end
+    return Juego('GetTalentPrereqs', t, k, i, p, g)
+end
+local function GetUnspentTalentPoints(i, p, g)
+    if i and Foto() then return Foto().libres end
+    return Juego('GetUnspentTalentPoints', i, p, g)
+end
+local function GetActiveTalentGroup(i, p)
+    if i and Foto() then return Foto().grupo end
+    return Juego('GetActiveTalentGroup', i, p)
+end
+
+-- Copia los talentos que acaban de llegar del inspeccionado (nada si no son de su clase)
+local function Fotografiar()
+    local g = Juego('GetActiveTalentGroup', true) or 1
+    local n = Juego('GetNumTalentTabs', true, false) or 0
+    if n == 0 then return end
+    local f = { grupo = g, arboles = {}, libres = Juego('GetUnspentTalentPoints', true, false, g) or 0 }
+    for t = 1, n do
+        local a = { info = Empaquetar(Juego('GetTalentTabInfo', t, true, false, g)), talentos = {} }
+        for k = 1, (Juego('GetNumTalents', t, true, false) or 0) do
+            a.talentos[k] = { info = Empaquetar(Juego('GetTalentInfo', t, k, true, false, g)),
+                req = Empaquetar(Juego('GetTalentPrereqs', t, k, true, false, g)) }
+        end
+        f.arboles[t] = a
+    end
+    -- El fondo del árbol dice la clase («DeathKnightBlood»): si no es la suya, son de otro
+    local fondo = f.arboles[1].info[4]
+    local clase = insp and insp.clase and insp.clase:gsub('_', '')
+    if type(fondo) == 'string' and clase and not fondo:upper():find('^' .. clase) then return end
+    return f
+end
+
+-- ¿Sigue siendo el inspeccionado quien está en esa unidad?
+local function InspVivo()
+    return insp and UnitExists(insp.unidad) and (not insp.guid or UnitGUID(insp.unidad) == insp.guid)
+end
+
 local function Grupo()
     if insp then return (GetActiveTalentGroup and GetActiveTalentGroup(true)) or 1 end
     return grupoVisto or (GetActiveTalentGroup and GetActiveTalentGroup()) or 1
@@ -263,7 +331,14 @@ local function CrearBotonTalento(a, i)
     end)
     b:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-        GameTooltip:SetTalent(a.arbol, self.indice, Insp(), false, Grupo(), true)
+        if Insp() and Foto() and not InspVivo() then
+            -- De lejos el juego ya no tiene sus talentos: nombre y rango de la copia
+            local nombre, _, _, _, rango, maximo = GetTalentInfo(a.arbol, self.indice, true, false, Grupo())
+            GameTooltip:SetText(nombre or '?', 1, 1, 1)
+            GameTooltip:AddLine('Rango ' .. (rango or 0) .. '/' .. (maximo or 0), 1, 0.82, 0)
+        else
+            GameTooltip:SetTalent(a.arbol, self.indice, Insp(), false, Grupo(), true)
+        end
         if EsActivo() then
             GameTooltip:AddLine(' ')
             GameTooltip:AddLine('Clic: poner un punto  -  Clic derecho: quitarlo', 0.6, 0.6, 0.6)
@@ -806,7 +881,7 @@ function RefrescarTodo()
     local nombreClase = insp and insp.nombreClase or UnitClass('player') or ''
     if insp then nombreClase = insp.nombre .. ' (' .. nombreClase .. ')' end
     -- «Guerrero · Nivel 80 — Especialización: Protección (Principal)»
-    local nivel = UnitLevel(insp and insp.unidad or 'player') or 0
+    local nivel = (insp and insp.nivel) or UnitLevel('player') or 0
     ventana.clase:SetText(string.format('|cff%02x%02x%02x%s|r · Nivel %d — Especialización: |cffffffff%s|r (%s)',
         c.r * 255, c.g * 255, c.b * 255, nombreClase, nivel, Talentos.NombreEsp(Grupo()), Grupo() == 1 and 'Principal' or 'Secundaria'))
     Talentos.PonerIconoClase()
@@ -1165,7 +1240,7 @@ local function CrearVentana()
     end)
     v:SetScript('OnShow', function()
         PlaySound('TalentScreenOpen')
-        if v.retrato then SetPortraitTexture(v.retrato, insp and insp.unidad or 'player') end
+        if v.retrato then SetPortraitTexture(v.retrato, (insp and InspVivo()) and insp.unidad or 'player') end
         grupoVisto = nil
         Refrescar()
     end)
@@ -1208,21 +1283,34 @@ function Talentos.BotonesInspeccion()
 end
 
 -- Abre la ventana con los talentos de la unidad inspeccionada
-function Talentos.Inspeccionar(unidad)
-    if not db or not unidad or not UnitExists(unidad) then return end
-    local nombreClase, clase = UnitClass(unidad)
-    insp = { unidad = unidad, nombre = UnitName(unidad) or '?', clase = clase, nombreClase = nombreClase }
-    -- Se piden sus talentos al servidor; al llegar (INSPECT_TALENT_READY) se vuelve a dibujar
-    if NotifyInspect and CanInspect and CanInspect(unidad) then NotifyInspect(unidad) end
+-- guardado (opcional): { guid, nombre, clase, nombreClase, nivel } para abrirlo de lejos con su copia
+function Talentos.Inspeccionar(unidad, guardado)
+    if not db or not unidad then return end
+    if guardado and guardado.guid and fotos[guardado.guid] and not (UnitExists(unidad) and UnitGUID(unidad) == guardado.guid) then
+        insp = { unidad = unidad, guid = guardado.guid, nombre = guardado.nombre or '?', clase = guardado.clase,
+            nombreClase = guardado.nombreClase, nivel = guardado.nivel, foto = fotos[guardado.guid] }
+    else
+        if not UnitExists(unidad) then return end
+        local nombreClase, clase = UnitClass(unidad)
+        local guid = UnitGUID and UnitGUID(unidad)
+        insp = { unidad = unidad, guid = guid, nombre = UnitName(unidad) or '?', clase = clase, nombreClase = nombreClase,
+            nivel = UnitLevel(unidad), foto = guid and fotos[guid], esperando = true }
+        -- Se piden sus talentos al servidor; al llegar (INSPECT_TALENT_READY) se copian y se dibujan
+        if NotifyInspect and CanInspect and CanInspect(unidad) then NotifyInspect(unidad) end
+    end
     if not ventana then CrearVentana() end
     grupoVisto = nil
     if ventana:IsShown() then
-        if ventana.retrato then SetPortraitTexture(ventana.retrato, unidad) end
+        if ventana.retrato and InspVivo() then SetPortraitTexture(ventana.retrato, unidad) end
         Refrescar()
     else
         ventana:Show()
     end
 end
+
+function Talentos.TieneFoto(guid) return guid and fotos[guid] ~= nil end
+function Talentos.GuidInspeccionado() return insp and insp.guid end
+Talentos.InspVivo = function() return InspVivo() and true or false end
 
 function Talentos.SalirInspeccion()
     insp = nil
@@ -1350,6 +1438,13 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
     end
     -- Llegaron los talentos del inspeccionado: se dibujan
     if evento == 'INSPECT_TALENT_READY' then
+        if insp and insp.esperando and InspVivo() then
+            local f = Fotografiar()
+            if f then
+                fotos[insp.guid or insp.unidad] = f
+                insp.foto, insp.esperando = f, nil
+            end
+        end
         if insp then Refrescar() end
         return
     end

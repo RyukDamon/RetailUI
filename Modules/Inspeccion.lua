@@ -12,7 +12,7 @@ local H = DF.Herramientas
 local Inspeccion = {}
 DF.Inspeccion = Inspeccion
 
-local ANCHO_COL = 400
+local ANCHO_COL = 380   -- izquierda (armadura) y centro (modelo); la derecha toma el resto
 local ALTO_FILA, LADO_ICONO = 42, 34
 local ALTO_CATEGORIA = 20
 local ARRIBA_FILAS = 34
@@ -21,7 +21,7 @@ local TAB_ACTIVA = 'Interface\\PaperDollInfoFrame\\UI-CHARACTER-ActiveTab'
 local TAB_INACTIVA = 'Interface\\PaperDollInfoFrame\\UI-CHARACTER-InActiveTab'
 
 local ventana, unidad
-local desplaz, tope = 0, 0
+local desplaz, tope = {}, {} -- lo bajado con la rueda en cada columna, y su máximo
 local pestanasTalentos -- las dos pestañas puestas en la ventana de talentos
 
 -- Huecos que se ven del otro (la munición no la manda el servidor)
@@ -160,17 +160,15 @@ local function CrearFila(p, hueco)
     return f
 end
 
-local function AltoLista()
-    local alto = ventana.equipo:GetHeight()
-    return (alto and alto > 0) and alto or 600
-end
-
-function Inspeccion.Ordenar()
-    if not ventana then return end
-    local e = ventana.equipo
-    local arriba, abajo = -ARRIBA_FILAS, -(AltoLista() - 6)
-    local function Poner(f, y, alto)
-        if y <= arriba + 0.5 and y - alto >= abajo - 0.5 then
+-- Dos columnas de equipo: la izquierda con Armadura y la derecha con Armas, Accesorios y Extras
+local function OrdenarColumna(col)
+    local e = col.marco
+    local alto = e:GetHeight()
+    alto = (alto and alto > 0) and alto or 600
+    local d = desplaz[col.n] or 0
+    local arriba, abajo = -ARRIBA_FILAS, -(alto - 6)
+    local function Poner(f, y, h)
+        if y <= arriba + 0.5 and y - h >= abajo - 0.5 then
             f:ClearAllPoints()
             f:SetPoint('TOPLEFT', e, 'TOPLEFT', 6, y)
             f:SetPoint('RIGHT', e, 'RIGHT', -6, 0)
@@ -179,8 +177,8 @@ function Inspeccion.Ordenar()
             f:Hide()
         end
     end
-    local y = arriba + desplaz
-    for _, cat in ipairs(ventana.categorias) do
+    local y = arriba + d
+    for _, cat in ipairs(col.categorias) do
         Poner(cat, y, ALTO_CATEGORIA)
         y = y - ALTO_CATEGORIA - 2
         for _, f in ipairs(cat.filas) do
@@ -189,11 +187,16 @@ function Inspeccion.Ordenar()
         end
         y = y - 4
     end
-    tope = math.max(0, ((arriba + desplaz) - y) - (arriba - abajo))
-    if desplaz > tope then
-        desplaz = tope
-        return Inspeccion.Ordenar()
+    tope[col.n] = math.max(0, ((arriba + d) - y) - (arriba - abajo))
+    if d > tope[col.n] then
+        desplaz[col.n] = tope[col.n]
+        return OrdenarColumna(col)
     end
+end
+
+function Inspeccion.Ordenar()
+    if not ventana then return end
+    for _, col in ipairs(ventana.columnas) do OrdenarColumna(col) end
 end
 
 -- Lo ya cargado del inspeccionado, para no perderlo cuando se aleja (el servidor deja de
@@ -296,34 +299,46 @@ end
 local function Crear()
     local v = Personaje.CrearMarco('DFInspeccion', '')
     ventana = v
-    v:SetWidth(12 + ANCHO_COL + 8 + ANCHO_COL + 12)
+    -- Mismo ancho que tu ventana de Personaje: tres columnas
+    local anchoTotal = Personaje.Medida()
+    v:SetWidth(anchoTotal)
     local arriba = Personaje.ARRIBA
 
-    -- Izquierda: equipo por categorías
+    -- Columna de equipo con sus categorías (rueda para bajar si no caben)
+    v.categorias, v.columnas = {}, {}
+    local function Columna(n, marco, desde, hasta)
+        H.Interior(marco)
+        Titulo(marco, 'EQUIPO')
+        local col = { n = n, marco = marco, categorias = {} }
+        for k = desde, hasta do
+            local cat = Categorias()[k]
+            local b = CrearCategoria(marco, cat[1])
+            b.filas = {}
+            for i, s in ipairs(cat[2]) do b.filas[i] = CrearFila(marco, s) end
+            v.categorias[k] = b
+            col.categorias[#col.categorias + 1] = b
+        end
+        marco:EnableMouseWheel(true)
+        marco:SetScript('OnMouseWheel', function(_, d)
+            desplaz[n] = math.max(0, math.min(tope[n] or 0, (desplaz[n] or 0) - d * PASO_RUEDA))
+            OrdenarColumna(col)
+        end)
+        v.columnas[n] = col
+    end
+
+    -- Izquierda: armadura
     local e = CreateFrame('Frame', nil, v)
     e:SetPoint('TOPLEFT', 12, -arriba)
     e:SetPoint('BOTTOMLEFT', 12, 12)
     e:SetWidth(ANCHO_COL)
-    H.Interior(e)
     v.equipo = e
-    Titulo(e, 'EQUIPO')
-    v.categorias = {}
-    for k, cat in ipairs(Categorias()) do
-        local b = CrearCategoria(e, cat[1])
-        b.filas = {}
-        for i, s in ipairs(cat[2]) do b.filas[i] = CrearFila(e, s) end
-        v.categorias[k] = b
-    end
-    e:EnableMouseWheel(true)
-    e:SetScript('OnMouseWheel', function(_, d)
-        desplaz = math.max(0, math.min(tope, desplaz - d * PASO_RUEDA))
-        Inspeccion.Ordenar()
-    end)
+    Columna(1, e, 1, 1)
 
-    -- Derecha: nombre, modelo, GearScore y nivel medio
+    -- Centro: nombre, modelo, GearScore y nivel medio
     local c = CreateFrame('Frame', nil, v)
     c:SetPoint('TOPLEFT', e, 'TOPRIGHT', 8, 0)
-    c:SetPoint('BOTTOMRIGHT', -12, 12)
+    c:SetPoint('BOTTOMLEFT', e, 'BOTTOMRIGHT', 8, 0)
+    c:SetWidth(ANCHO_COL)
     H.Interior(c, true)
     v.centro = c
     c.nombre = c:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
@@ -340,6 +355,13 @@ local function Crear()
     if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(c.modelo) end
     c.gs = Recuadro(c, 'GearScore', -80, 1, 0.82, 0)
     c.nivel = Recuadro(c, 'Nivel de objeto', 80, 0.64, 0.21, 0.93)
+
+    -- Derecha: armas, accesorios y extras
+    local d = CreateFrame('Frame', nil, v)
+    d:SetPoint('TOPLEFT', c, 'TOPRIGHT', 8, 0)
+    d:SetPoint('BOTTOMRIGHT', -12, 12)
+    v.derecha = d
+    Columna(2, d, 2, #Categorias())
 
     v.pestanas = Pestanas(v, 1)
 
@@ -376,7 +398,7 @@ function Inspeccion.Abrir(u)
     local guid = UnitGUID(u)
     if not memo or memo.guid ~= guid then memo = { guid = guid, piezas = {} } end
     unidad = u
-    desplaz = 0
+    desplaz = {}
     Pedir(u)
     if DF.Poderes and DF.Poderes.Lugar then DF.Poderes.Lugar(ventana) end
     local T = DF.Talentos
@@ -404,9 +426,15 @@ end
 function Inspeccion.VerTalentos()
     local T = DF.Talentos
     if not (unidad and T and T.Inspeccionar) then return end
-    -- Los talentos no se guardan: hace falta tenerlo cerca (y que siga siendo él)
+    -- De lejos, con los talentos guardados la primera vez que se vieron
     if not Vivo() then
-        if H.Aviso then H.Aviso('para ver sus talentos tiene que estar cerca y seleccionado.') end
+        if not (T.TieneFoto and memo and T.TieneFoto(memo.guid)) then
+            if H.Aviso then H.Aviso('todavía no se vieron sus talentos: tiene que estar cerca y seleccionado.') end
+            return
+        end
+        if ventana then ventana:Hide() end
+        T.Inspeccionar(unidad, { guid = memo.guid, nombre = memo.corto, clase = memo.archivo,
+            nombreClase = memo.clase, nivel = memo.nivel })
         return
     end
     local u = unidad

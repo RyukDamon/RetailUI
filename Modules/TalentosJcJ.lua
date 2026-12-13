@@ -75,6 +75,15 @@ function JcJ.Arena()
     return r
 end
 
+-- JcJ guardado de cada inspeccionado (por GUID): se ve aunque ya no esté cerca
+local guardados = {}
+JcJ.guardados = guardados
+
+local function Vivo(unidad)
+    if Talentos.InspVivo then return Talentos.InspVivo() end
+    return unidad and UnitExists(unidad)
+end
+
 function JcJ.Dibujar()
     if not seccion then return end
     if not Talentos.Inspeccionando() then
@@ -83,21 +92,29 @@ function JcJ.Dibujar()
         return
     end
     local unidad, nombre = Talentos.UnidadInspeccionada()
-    Pedir(unidad)
+    local guid = Talentos.GuidInspeccionado and Talentos.GuidInspeccionado() or unidad
+    local vivo = Vivo(unidad)
+    if vivo then Pedir(unidad) end
     seccion:Show()
     seccion.quien:SetText('de ' .. (nombre or '?'))
-    local hay = HasInspectHonorData and HasInspectHonorData()
-    if not hay or not GetInspectHonorData then
-        seccion.honor:SetText('|cff999999Consultando... (hay que estar cerca del jugador)|r')
+    -- Cerca y con datos: se guardan; si no, lo guardado
+    if vivo and HasInspectHonorData and HasInspectHonorData() and GetInspectHonorData then
+        local hoyHK, _, ayerHK, _, totalHK = GetInspectHonorData()
+        guardados[guid] = { hoy = hoyHK or 0, ayer = ayerHK or 0, total = totalHK or 0,
+            equipos = GetInspectArenaTeamData and JcJ.Arena() or {} }
+    end
+    local d = guid and guardados[guid]
+    if not d then
+        seccion.honor:SetText(vivo and '|cff999999Consultando... (hay que estar cerca del jugador)|r'
+            or '|cff999999No se llegó a ver: acércate y vuelve a inspeccionarlo.|r')
         for _, f in ipairs(seccion.equipos) do f:Hide() end
         seccion.arenaTitulo:Hide()
         return
     end
-    local hoyHK, _, ayerHK, _, totalHK = GetInspectHonorData()
-    seccion.honor:SetText('Total: |cffffffff' .. (totalHK or 0) .. '|r\nHoy: |cffffffff' .. (hoyHK or 0) ..
-        '|r     Ayer: |cffffffff' .. (ayerHK or 0) .. '|r')
+    seccion.honor:SetText('Total: |cffffffff' .. d.total .. '|r\nHoy: |cffffffff' .. d.hoy ..
+        '|r     Ayer: |cffffffff' .. d.ayer .. '|r')
     seccion.arenaTitulo:Show()
-    local equipos = GetInspectArenaTeamData and JcJ.Arena() or {}
+    local equipos = d.equipos
     for i, f in ipairs(seccion.equipos) do
         local e = equipos[i]
         if e then
