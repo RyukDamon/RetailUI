@@ -53,9 +53,31 @@ local CORTOS = {
     { 'maná cada 5 s', 'MP5' },
     { 'maná cada 5 seg%.', 'MP5' },
 }
+-- Efectos largos (casi todos de las gemas meta). Son patrones: (%d+) es el número
+local FRASES = {
+    { '(%d+%%) de daño crítico aumentado', '%1 daño crítico' },
+    { '(%d+%%) daño crítico aumentado', '%1 daño crítico' },
+    { 'aumento mín%. de velocidad de carrera', 'velocidad' },
+    { 'reducción de duración de efectos de frenado y raíces u?n? ?(%d+%%)', '-%1 frenado y raíces' },
+    { 'reduce la duración de efectos de frenado y raíces en un (%d+%%)', '-%1 frenado y raíces' },
+    { 'reducción de duración de (%a+) un (%d+%%)', '-%2 %1' },
+    { '(%d+%%) amenaza reducida', '-%1 amenaza' },
+    { 'aumenta (%d+%%) de valor de armadura de objetos', '+%1 armadura' },
+    { 'daño con hechizos recibido reducido un (%d+%%)', '-%1 daño mágico' },
+    { '(%d+%%) reflejo de hechizos', '%1 reflejo' },
+    { '(%d+%%) refracción de hechizos', '%1 reflejo' },
+    { '(%d+%%) más de efecto de sanación crítica', '%1 sanación crítica' },
+    { 'valor de bloqueo de escudo', 'bloqueo' },
+    { 'prob%. de restaurar maná al lanzar hechizo', 'prob. de maná' },
+    { 'a veces sana con tus golpes críticos', 'sana con críticos' },
+    { 'Probabilidad de aumentar la velocidad de ataque cuerpo a cuerpo y a distancia', 'prob. vel. de ataque' },
+    { 'Probabilidad de aumentar la velocidad de lanzamiento de hechizos', 'prob. vel. de hechizos' },
+    { 'resistencia a todo', 'resistencias' },
+}
 local function Mayuscula(s) return s:sub(1, 1):upper() .. s:sub(2) end
 function Detalles.Resumir(texto)
     if not texto then return texto end
+    for _, f in ipairs(FRASES) do texto = texto:gsub(f[1], f[2]) end
     for _, c in ipairs(CORTOS) do
         local largo = c[1]
         texto = texto:gsub(largo, c[2])
