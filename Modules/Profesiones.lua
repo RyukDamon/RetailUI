@@ -12,7 +12,9 @@ local db
 local ANCHO, ALTO = 700, 500
 local ANCHO_LISTA = 290
 local ALTO_FILA = 16
-local FILAS = 25
+local LISTA_ARRIBA, LISTA_ABAJO, BORDE = 82, 40, 6 -- el recuadro de la lista y su borde
+-- Las filas que caben enteras dentro del recuadro
+local FILAS = math.floor((ALTO - LISTA_ARRIBA - LISTA_ABAJO - 2 * BORDE) / ALTO_FILA)
 local MAX_MATERIALES = 8
 
 -- Colores de dificultad del juego, más claros para leerse bien sobre el fondo negro
@@ -416,8 +418,8 @@ local function Crear()
 
     -- Panel de la lista
     local lista = Hundido(v)
-    lista:SetPoint('TOPLEFT', 10, -82)
-    lista:SetPoint('BOTTOMLEFT', 10, 40)
+    lista:SetPoint('TOPLEFT', 10, -LISTA_ARRIBA)
+    lista:SetPoint('BOTTOMLEFT', 10, LISTA_ABAJO)
     lista:SetWidth(ANCHO_LISTA)
     v.desplazar = CreateFrame('ScrollFrame', 'DFProfesionesDesplazar', lista, 'FauxScrollFrameTemplate')
     v.desplazar:SetPoint('TOPLEFT', 4, -6)
@@ -435,7 +437,7 @@ local function Crear()
     for i = 1, FILAS do
         local f = CreateFrame('Button', nil, lista)
         f:SetHeight(ALTO_FILA)
-        f:SetPoint('TOPLEFT', 6, -6 - (i - 1) * ALTO_FILA)
+        f:SetPoint('TOPLEFT', BORDE, -BORDE - (i - 1) * ALTO_FILA)
         f:SetPoint('RIGHT', lista, 'RIGHT', -28, 0)
         f:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
         f.marca = f:CreateTexture(nil, 'BACKGROUND')
@@ -451,6 +453,7 @@ local function Crear()
         f.texto:SetShadowOffset(1, -1)
         f.texto:SetPoint('LEFT', 22, 0)
         f.texto:SetPoint('RIGHT', -2, 0)
+        f.texto:SetHeight(ALTO_FILA) -- una sola línea: un nombre largo se corta en vez de pisar la fila de abajo
         f.texto:SetJustifyH('LEFT')
         f:SetScript('OnClick', function(self)
             local _, tipo, _, abierto = GetTradeSkillInfo(self.indice)
@@ -518,8 +521,8 @@ local function Crear()
     for r = 1, MAX_MATERIALES do
         local b = CrearMaterial(d, r)
         local col, fila = (r - 1) % 2, math.floor((r - 1) / 2)
-        b:SetPoint('TOPLEFT', d.etiqueta, 'BOTTOMLEFT', col * 186, -6 - fila * 44)
-        b:SetWidth(182)
+        b:SetPoint('TOPLEFT', d.etiqueta, 'BOTTOMLEFT', col * 181, -6 - fila * 44)
+        b:SetWidth(177)
         d.materiales[r] = b
     end
 
