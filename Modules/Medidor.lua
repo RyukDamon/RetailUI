@@ -196,6 +196,7 @@ function Medidor.PedirEspec()
     pedidoEspec = nil
     if UnitAffectingCombat('player') or not NotifyInspect then return end
     if InspectFrame and InspectFrame:IsShown() then return end
+    if DF.Inspeccion and DF.Inspeccion.Ocupada() then return end
     for _, u in ipairs(Unidades()) do
         local nombre = UnitName(u)
         if nombre and not UnitIsUnit(u, 'player') and UnitIsConnected(u) and not especs[nombre]
@@ -211,6 +212,8 @@ function Medidor.LlegoEspec()
     local p = pedidoEspec
     if not p then return end
     pedidoEspec = nil
+    -- Con la inspección abierta, lo que llega es del inspeccionado: se pedirá de nuevo
+    if DF.Inspeccion and DF.Inspeccion.Ocupada() then revisados[p.nombre] = nil return end
     if UnitName(p.unidad) ~= p.nombre then return end
     Guardar(p.nombre, p.unidad, LeerTalentos(true))
     if Medidor.RefrescarHistorial then Medidor.RefrescarHistorial() end

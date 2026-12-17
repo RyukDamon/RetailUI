@@ -294,6 +294,7 @@ local function AlMostrarUnidad(tt)
     end
     -- No se pide si tienes abierta la ventana de inspección (se mezclarían los datos)
     if InspectFrame and InspectFrame:IsShown() then return end
+    if DF.Inspeccion and DF.Inspeccion.Ocupada() then return end
     if not CanInspect(unidad) or GetTime() - ultimoPedido < 1 then return end
     ultimoPedido = GetTime()
     pedido = { guid = guid, unidad = unidad, momento = GetTime() }
@@ -302,6 +303,8 @@ end
 
 -- Llegó el equipo pedido: se calcula y se agrega a la descripción si sigue abierta
 local function LlegoInspeccion()
+    -- Con la inspección abierta, lo que llega es del inspeccionado
+    if DF.Inspeccion and DF.Inspeccion.Ocupada() then pedido = nil end
     if not pedido or GetTime() - pedido.momento > 5 then return end
     local unidad = pedido.unidad
     if UnitGUID(unidad) ~= pedido.guid then

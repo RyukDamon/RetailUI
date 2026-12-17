@@ -1585,7 +1585,7 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
     -- Llegaron los talentos del inspeccionado: se dibujan
     if evento == 'INSPECT_TALENT_READY' then
         En(true, function()
-            if insp and insp.esperando and InspVivo() then
+            if insp and insp.esperando and InspVivo() and not (DF.Inspeccion and DF.Inspeccion.Ajeno()) then
                 local f = Fotografiar()
                 if f then
                     fotos[insp.guid or insp.unidad] = f

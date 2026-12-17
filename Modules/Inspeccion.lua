@@ -5,6 +5,8 @@
 --  * «Talentos»: una ventana de talentos aparte con los suyos (y su JcJ donde van los glifos).
 -- Es independiente: tus ventanas siguen abiertas y esta se pone a su derecha (si no hay sitio, las
 -- tuyas se corren a la izquierda mientras tanto). Si la arrastras, se recuerda dónde la dejaste.
+-- Mientras está abierta nadie más pide datos (pasar el ratón por otro no la cambia), y si
+-- seleccionas a otro jugador pasa a mostrar a ese, en la misma pestaña.
 -- Se contrae y se expande por su cuenta, con el botón junto a su X (Contraida.lua).
 -- Reemplaza a la ventana de inspección del juego solo si nuestra ventana de Personaje está
 -- activada (se desactiva en el menú del addon). Se puede quitar este archivo sin romper nada.
@@ -113,8 +115,17 @@ local function Vivo()
     return memo and unidad and UnitExists(unidad) and UnitGUID(unidad) == memo.guid
 end
 
+-- A quién se le pidió el equipo la última vez (nuestro o de otro addon). El juego solo guarda los
+-- datos de uno: si no es el inspeccionado, lo que conteste no es suyo
+local ultimo
+if hooksecurefunc and NotifyInspect then
+    hooksecurefunc('NotifyInspect', function(u) ultimo = u and UnitGUID(u) or ultimo end)
+end
+local function Ajeno() return ultimo and memo and ultimo ~= memo.guid end
+Inspeccion.Ajeno = Ajeno
+
 local function Leer()
-    if not Vivo() then return end
+    if not Vivo() or Ajeno() then return end
     for _, s in ipairs(HUECOS) do
         local id = GetInventorySlotInfo(s .. 'Slot')
         local p = memo.piezas[s] or {}
@@ -213,6 +224,12 @@ end
 local function VentanaTalentos()
     local T = DF.Talentos
     return T and T.VentanaInspeccion and T.VentanaInspeccion()
+end
+
+-- ¿Se está inspeccionando a alguien? Entonces los demás no deben pedir datos
+function Inspeccion.Ocupada()
+    local vt = VentanaTalentos()
+    return (ventana and ventana:IsShown() or vt and vt:IsShown()) and true or false
 end
 
 -- Se cerraron las dos pestañas: las tuyas vuelven a su lugar
@@ -375,14 +392,18 @@ local function Pedir(u)
     if NotifyInspect and CanInspect and CanInspect(u) then NotifyInspect(u) end
 end
 
+-- Pasa a esa unidad. Otro jugador: se empieza de cero; el mismo: se conserva lo cargado
+local function Fijar(u)
+    local guid = UnitGUID(u)
+    if not memo or memo.guid ~= guid then memo = { guid = guid, piezas = {} } end
+    unidad = u
+end
+
 -- Abre la pestaña Personaje con lo que lleva la unidad
 function Inspeccion.Abrir(u)
     if not (u and UnitExists(u)) then return end
     if not ventana then Crear() end
-    -- Otro jugador: se empieza de cero; el mismo: se conserva lo cargado
-    local guid = UnitGUID(u)
-    if not memo or memo.guid ~= guid then memo = { guid = guid, piezas = {} } end
-    unidad = u
+    Fijar(u)
     Pedir(u)
     local vt = VentanaTalentos()
     if vt and vt:IsShown() then vt:Hide() end
@@ -477,12 +498,65 @@ Inspeccion.AlInspeccionar = AlInspeccionar
 
 if hooksecurefunc and InspectUnit then hooksecurefunc('InspectUnit', AlInspeccionar) end
 
+-- Seleccionaste a otro jugador: la inspección pasa a él, en la pestaña en que estés. Si no se
+-- puede inspeccionar (lejos, criatura, tú), se queda con el de antes
+function Inspeccion.Seguir()
+    if not (Usar() and unidad and memo and Inspeccion.Ocupada()) then return end
+    local u = 'target'
+    if not UnitExists(u) or not UnitIsPlayer(u) or UnitIsUnit(u, 'player') then return end
+    if not (CanInspect and CanInspect(u)) then return end
+    if UnitGUID(u) == memo.guid and Vivo() then return end
+    local vt = VentanaTalentos()
+    if vt and vt:IsShown() then
+        Fijar(u)
+        DF.Talentos.Inspeccionar(u)
+        Leer() -- para cuando vuelvas a la pestaña Personaje
+    else
+        Inspeccion.Abrir(u)
+    end
+end
+
+-- Otros addons que piden datos por su cuenta: en pausa mientras inspeccionas
+local function Pausar(t, metodo)
+    local antes = t and t[metodo]
+    if type(antes) ~= 'function' then return end
+    t[metodo] = function(...)
+        if Inspeccion.Ocupada() then return end
+        return antes(...)
+    end
+end
+local function PausarAjenos()
+    -- La cola de talentos que comparten los marcos de banda y DBM, entre otros
+    Pausar(LibStub('LibTalentQuery-1.0', true), 'CheckInspectQueue')
+    -- ElvUI: la especialización y el nivel al pasar el ratón con Mayús
+    local E = _G.ElvUI and _G.ElvUI[1]
+    if E and E.GetModule then Pausar(E:GetModule('Tooltip', true), 'ShowInspectInfo') end
+end
+
 local eventos = CreateFrame('Frame')
+eventos:RegisterEvent('PLAYER_LOGIN')
+eventos:RegisterEvent('PLAYER_TARGET_CHANGED')
 eventos:RegisterEvent('INSPECT_TALENT_READY')
 eventos:RegisterEvent('UNIT_INVENTORY_CHANGED')
+-- Un momento después de seleccionar, por si vas pasando de uno a otro
+local espera
+eventos:SetScript('OnUpdate', function(_, t)
+    if not espera then return end
+    espera = espera - (t or 0)
+    if espera <= 0 then espera = nil; Inspeccion.Seguir() end
+end)
+local repetido = 0
 eventos:SetScript('OnEvent', function(_, evento, u)
-    if not (ventana and ventana:IsShown() and unidad) then return end
+    if evento == 'PLAYER_LOGIN' then return PausarAjenos() end
+    if not (unidad and Inspeccion.Ocupada()) then return end
+    if evento == 'PLAYER_TARGET_CHANGED' then espera = 0.3 return end
     if evento == 'UNIT_INVENTORY_CHANGED' and not (u and UnitIsUnit(u, unidad)) then return end
     if not Vivo() then return end
+    -- Otro addon pidió los de otro jugador: se vuelven a pedir los de este, sin insistir
+    if Ajeno() then
+        if GetTime() - repetido > 3 then repetido = GetTime(); Pedir(unidad) end
+        return
+    end
+    if not (ventana and ventana:IsShown()) then Leer() return end
     ventana.reintentar = Inspeccion.Dibujar() or nil
 end)
