@@ -19,6 +19,14 @@ acomodar:Hide()
 local function Acomodar(f)
     -- Título en la barra de arriba, a la izquierda (salvo los centrados de las opciones)
     if f.Title and f.Title.GetPoint then
+        -- Por encima del borde de metal: su franja tapaba el título
+        if not f.dfTitulo then
+            f.dfTitulo = CreateFrame('Frame', nil, f)
+            f.dfTitulo:SetAllPoints()
+            f.dfTitulo:SetFrameLevel(f:GetFrameLevel() + 11)
+            f.Title:SetParent(f.dfTitulo)
+            if f.Title.SetDrawLayer then f.Title:SetDrawLayer('OVERLAY') end
+        end
         local punto = f.Title:GetPoint(1)
         if punto == 'TOPLEFT' then
             f.Title:ClearAllPoints()
@@ -60,7 +68,7 @@ acomodar:SetScript('OnUpdate', function(self)
     local lista = pendientes
     pendientes = {}
     for _, f in ipairs(lista) do Acomodar(f) end
-    if Recount.MainWindow and not Recount.MainWindow.dfHistorial then Piel.BotonHistorial() end
+    if Recount.MainWindow and not Recount.MainWindow.dfHistorial then Piel.BotonHistorial(); Piel.BotonModos() end
 end)
 
 -- Viste un marco: nuestro material y sin los colores de borde de Recount
@@ -102,7 +110,8 @@ end
 function Piel.BotonHistorial()
     local v = Recount.MainWindow
     if not v or v.dfHistorial or not DF.Herramientas then return end
-    local ancla = v.ResetButton or v.LeftButton
+    -- A la izquierda del último botón de Recount (sobre otro, taparía el de elegir combate)
+    local ancla = v.ReportButton or v.ResetButton or v.LeftButton
     local b = DF.Herramientas.Boton(v, 'Interface\\Buttons\\UI-GuildButton-PublicNote-Up', 'Historial de batallas (Retail UI)', function()
         if DF.Medidor and DF.Medidor.Historial then DF.Medidor.Historial() end
     end)
@@ -111,6 +120,53 @@ function Piel.BotonHistorial()
     if ancla then b:SetPoint('RIGHT', ancla, 'LEFT', -2, 0) else b:SetPoint('TOPRIGHT', v, 'TOPRIGHT', -90, -4) end
     b:SetFrameLevel(v:GetFrameLevel() + 12)
     v.dfHistorial = b
+end
+
+-- Flecha junto al título para elegir qué se ve (daño, DPS, sanación...); antes solo se
+-- abría con clic derecho en el título, que sigue funcionando
+function Piel.BotonModos()
+    local v = Recount.MainWindow
+    if not v or v.dfModos or not DF.Herramientas then return end
+    local b = DF.Herramientas.Boton(v, 'Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up', 'Elegir qué ver: daño, DPS, sanación...', function(self)
+        if RetailUI_MenuAbierto and RetailUI_MenuAbierto(_G.Recount_ModeDropDownMenu) then CloseDropDownMenus() return end
+        Recount:ModeDropDownOpen(self)
+        ToggleDropDownMenu(1, nil, _G.Recount_ModeDropDownMenu)
+    end)
+    b:SetPoint('TOPLEFT', v, 'TOPLEFT', 5, -2)
+    b:SetFrameLevel(v:GetFrameLevel() + 12)
+    v.dfModos = b
+    Piel.AjustarBarra()
+    v:HookScript('OnSizeChanged', Piel.AjustarBarra)
+    if hooksecurefunc and Recount.SetupMainWindowButtons then
+        hooksecurefunc(Recount, 'SetupMainWindowButtons', Piel.AjustarBarra)
+    end
+end
+
+-- El título va de la flecha a los botones. En una ventana angosta se esconden los menos
+-- usados (historial, informe y opciones) para que se lea qué se está viendo
+function Piel.AjustarBarra()
+    local v = Recount.MainWindow
+    if not v or not v.dfModos or not v.Title then return end
+    if v.dfCerrar and v.CloseButton then v.CloseButton:Hide() end -- la X de Recount, ya cambiada
+    local ver = Recount.db and Recount.db.profile.MainWindow.Buttons or {}
+    local libre = (tonumber((v:GetWidth())) or 200) - 24 - 28 -- la X y la flecha
+    for _, k in ipairs({ 'RightButton', 'LeftButton', 'ResetButton', 'FileButton', 'ConfigButton', 'ReportButton', 'dfHistorial' }) do
+        local b = v[k]
+        if b and (k == 'dfHistorial' or ver[k] ~= false) then
+            local prescindible = k == 'ConfigButton' or k == 'ReportButton' or k == 'dfHistorial'
+            if prescindible and libre - 16 < 70 then
+                b:Hide()
+            else
+                b:Show()
+                libre = libre - 16
+            end
+        end
+    end
+    v.Title:ClearAllPoints()
+    v.Title:SetPoint('TOPLEFT', v, 'TOPLEFT', 25, -5)
+    v.Title:SetWidth(math.max(20, libre - 4))
+    v.Title:SetHeight(13)
+    v.Title:SetJustifyH('LEFT')
 end
 
 -- Abrir o cerrar la ventana principal (menú del minimapa, opciones)

@@ -8,8 +8,8 @@ if not Personaje then return end
 local Modelo = {}
 DF.PersonajeModelo = Modelo
 
-local ZOOM_MAX = 2.5
-local MOVER_MAX = 1.5
+local ZOOM_MAX = 3.0
+local MOVER_MAX = 2.0
 local zoom = {}        -- acercamiento de cada modelo
 local mov = {}         -- desplazamiento de cada modelo: { lado, alto }
 local enganchados = {}

@@ -81,7 +81,6 @@ Modules\MapaPestanas.lua
 Datos\Mapas.lua
 Datos\MapasPropios.lua
 Datos\SiluetasPropias.lua
-Datos\SiluetasPropias.lua
 Datos\MapaPuntos.lua
 Datos\NPCsConocidos.lua
 Datos\NPCsCiudades.lua
