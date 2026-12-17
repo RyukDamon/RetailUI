@@ -15,6 +15,7 @@
 -- funciona como ventana sola. La tecla del personaje (C) la abre.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local H = DF.Herramientas
+local Fichas = DF.Fichas -- los modelos de ficha de cada pieza (Fichas.lua)
 
 local Personaje = {}
 DF.Personaje = Personaje
@@ -29,8 +30,7 @@ local ventana
 local ANCHO_VENTANA, ALTO_VENTANA = 1152, 634
 local ARRIBA = 36                     -- las columnas empiezan justo debajo de la barra del título
 local ANCHO_EQUIPO, ANCHO_CENTRO = 400, 400
-local ALTO_FILA, LADO_ICONO = 42, 34 -- fichas del equipo; los huecos se ven de 34
-local LADO_CUADRO = 18              -- cuadritos de gemas y encantamiento (abajo a la derecha)
+local ALTO_FILA = 42                 -- fichas de la lista (vista 1)
 local ALTO_CATEGORIA = 20             -- «ARMADURA», «ACCESORIOS»...
 local ARRIBA_FILAS = 60               -- debajo del título de la columna y del conjunto activo
 local ALTO_LINEA = 22                 -- líneas de las estadísticas
@@ -40,20 +40,11 @@ local PASO_RUEDA = 32                 -- lo que baja la rueda del ratón
 -- Vista 2: fichas detalladas en el orden del juego, a los lados del modelo
 local ANCHO_VISTA2 = 848              -- fichas y modelo; el resto es de las estadísticas
 local ANCHO_FICHA2 = 268
-local ARRIBA_FICHAS2 = 16             -- el retrato de la ventana asoma en esta esquina
--- 'Anillos' y 'Abalorios' son fichas dobles (DOBLES); la camisa y el tabardo se despliegan
--- desde el pecho y la munición desde la pieza a distancia (DESPLEGABLES)
-local DOBLES = { Anillos = { 'Finger0', 'Finger1' }, Abalorios = { 'Trinket0', 'Trinket1' } }
-local IZQUIERDA2 = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist' }
-local DERECHA2 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Anillos', 'Abalorios' }
-local MEDIA = {} -- MEDIA['Finger0'] = 'Anillos'
-for clave, dos in pairs(DOBLES) do MEDIA[dos[1]], MEDIA[dos[2]] = clave, clave end
-local ABAJO2 = { 'MainHand', 'SecondaryHand', 'Ranged' }
+-- La camisa y el tabardo se despliegan desde el pecho y la munición desde la pieza a distancia
 local DESPLEGABLES = { Chest = { 'Shirt', 'Tabard' }, Ranged = { 'Ammo' } }
 local DESPLEGADO = { Shirt = 'Chest', Tabard = 'Chest', Ammo = 'Ranged' }
 -- Vista 3: modelo a la izquierda y fichas detalladas en dos columnas
 local ANCHO_MODELO3, ANCHO_FICHAS3 = 260, 580
-local LADO_ICONO3, LADO_MEDIO3 = 52, 34 -- icono en la ficha entera y en la media ficha
 local ARRIBA_FICHAS3 = 6              -- los conjuntos van encima de las estadísticas
 local IZQUIERDA3 = { 'Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist', 'MainHand', 'Ranged' }
 local DERECHA3 = { 'Hands', 'Waist', 'Legs', 'Feet', 'Finger0', 'Finger1', 'Abalorios', 'SecondaryHand' }
@@ -349,18 +340,11 @@ local function Vertical()
     verticales = {}
 end
 
--- El hueco del juego en su ficha: más grande en la vista 2
+-- El hueco del juego en su ficha, donde y del tamaño que diga el modelo
 function Personaje.ColocarHueco(b, fila, s)
-    local compacta = rawget(fila, 'compacta')
-    local media = compacta and rawget(fila, 'media')
-    local lado = media and LADO_MEDIO3 or compacta and LADO_ICONO3 or LADO_ICONO
+    local lado, punto, x, y = fila.modelo:Icono(fila)
     local escala = lado / (LADO_JUEGO[s] or 37)
-    if media then
-        -- Media ficha: arriba, y debajo queda el nivel
-        Llevar(b, fila, 'TOPLEFT', fila, 'TOPLEFT', 5 / escala, -6 / escala)
-    else
-        Llevar(b, fila, 'LEFT', fila, 'LEFT', (compacta and 6 or 4) / escala, 0)
-    end
+    Llevar(b, fila, punto, fila, punto, x / escala, y / escala)
     b:SetScale(escala)
 end
 
@@ -418,12 +402,7 @@ Personaje.Devolver = Devolver
 -----------------------------------
 -- Lista del equipo
 
-local FICHA = {
-    bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background',
-    edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-    tile = true, tileSize = 16, edgeSize = 12,
-    insets = { left = 3, right = 3, top = 3, bottom = 3 },
-}
+local FICHA = Fichas.FONDO
 Personaje.FICHA = FICHA
 
 -- Cabecera de categoría: «▸ EXTRAS (3)»; clic pliega o despliega
@@ -451,54 +430,18 @@ local function CrearCategoria(p, cat)
     return b
 end
 
--- Nivel de objeto en plateado (más abajo)
-local CrearNivel, PonerNivel
-
--- Ficha de una pieza: hueco del juego, nombre del hueco, pieza, cuadritos de gemas y
--- encantamiento, y nivel enmarcado
+-- Ficha de una pieza (el aspecto lo da su modelo); el icono es el hueco del juego
 local function CrearFilaEquipo(p, i)
-    local f = CreateFrame('Button', nil, p)
-    f:SetHeight(ALTO_FILA)
-    f:SetFrameLevel(p:GetFrameLevel() + 1)
-    f:RegisterForClicks('LeftButtonUp')
-    f:SetBackdrop(FICHA)
-    f:SetBackdropColor(0.06, 0.06, 0.07, 0.9)
-    f:SetBackdropBorderColor(0.35, 0.35, 0.4, 0.9)
-    f.brillo = f:CreateTexture(nil, 'HIGHLIGHT')
-    f.brillo:SetPoint('TOPLEFT', 3, -3); f.brillo:SetPoint('BOTTOMRIGHT', -3, 3)
-    f.brillo:SetTexture(1, 0.82, 0, 0.08)
-    f.slot = HUECOS[i]
+    local f = Fichas.Crear(p, 'lista', HUECOS[i], { alCambiar = function(self)
+        local b = tomados and _G['Character' .. self.slot .. 'Slot']
+        if b then Personaje.ColocarHueco(b, self, self.slot) end
+    end })
     -- Estrella de pieza fijada (arriba a la izquierda, sobre el hueco)
     f.alfiler = f:CreateTexture(nil, 'OVERLAY', nil, 2)
     f.alfiler:SetWidth(14); f.alfiler:SetHeight(14)
     f.alfiler:SetPoint('TOPLEFT', -2, 3)
     f.alfiler:SetTexture('Interface\\TargetingFrame\\UI-RaidTargetingIcon_1')
     f.alfiler:Hide()
-    -- Nivel de objeto en grande, en un marco dorado a la derecha
-    f.marco = CreateFrame('Frame', nil, f)
-    f.marco:SetWidth(44); f.marco:SetHeight(28)
-    f.marco:SetPoint('RIGHT', -4, 0)
-    f.marco:SetBackdrop(FICHA)
-    f.marco:SetBackdropColor(0, 0, 0, 0.8)
-    f.marco:SetBackdropBorderColor(0.85, 0.68, 0.2, 1)
-    f.nivel = CrearNivel(f.marco)
-    f.cuadros = {}
-    f.hueco = f:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
-    f.hueco:SetPoint('BOTTOMLEFT', LADO_ICONO + 10, 6)
-    f.hueco:SetJustifyH('LEFT')
-    f.objeto = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    f.objeto:SetPoint('TOPLEFT', LADO_ICONO + 10, -6)
-    f.objeto:SetPoint('RIGHT', f.marco, 'LEFT', -6, 0)
-    f.objeto:SetJustifyH('LEFT')
-    -- Vistas 2 y 3: el encantamiento y una línea por gema debajo del nombre
-    f.lineas = {}
-    for k = 1, 4 do
-        local l = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-        l:SetJustifyH('LEFT')
-        l:SetHeight(10)
-        l:Hide()
-        f.lineas[k] = l
-    end
     f:SetScript('OnEnter', function(self)
         if not self.id then return end
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
@@ -567,62 +510,6 @@ function Personaje.Mejoras(hueco, enlace)
     return r
 end
 
--- Un cuadrito con contorno plateado; el del encantamiento, dorado si está puesto
-local function CrearCuadro(f)
-    local q = CreateFrame('Frame', nil, f)
-    q:SetWidth(LADO_CUADRO); q:SetHeight(LADO_CUADRO)
-    q:SetBackdrop({ bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background', edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
-        tile = true, tileSize = 8, edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-    q:SetBackdropColor(0, 0, 0, 0.9)
-    q.tex = q:CreateTexture(nil, 'ARTWORK')
-    q.tex:SetPoint('TOPLEFT', 3, -3); q.tex:SetPoint('BOTTOMRIGHT', -3, 3)
-    return q
-end
-
-local function DibujarCuadros(f, lista)
-    local anterior
-    for k = 1, math.max(#lista, #f.cuadros) do
-        local d = lista[k]
-        local q = f.cuadros[k]
-        if d then
-            if not q then q = CrearCuadro(f); f.cuadros[k] = q end
-            q:ClearAllPoints()
-            -- Abajo, de derecha a izquierda desde el marco del nivel
-            if anterior then q:SetPoint('RIGHT', anterior, 'LEFT', -3, 0) else q:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', -54, 4) end
-            anterior = q
-            q.tex:SetTexture(d[1])
-            if d[1]:find('EmptySocket') then q.tex:SetTexCoord(0, 1, 0, 1) else q.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
-            if d.tipo == 'encantamiento' and d[2] then
-                q.tex:SetDesaturated(false); q.tex:SetAlpha(1)
-                q:SetBackdropBorderColor(1, 0.82, 0.2, 1)
-            elseif d.tipo == 'encantamiento' then
-                q.tex:SetDesaturated(true); q.tex:SetAlpha(0.35)
-                q:SetBackdropBorderColor(0.4, 0.4, 0.45, 1)
-            else
-                q.tex:SetDesaturated(false); q.tex:SetAlpha(1)
-                q:SetBackdropBorderColor(0.8, 0.82, 0.88, 1)
-            end
-            q:Show()
-        elseif q then
-            q:Hide()
-        end
-    end
-    -- El nombre del hueco (abajo) llega hasta los cuadritos; en la vista 2 va arriba, hasta el nivel
-    if not rawget(f, 'compacta') then f.hueco:SetPoint('RIGHT', anterior or f.marco, 'LEFT', -6, 0) end
-end
-Personaje.DibujarCuadros = DibujarCuadros
-
--- Nivel de objeto en plateado, con la letra de los números del juego (se lee mejor)
-function CrearNivel(padre)
-    local t = padre:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightLarge')
-    t:SetPoint('CENTER', 0, 0)
-    t:SetTextColor(0.85, 0.87, 0.92)
-    return t
-end
-
-function PonerNivel(t, texto) t:SetText(texto) end
-Personaje.CrearNivel = function(p) return CrearNivel(p) end
-
 -- Lo bajado con la rueda en el equipo y en las estadísticas, y su máximo
 local desplazEquipo, topeEquipo, desplazEstad, topeEstad = 0, 0, 0, 0
 -- Vista elegida (1 o 2) y dónde empiezan las estadísticas si los conjuntos van encima
@@ -654,85 +541,6 @@ local function HuecosDe(cat)
         end
     end
     return lista
-end
-
--- Cambia el tamaño de la letra de un texto sin tocar su fuente
-local function TamLetra(t, tam)
-    local fuente, _, borde = t:GetFont()
-    if fuente then t:SetFont(fuente, tam, borde) end
-end
-
--- Lo que mide un texto en una sola línea, con la fuente de otro
-local medidor
-local function Medir(t, texto)
-    medidor = medidor or ventana:CreateFontString(nil, 'ARTWORK', 'GameFontHighlight')
-    medidor:Hide()
-    local fuente, tam, borde = t:GetFont()
-    if fuente then medidor:SetFont(fuente, tam, borde) end
-    medidor:SetText(texto or '')
-    return tonumber((medidor:GetStringWidth())) or 0
-end
-
--- Dentro de la ficha detallada: icono, nombre y, debajo, las líneas de encantamiento y gemas.
--- El nombre baja a una segunda línea si es largo y hay sitio, y la letra crece con el espacio.
--- media: media ficha (anillos y abalorios), con el nivel debajo del icono
-function Personaje.Diseno(f, alto, media)
-    f.altoFicha, f.media = alto, media or nil
-    local x = media and LADO_MEDIO3 + 10 or LADO_ICONO3 + 12
-    local ancho = (rawget(f, 'anchoFicha') or 260) - x - 6
-    f.objeto:ClearAllPoints(); f.marco:ClearAllPoints()
-    f.objeto:SetJustifyV('TOP')
-    f.marco:SetWidth(36); f.marco:SetHeight(15)
-    if media then
-        f.marco:SetPoint('TOPLEFT', f, 'TOPLEFT', 4, -(LADO_MEDIO3 + 10))
-    else
-        f.marco:SetPoint('TOPRIGHT', f, 'TOPRIGHT', -4, -4)
-    end
-    local n = math.max(1, rawget(f, 'usadas') or 1)
-    TamLetra(f.objeto, media and 10 or 12)
-    local anchoNombre = media and ancho or ancho - 40
-    local renglon = media and 11 or 13
-    local dos = Medir(f.objeto, rawget(f, 'nombre')) > anchoNombre and alto - 9 - 2 * renglon >= n * 10
-    local altoNombre = dos and 2 * renglon or renglon
-    f.objeto:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -5)
-    f.objeto:SetWidth(anchoNombre)
-    f.objeto:SetHeight(altoNombre)
-    local paso = math.min(media and 11 or 14, (alto - 9 - altoNombre) / n)
-    for k, l in ipairs(f.lineas) do
-        l:ClearAllPoints()
-        l:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -6 - altoNombre - (k - 1) * paso)
-        l:SetWidth(ancho)
-        l:SetHeight(paso)
-        TamLetra(l, media and 10 or paso >= 13 and 12 or paso >= 11 and 11 or 10)
-        if k <= n then l:Show() else l:Hide() end
-    end
-end
-
--- Pone una ficha en el equipo; las dobles llevan sus dos piezas, una al lado de la otra
-local function PonerFicha(s, x, y, ancho, alto)
-    local e = ventana.equipo
-    local function Una(hueco, px, an, media)
-        local f = ventana.filas[FILA_DE[hueco]]
-        local cambia = rawget(f, 'media') ~= (media or nil)
-        f:ClearAllPoints()
-        f:SetPoint('TOPLEFT', e, 'TOPLEFT', px, y)
-        f:SetWidth(an); f:SetHeight(alto)
-        f.anchoFicha = an
-        Personaje.Diseno(f, alto, media)
-        -- El hueco del juego cambia de tamaño al pasar a media ficha o volver
-        local b = cambia and tomados and _G['Character' .. hueco .. 'Slot']
-        if b then Personaje.ColocarHueco(b, f, hueco) end
-        f.alfiler:Hide()
-        f:Show()
-    end
-    local doble = DOBLES[s]
-    if doble then
-        local mitad = math.floor((ancho - 2) / 2)
-        Una(doble[1], x, mitad, true)
-        Una(doble[2], x + mitad + 2, ancho - mitad - 2, true)
-    else
-        Una(s, x, ancho)
-    end
 end
 
 -- Camisa y tabardo (desde el pecho) y munición (desde la pieza a distancia): una flecha en la
@@ -794,10 +602,7 @@ local function Desplegables(ancho, alto)
                 f:SetFrameLevel(d:GetFrameLevel() + 1)
                 f:ClearAllPoints()
                 f:SetPoint('TOPLEFT', d, 'TOPLEFT', 4, -4 - (k - 1) * (alto + 2))
-                f:SetWidth(ancho); f:SetHeight(alto)
-                f.anchoFicha = ancho
-                Personaje.Diseno(f, alto)
-                f.alfiler:Hide()
+                f:Medidas(ancho, alto)
                 f:Show()
             end
         else
@@ -818,96 +623,31 @@ local function Desplegables(ancho, alto)
     end
 end
 
--- Vista 2: dos columnas a los lados del modelo y las armas abajo, sin rueda. Todas las filas
--- miden lo mismo y entre todas llenan el alto de la columna
-local function PasoVista2()
-    return math.floor((AltoColumna() - ARRIBA_FICHAS2 - 6) / (#IZQUIERDA2 + 1))
-end
-local function OrdenarVista2()
+-- Esconde lo de la lista antes de colocar las fichas de las vistas 2 y 3 (sin rueda)
+local function Limpiar()
     for _, b in ipairs(ventana.categorias) do b:Hide() end
-    for i = 1, #HUECOS do ventana.filas[i]:Hide() end
-    local paso = PasoVista2()
-    local alto = paso - 3
-    for k, s in ipairs(IZQUIERDA2) do PonerFicha(s, 6, -ARRIBA_FICHAS2 - (k - 1) * paso, ANCHO_FICHA2, alto) end
-    for k, s in ipairs(DERECHA2) do PonerFicha(s, ANCHO_VISTA2 - 6 - ANCHO_FICHA2, -ARRIBA_FICHAS2 - (k - 1) * paso, ANCHO_FICHA2, alto) end
-    -- Las armas, de lado a lado
-    local hueco = (ANCHO_VISTA2 - 12 - #ABAJO2 * ANCHO_FICHA2) / (#ABAJO2 - 1)
-    for k, s in ipairs(ABAJO2) do
-        PonerFicha(s, 6 + (k - 1) * (ANCHO_FICHA2 + hueco), -ARRIBA_FICHAS2 - #IZQUIERDA2 * paso, ANCHO_FICHA2, alto)
-    end
-    Desplegables(ANCHO_FICHA2, 60)
+    for _, f in ipairs(ventana.filas) do f:Hide(); f.alfiler:Hide() end
     topeEquipo, desplazEquipo = 0, 0
 end
 
--- Vista 3: dos columnas de fichas detalladas a la derecha del modelo
+-- Vista 2: dos columnas a los lados del modelo y las armas abajo
+local function OrdenarVista2()
+    Limpiar()
+    Fichas.ComoElJuego(ventana.equipo, ventana.porHueco, ANCHO_VISTA2, AltoColumna(), ANCHO_FICHA2)
+    Desplegables(ANCHO_FICHA2, 60)
+end
+
+-- Vista 3: dos columnas de fichas a la derecha del modelo
 local function OrdenarVista3()
-    for _, b in ipairs(ventana.categorias) do b:Hide() end
-    for i = 1, #HUECOS do ventana.filas[i]:Hide() end
+    Limpiar()
     local paso = math.floor((AltoColumna() - ARRIBA_FICHAS3 - 4) / #IZQUIERDA3)
     local ancho = math.floor((ANCHO_FICHAS3 - 18) / 2)
     for col, lista in ipairs({ IZQUIERDA3, DERECHA3 }) do
         for k, s in ipairs(lista) do
-            PonerFicha(s, 6 + (col - 1) * (ancho + 6), -ARRIBA_FICHAS3 - (k - 1) * paso, ancho, paso - 3)
+            Fichas.Colocar(ventana.equipo, ventana.porHueco, s, 6 + (col - 1) * (ancho + 6), -ARRIBA_FICHAS3 - (k - 1) * paso, ancho, paso - 3)
         end
     end
-    Desplegables(ancho, math.min(paso - 3, 60))
-    topeEquipo, desplazEquipo = 0, 0
-end
-
--- Debajo del nombre: el encantamiento (verde, o el aviso en gris si falta) y una línea por
--- gema con lo que da, en el color de la gema
--- Lo que falta (encantamiento, gema) va en gris: ausencia, sin chocar con las gemas rojas
-local GRIS, VERDE = '|cff9d9d9d', '|cff40ff40'
-function Personaje.DibujarDetalles(f, s, enlace)
-    local l = f.lineas
-    for k = 1, #l do l[k]:SetText('') end
-    f.usadas = 0
-    if not enlace then return end
-    local D = DF.PersonajeDetalles
-    local d = D and D.De(s, enlace)
-    -- Si el juego aún no tiene la descripción, se vuelve a intentar al rato (unas pocas veces)
-    if D and not d and ventana and (rawget(ventana, 'reintentos') or 0) < 10 then
-        ventana.reintentos = (rawget(ventana, 'reintentos') or 0) + 1
-        ventana.sucio = true
-    elseif d and ventana then
-        ventana.reintentos = 0
-    end
-    local textos = {}
-    local enc
-    for _, m in ipairs(f.mejoras or {}) do
-        if m.tipo == 'encantamiento' then enc = m[2] end
-    end
-    if d and d.encantamiento then
-        textos[#textos + 1] = VERDE .. d.encantamiento .. '|r'
-    elseif enc == true then
-        textos[#textos + 1] = VERDE .. 'Encantado|r'
-    elseif enc == false then
-        textos[#textos + 1] = GRIS .. 'Sin encantamiento|r'
-    end
-    if d then
-        for _, g in ipairs(d.gemas) do
-            textos[#textos + 1] = '|cff' .. (g[3] and '9d9d9d' or g[4] or 'ffffff') .. g[2] .. '|r'
-        end
-    else
-        for _, m in ipairs(f.mejoras or {}) do
-            if m.tipo == 'gema' then textos[#textos + 1] = m[2] and 'Gema' or (GRIS .. 'Ranura vacía|r') end
-        end
-    end
-    -- En la media ficha no cabe «+12 hechizo y +10 espíritu»: cada dato en su línea
-    if rawget(f, 'media') then
-        local sueltas = {}
-        for _, texto in ipairs(textos) do
-            local color = texto:match('^|c%x%x%x%x%x%x%x%x') or ''
-            for _, parte in ipairs({ strsplit('\n', (texto:gsub('^|c%x%x%x%x%x%x%x%x', ''):gsub('|r$', ''):gsub(' y %+', '\n+'))) }) do
-                sueltas[#sueltas + 1] = color .. parte .. (color ~= '' and '|r' or '')
-            end
-        end
-        textos = sueltas
-    end
-    f.usadas = math.min(#l, #textos)
-    -- Si no caben, las últimas van juntas en la última línea
-    for k = #l + 1, #textos do textos[#l] = textos[#l] .. '  ' .. textos[k] end
-    for k = 1, math.min(#l, #textos) do l[k]:SetText(textos[k]) end
+    Desplegables(ancho, 60)
 end
 
 function Personaje.OrdenarEquipo()
@@ -964,42 +704,24 @@ end
 function Personaje.DibujarEquipo()
     if not ventana or not ventana:IsShown() then return end
     local reliquia = UnitHasRelicSlot and UnitHasRelicSlot('player')
+    local falta
     for i, s in ipairs(HUECOS) do
         local f = ventana.filas[i]
         local id = GetInventorySlotInfo(s .. 'Slot')
         f.id = id
         local nombreHueco = (s == 'Ranged' and reliquia) and 'Reliquia' or NOMBRE_HUECO[s]
-        f.hueco:SetText(rawget(f, 'compacta') and nombreHueco or string.upper(nombreHueco))
+        f.hueco:SetText(string.upper(nombreHueco))
         local enlace = id and GetInventoryItemLink('player', id)
-        if enlace then
-            local nombre, _, calidad, nivel = GetItemInfo(enlace)
-            nombre = nombre or enlace:match('%[(.-)%]') or ''
-            f.nombre = nombre
-            f.objeto:SetText(nombre)
-            local c = H.ColorCalidad and H.ColorCalidad(calidad) or (ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad or 1])
-            if c then f.objeto:SetTextColor(c.r, c.g, c.b) else f.objeto:SetTextColor(1, 1, 1) end
-            -- La munición, la camisa y el tabardo no cuentan: se ve su cantidad o nada
-            if s == 'Ammo' then
-                local n = GetInventoryItemCount and GetInventoryItemCount('player', id)
-                PonerNivel(f.nivel, n and n > 0 and n or '')
-            else
-                PonerNivel(f.nivel, nivel and nivel > 1 and s ~= 'Shirt' and s ~= 'Tabard' and nivel or '')
-            end
-            f.marco:Show()
-        else
-            f.nombre = 'Vacío'
-            f.objeto:SetText('Vacío')
-            f.objeto:SetTextColor(0.5, 0.5, 0.5)
-            PonerNivel(f.nivel, '')
-            f.marco:Hide()
+        if f:Poner({ enlace = enlace, cantidad = s == 'Ammo' and GetInventoryItemCount and GetInventoryItemCount('player', id) }) then
+            falta = true
         end
-        f.mejoras = (s ~= 'Shirt' and s ~= 'Tabard' and s ~= 'Ammo') and Personaje.Mejoras(s, enlace) or {}
-        if rawget(f, 'compacta') == 3 then
-            DibujarCuadros(f, {})
-            Personaje.DibujarDetalles(f, s, enlace)
-        else
-            DibujarCuadros(f, f.mejoras)
-        end
+    end
+    -- Si el juego aún no tiene alguna descripción, se vuelve a intentar (unas pocas veces)
+    if falta and (rawget(ventana, 'reintentos') or 0) < 10 then
+        ventana.reintentos = (rawget(ventana, 'reintentos') or 0) + 1
+        ventana.sucio = true
+    elseif not falta then
+        ventana.reintentos = 0
     end
     Personaje.OrdenarEquipo()
     local c = ventana.centro
@@ -1417,6 +1139,7 @@ local function Recuadro(c, etiqueta, x, r, g, b)
     f.valor:SetTextColor(r, g, b)
     return f
 end
+Personaje.Burbuja, Personaje.Recuadro = Burbuja, Recuadro -- también los usa Inspeccion.lua
 
 local function CrearVentana()
     local v = Personaje.CrearMarco('DFPersonaje', '')
@@ -1433,7 +1156,8 @@ local function CrearVentana()
     e.titulo = Titulo(e, 'EQUIPO')
     v.filas, v.categorias = {}, {}
     for k, cat in ipairs(CATEGORIAS) do v.categorias[k] = CrearCategoria(e, cat) end
-    for i = 1, #HUECOS do v.filas[i] = CrearFilaEquipo(e, i) end
+    v.porHueco = {}
+    for i, s in ipairs(HUECOS) do v.filas[i] = CrearFilaEquipo(e, i); v.porHueco[s] = v.filas[i] end
     -- La rueda del ratón baja la lista si no cabe
     e:EnableMouseWheel(true)
     e:SetScript('OnMouseWheel', function(self, d)
@@ -1597,7 +1321,7 @@ function Personaje.AplicarVista()
     elseif vista == 2 then
         e:SetWidth(ANCHO_VISTA2)
         c:SetPoint('TOPLEFT', e, 'TOPLEFT', ANCHO_FICHA2 + 14, -6)
-        c:SetPoint('BOTTOMRIGHT', e, 'BOTTOMRIGHT', -(ANCHO_FICHA2 + 14), AltoColumna() - ARRIBA_FICHAS2 - #IZQUIERDA2 * PasoVista2() + 3)
+        c:SetPoint('BOTTOMRIGHT', e, 'BOTTOMRIGHT', -(ANCHO_FICHA2 + 14), Fichas.AltoArmas(AltoColumna()))
         c:SetFrameLevel(e:GetFrameLevel() + 1)
         st:SetPoint('TOPLEFT', e, 'TOPRIGHT', 8, 0)
         e.titulo:Hide()
@@ -1610,42 +1334,11 @@ function Personaje.AplicarVista()
         e.titulo:Show()
     end
     st:SetPoint('BOTTOMRIGHT', v, 'BOTTOMRIGHT', -12, 12)
-    -- Fichas: detalladas en las vistas 2 y 3 (el tamaño lo pone OrdenarVista2/3)
+    -- El modelo de cada ficha (en los huecos estrechos, «detallada» pasa sola a «media»)
     for _, f in ipairs(v.filas) do
-        f.compacta = vista >= 2 and 3 or nil
-        -- Los abalorios van en media ficha en las dos vistas; los anillos, solo en la 2
-        local doble = MEDIA[f.slot]
-        f.media = vista >= 2 and (doble == 'Abalorios' or doble == 'Anillos' and vista == 2) or nil
         f:ClearAllPoints()
         f:SetHeight(ALTO_FILA)
-        f.hueco:ClearAllPoints()
-        f.marco:ClearAllPoints()
-        f.objeto:ClearAllPoints()
-        for _, l in ipairs(f.lineas) do l:Hide() end
-        if vista >= 2 then
-            -- Ficha detallada: lo de dentro lo coloca Personaje.Diseno al ordenar la vista
-            f.hueco:Hide(); f.objeto:Show()
-            f.nivel:SetFontObject(GameFontHighlight)
-        else
-            f.objeto:Show(); f.hueco:Show()
-            f.objeto:SetFontObject(GameFontHighlight)
-            f.objeto:SetWidth(0); f.objeto:SetHeight(0)
-            f.hueco:SetPoint('BOTTOMLEFT', LADO_ICONO + 10, 6)
-            f.objeto:SetPoint('TOPLEFT', LADO_ICONO + 10, -6)
-            f.objeto:SetPoint('RIGHT', f.marco, 'LEFT', -6, 0)
-            f.marco:SetWidth(44); f.marco:SetHeight(28)
-            f.marco:SetPoint('RIGHT', -4, 0)
-            f.nivel:SetFontObject(GameFontHighlightLarge)
-        end
-        -- Al cambiar la letra se pierde el plateado del nivel
-        f.nivel:SetTextColor(0.85, 0.87, 0.92)
-    end
-    -- Los huecos del juego cambian de tamaño con la ficha
-    if tomados then
-        for i, s in ipairs(HUECOS) do
-            local b = _G['Character' .. s .. 'Slot']
-            if b then Personaje.ColocarHueco(b, v.filas[i], s) end
-        end
+        f:UsarModelo(vista == 1 and 'lista' or DESPLEGADO[f.slot] and 'sencilla' or 'detallada')
     end
     -- Los conjuntos (si está su módulo) suben encima de las estadísticas
     estadArriba, conjuntosEnEstad = nil, nil

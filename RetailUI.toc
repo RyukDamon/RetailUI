@@ -111,6 +111,8 @@ Modules\Medidor.lua
 Modules\Centro.lua
 # Une Personaje, Libro de hechizos y Talentos con pestañas; se puede quitar
 Modules\VentanaPoderes.lua
+# Modelos de ficha para objetos (icono, nivel, encantamiento y gemas): los usan Personaje e Inspección
+Modules\Fichas.lua
 Modules\Personaje.lua
 # Conjuntos de equipo, detalles de las piezas (vista 3) y pestañas de monedas, habilidades y reputación; se pueden quitar
 Modules\PersonajeConjuntos.lua

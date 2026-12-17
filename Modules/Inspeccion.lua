@@ -1,6 +1,7 @@
 -- Inspeccionar como en Retail: una ventana con dos pestañas, como la tuya.
---  * «Personaje»: su equipo en fichas (nombre, nivel de objeto, gemas y encantamiento),
---    su modelo (se gira y se acerca), nombre, hermandad, GearScore y nivel medio.
+--  * «Personaje»: su equipo en fichas (Fichas.lua, modelo «nivelAbajo») en el orden del juego,
+--    a los lados de su modelo (se gira, se mueve y se acerca) y con las armas abajo; encima
+--    del modelo, su nombre, hermandad, GearScore, nivel medio, camisa y tabardo.
 --  * «Talentos»: nuestra ventana de talentos mirando los suyos (y su JcJ donde van los glifos).
 -- Reemplaza a la ventana de inspección del juego solo si nuestra ventana de Personaje está
 -- activada (se desactiva en el menú del addon). Se puede quitar este archivo sin romper nada.
@@ -8,34 +9,28 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local Personaje = DF.Personaje
 if not Personaje then return end
 local H = DF.Herramientas
+local Fichas = DF.Fichas
 
 local Inspeccion = {}
 DF.Inspeccion = Inspeccion
 
-local ANCHO_COL = 380   -- izquierda (armadura) y centro (modelo); la derecha toma el resto
-local ALTO_FILA, LADO_ICONO = 42, 34
-local ALTO_CATEGORIA = 20
-local ARRIBA_FILAS = 34
-local PASO_RUEDA = 32
+local ARRIBA = 36         -- justo debajo de la barra del título, como en Personaje
+local ANCHO_FICHA = 320
+local LADO_SUELTA = 44    -- camisa y tabardo: solo el icono, en las esquinas del modelo
 local TAB_ACTIVA = 'Interface\\PaperDollInfoFrame\\UI-CHARACTER-ActiveTab'
 local TAB_INACTIVA = 'Interface\\PaperDollInfoFrame\\UI-CHARACTER-InActiveTab'
 
 local ventana, unidad
-local desplaz, tope = {}, {} -- lo bajado con la rueda en cada columna, y su máximo
 local pestanasTalentos -- las dos pestañas puestas en la ventana de talentos
 
 -- Huecos que se ven del otro (la munición no la manda el servidor)
-local function Categorias()
-    local r = {}
-    for _, cat in ipairs(Personaje.CATEGORIAS) do
-        local huecos = {}
-        for _, s in ipairs(cat[3]) do
-            if s ~= 'Ammo' then huecos[#huecos + 1] = s end
-        end
-        r[#r + 1] = { cat[2], huecos }
+local HUECOS = {}
+for _, cat in ipairs(Personaje.CATEGORIAS) do
+    for _, s in ipairs(cat[3]) do
+        if s ~= 'Ammo' then HUECOS[#HUECOS + 1] = s end
     end
-    return r
 end
+local SUELTAS = { Shirt = 'BOTTOMLEFT', Tabard = 'BOTTOMRIGHT' }
 
 -----------------------------------
 -- Pestañas de abajo (mismo dibujo que las de Personaje, Libro y Talentos)
@@ -84,63 +79,8 @@ end
 -----------------------------------
 -- Fichas del equipo
 
-local function Titulo(p, texto)
-    local t = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    t:SetPoint('TOP', 0, -8)
-    t:SetText(texto)
-    local raya = p:CreateTexture(nil, 'ARTWORK')
-    raya:SetHeight(1)
-    raya:SetPoint('TOPLEFT', 8, -24); raya:SetPoint('TOPRIGHT', -8, -24)
-    raya:SetTexture(1, 0.82, 0, 0.35)
-    return t
-end
-
-local function CrearCategoria(p, texto)
-    local b = CreateFrame('Frame', nil, p)
-    b:SetHeight(ALTO_CATEGORIA)
-    b.texto = b:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    b.texto:SetPoint('LEFT', 4, 0)
-    b.texto:SetText(string.upper(texto))
-    b.raya = b:CreateTexture(nil, 'ARTWORK')
-    b.raya:SetHeight(1)
-    b.raya:SetPoint('LEFT', b.texto, 'RIGHT', 6, 0)
-    b.raya:SetPoint('RIGHT', -2, 0)
-    b.raya:SetTexture(1, 0.82, 0, 0.25)
-    return b
-end
-
 local function CrearFila(p, hueco)
-    local f = CreateFrame('Button', nil, p)
-    f:SetHeight(ALTO_FILA)
-    f:SetFrameLevel(p:GetFrameLevel() + 1)
-    f:RegisterForClicks('LeftButtonUp')
-    f:SetBackdrop(Personaje.FICHA)
-    f:SetBackdropColor(0.06, 0.06, 0.07, 0.9)
-    f:SetBackdropBorderColor(0.35, 0.35, 0.4, 0.9)
-    f.slot = hueco
-    f.brillo = f:CreateTexture(nil, 'HIGHLIGHT')
-    f.brillo:SetPoint('TOPLEFT', 3, -3); f.brillo:SetPoint('BOTTOMRIGHT', -3, 3)
-    f.brillo:SetTexture(1, 0.82, 0, 0.08)
-    f.icono = f:CreateTexture(nil, 'ARTWORK')
-    f.icono:SetWidth(LADO_ICONO); f.icono:SetHeight(LADO_ICONO)
-    f.icono:SetPoint('LEFT', 4, 0)
-    f.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    f.marco = CreateFrame('Frame', nil, f)
-    f.marco:SetWidth(44); f.marco:SetHeight(28)
-    f.marco:SetPoint('RIGHT', -4, 0)
-    f.marco:SetBackdrop(Personaje.FICHA)
-    f.marco:SetBackdropColor(0, 0, 0, 0.8)
-    f.marco:SetBackdropBorderColor(0.85, 0.68, 0.2, 1)
-    f.nivel = Personaje.CrearNivel(f.marco)
-    f.cuadros = {}
-    f.hueco = f:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
-    f.hueco:SetPoint('BOTTOMLEFT', LADO_ICONO + 10, 6)
-    f.hueco:SetJustifyH('LEFT')
-    f.hueco:SetText(string.upper(Personaje.NOMBRE_HUECO[hueco] or hueco))
-    f.objeto = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    f.objeto:SetPoint('TOPLEFT', LADO_ICONO + 10, -6)
-    f.objeto:SetPoint('RIGHT', f.marco, 'LEFT', -6, 0)
-    f.objeto:SetJustifyH('LEFT')
+    local f = Fichas.Crear(p, SUELTAS[hueco] and 'icono' or 'nivelAbajo', hueco, { icono = true })
     f:SetScript('OnEnter', function(self)
         if not (unidad and self.id and self.enlace) then return end
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
@@ -160,45 +100,6 @@ local function CrearFila(p, hueco)
     return f
 end
 
--- Dos columnas de equipo: la izquierda con Armadura y la derecha con Armas, Accesorios y Extras
-local function OrdenarColumna(col)
-    local e = col.marco
-    local alto = e:GetHeight()
-    alto = (alto and alto > 0) and alto or 600
-    local d = desplaz[col.n] or 0
-    local arriba, abajo = -ARRIBA_FILAS, -(alto - 6)
-    local function Poner(f, y, h)
-        if y <= arriba + 0.5 and y - h >= abajo - 0.5 then
-            f:ClearAllPoints()
-            f:SetPoint('TOPLEFT', e, 'TOPLEFT', 6, y)
-            f:SetPoint('RIGHT', e, 'RIGHT', -6, 0)
-            f:Show()
-        else
-            f:Hide()
-        end
-    end
-    local y = arriba + d
-    for _, cat in ipairs(col.categorias) do
-        Poner(cat, y, ALTO_CATEGORIA)
-        y = y - ALTO_CATEGORIA - 2
-        for _, f in ipairs(cat.filas) do
-            Poner(f, y, ALTO_FILA)
-            y = y - ALTO_FILA - 2
-        end
-        y = y - 4
-    end
-    tope[col.n] = math.max(0, ((arriba + d) - y) - (arriba - abajo))
-    if d > tope[col.n] then
-        desplaz[col.n] = tope[col.n]
-        return OrdenarColumna(col)
-    end
-end
-
-function Inspeccion.Ordenar()
-    if not ventana then return end
-    for _, col in ipairs(ventana.columnas) do OrdenarColumna(col) end
-end
-
 -- Lo ya cargado del inspeccionado, para no perderlo cuando se aleja (el servidor deja de
 -- mandar sus datos), cuando cambias de objetivo o cuando otro addon inspecciona a otro.
 -- Solo se reemplaza con datos nuevos de ESE mismo jugador (mismo GUID), nunca con vacíos.
@@ -210,17 +111,15 @@ end
 
 local function Leer()
     if not Vivo() then return end
-    for _, cat in ipairs(ventana.categorias) do
-        for _, f in ipairs(cat.filas) do
-            local id = GetInventorySlotInfo(f.slot .. 'Slot')
-            local p = memo.piezas[f.slot] or {}
-            memo.piezas[f.slot] = p
-            p.id = id
-            local textura = id and GetInventoryItemTexture(unidad, id)
-            local enlace = id and GetInventoryItemLink(unidad, id)
-            if textura then p.textura = textura end
-            if enlace then p.enlace = enlace end
-        end
+    for _, s in ipairs(HUECOS) do
+        local id = GetInventorySlotInfo(s .. 'Slot')
+        local p = memo.piezas[s] or {}
+        memo.piezas[s] = p
+        p.id = id
+        local textura = id and GetInventoryItemTexture(unidad, id)
+        local enlace = id and GetInventoryItemLink(unidad, id)
+        if textura then p.textura = textura end
+        if enlace then p.enlace = enlace end
     end
     memo.nombre = UnitPVPName and UnitPVPName(unidad) or UnitName(unidad) or memo.nombre
     memo.corto = UnitName(unidad) or memo.corto
@@ -241,31 +140,12 @@ function Inspeccion.Dibujar()
     if not (ventana and memo) then return end
     Leer()
     local falta = false
-    for _, cat in ipairs(ventana.categorias) do
-        for _, f in ipairs(cat.filas) do
-            local p = memo.piezas[f.slot] or {}
-            local textura, enlace = p.textura, p.enlace
-            f.id, f.enlace = p.id, enlace
-            if textura and not enlace then falta = true end
-            f.icono:SetTexture(textura or 'Interface\\PaperDoll\\UI-PaperDoll-Slot-' .. f.slot)
-            if enlace then
-                local nombre, _, calidad, nivel = GetItemInfo(enlace)
-                f.objeto:SetText(nombre or enlace:match('%[(.-)%]') or '')
-                local c = H.ColorCalidad and H.ColorCalidad(calidad) or (ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad or 1])
-                if c then f.objeto:SetTextColor(c.r, c.g, c.b) else f.objeto:SetTextColor(1, 1, 1) end
-                f.nivel:SetText((nivel and nivel > 1 and f.slot ~= 'Shirt' and f.slot ~= 'Tabard') and nivel or '')
-                f.marco:Show()
-            else
-                f.objeto:SetText(textura and 'Cargando...' or 'Vacío')
-                f.objeto:SetTextColor(0.5, 0.5, 0.5)
-                f.nivel:SetText('')
-                f.marco:Hide()
-            end
-            f.mejoras = (enlace and f.slot ~= 'Shirt' and f.slot ~= 'Tabard') and Personaje.Mejoras(f.slot, enlace) or {}
-            Personaje.DibujarCuadros(f, f.mejoras)
-        end
+    for _, s in ipairs(HUECOS) do
+        local f, p = ventana.fichas[s], memo.piezas[s] or {}
+        f.id, f.enlace = p.id, p.enlace
+        local sinTexto = f:Poner({ enlace = p.enlace, textura = p.textura, cargando = p.textura and not p.enlace })
+        if sinTexto or (p.textura and not p.enlace) then falta = true end
     end
-    Inspeccion.Ordenar()
     -- Centro: nombre, nivel y clase, hermandad, GearScore y nivel medio
     local c = ventana.centro
     c.nombre:SetText(memo.nombre or '')
@@ -273,6 +153,10 @@ function Inspeccion.Dibujar()
     local cc = RAID_CLASS_COLORS and RAID_CLASS_COLORS[memo.archivo or '']
     if cc then c.clase:SetTextColor(cc.r, cc.g, cc.b) end
     c.hermandad:SetText(memo.hermandad and ('<' .. memo.hermandad .. '>' .. (memo.rango and ('  ' .. memo.rango) or '')) or '')
+    -- La descripción del nombre se ajusta a lo más largo
+    local w = 0
+    for _, t in ipairs({ c.nombre, c.clase, c.hermandad }) do w = math.max(w, tonumber((t:GetStringWidth())) or 0) end
+    if w > 0 then c.cabeza:SetWidth(w + 30) end
     c.nivel.valor:SetText(memo.medio and string.format('%.1f', memo.medio) or '-')
     c.gs.valor:SetText(memo.gs or '-')
     ventana.titulo:SetText(memo.corto or '')
@@ -281,87 +165,58 @@ function Inspeccion.Dibujar()
     return falta and Vivo()
 end
 
-local function Recuadro(c, etiqueta, x, r, g, b)
-    local f = CreateFrame('Frame', nil, c)
-    f:SetWidth(150); f:SetHeight(52)
-    f:SetPoint('BOTTOM', x, 12)
-    f:SetFrameLevel(c:GetFrameLevel() + 4)
-    H.Interior(f)
-    f.etiqueta = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-    f.etiqueta:SetPoint('TOP', 0, -6)
-    f.etiqueta:SetText(etiqueta)
-    f.valor = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormalHuge')
-    f.valor:SetPoint('BOTTOM', 0, 6)
-    f.valor:SetTextColor(r, g, b)
-    return f
-end
-
 local function Crear()
     local v = Personaje.CrearMarco('DFInspeccion', '')
     ventana = v
-    -- Mismo ancho que tu ventana de Personaje: tres columnas
-    local anchoTotal = Personaje.Medida()
-    v:SetWidth(anchoTotal)
-    local arriba = Personaje.ARRIBA
+    local ancho, alto = Personaje.Medida()
+    ancho, alto = ancho - 24, alto - ARRIBA - 12
 
-    -- Columna de equipo con sus categorías (rueda para bajar si no caben)
-    v.categorias, v.columnas = {}, {}
-    local function Columna(n, marco, desde, hasta)
-        H.Interior(marco)
-        Titulo(marco, 'EQUIPO')
-        local col = { n = n, marco = marco, categorias = {} }
-        for k = desde, hasta do
-            local cat = Categorias()[k]
-            local b = CrearCategoria(marco, cat[1])
-            b.filas = {}
-            for i, s in ipairs(cat[2]) do b.filas[i] = CrearFila(marco, s) end
-            v.categorias[k] = b
-            col.categorias[#col.categorias + 1] = b
-        end
-        marco:EnableMouseWheel(true)
-        marco:SetScript('OnMouseWheel', function(_, d)
-            desplaz[n] = math.max(0, math.min(tope[n] or 0, (desplaz[n] or 0) - d * PASO_RUEDA))
-            OrdenarColumna(col)
-        end)
-        v.columnas[n] = col
-    end
-
-    -- Izquierda: armadura
+    -- Equipo: las fichas alrededor del modelo
     local e = CreateFrame('Frame', nil, v)
-    e:SetPoint('TOPLEFT', 12, -arriba)
-    e:SetPoint('BOTTOMLEFT', 12, 12)
-    e:SetWidth(ANCHO_COL)
+    e:SetPoint('TOPLEFT', 12, -ARRIBA)
+    e:SetPoint('BOTTOMRIGHT', -12, 12)
+    H.Interior(e)
     v.equipo = e
-    Columna(1, e, 1, 1)
 
-    -- Centro: nombre, modelo, GearScore y nivel medio
+    -- Centro: el modelo, con el nombre, el GearScore y el nivel medio encima
     local c = CreateFrame('Frame', nil, v)
-    c:SetPoint('TOPLEFT', e, 'TOPRIGHT', 8, 0)
-    c:SetPoint('BOTTOMLEFT', e, 'BOTTOMRIGHT', 8, 0)
-    c:SetWidth(ANCHO_COL)
+    c:SetPoint('TOPLEFT', e, 'TOPLEFT', ANCHO_FICHA + 14, -6)
+    c:SetPoint('BOTTOMRIGHT', e, 'BOTTOMRIGHT', -(ANCHO_FICHA + 14), Fichas.AltoArmas(alto))
+    c:SetFrameLevel(e:GetFrameLevel() + 1)
     H.Interior(c, true)
     v.centro = c
-    c.nombre = c:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
-    c.nombre:SetPoint('TOP', 0, -12)
-    c.clase = c:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-    c.clase:SetPoint('TOP', c.nombre, 'BOTTOM', 0, -4)
-    c.hermandad = c:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+    c.cabeza = CreateFrame('Frame', nil, c)
+    c.cabeza:SetPoint('TOP', 0, -8)
+    c.cabeza:SetWidth(240); c.cabeza:SetHeight(62)
+    c.cabeza:SetFrameLevel(c:GetFrameLevel() + 6)
+    Personaje.Burbuja(c.cabeza)
+    c.nombre = c.cabeza:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+    c.nombre:SetPoint('TOP', 0, -8)
+    c.clase = c.cabeza:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+    c.clase:SetPoint('TOP', c.nombre, 'BOTTOM', 0, -3)
+    c.hermandad = c.cabeza:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
     c.hermandad:SetPoint('TOP', c.clase, 'BOTTOM', 0, -3)
     c.hermandad:SetTextColor(0.25, 1, 0.25)
     c.modelo = CreateFrame('PlayerModel', 'DFInspeccionModelo', c)
-    c.modelo:SetPoint('TOPLEFT', 4, -62)
-    c.modelo:SetPoint('BOTTOMRIGHT', -4, 68)
+    c.modelo:SetPoint('TOPLEFT', 4, -4)
+    c.modelo:SetPoint('BOTTOMRIGHT', -4, 4)
     c.modelo:SetFrameLevel(c:GetFrameLevel() + 2)
     if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(c.modelo) end
-    c.gs = Recuadro(c, 'GearScore', -80, 1, 0.82, 0)
-    c.nivel = Recuadro(c, 'Nivel de objeto', 80, 0.64, 0.21, 0.93)
+    c.gs = Personaje.Recuadro(c, 'GearScore', -80, 1, 0.82, 0)
+    c.nivel = Personaje.Recuadro(c, 'Nivel de objeto', 80, 0.64, 0.21, 0.93)
 
-    -- Derecha: armas, accesorios y extras
-    local d = CreateFrame('Frame', nil, v)
-    d:SetPoint('TOPLEFT', c, 'TOPRIGHT', 8, 0)
-    d:SetPoint('BOTTOMRIGHT', -12, 12)
-    v.derecha = d
-    Columna(2, d, 2, #Categorias())
+    v.fichas = {}
+    for _, s in ipairs(HUECOS) do
+        local esquina = SUELTAS[s]
+        local f = CrearFila(esquina and c or e, s)
+        v.fichas[s] = f
+        if esquina then
+            f:SetFrameLevel(c:GetFrameLevel() + 6)
+            f:SetPoint(esquina, esquina == 'BOTTOMLEFT' and 10 or -10, 12)
+            f:Medidas(LADO_SUELTA, LADO_SUELTA)
+        end
+    end
+    Fichas.ComoElJuego(e, v.fichas, ancho, alto, ANCHO_FICHA)
 
     v.pestanas = Pestanas(v, 1)
 
@@ -398,7 +253,6 @@ function Inspeccion.Abrir(u)
     local guid = UnitGUID(u)
     if not memo or memo.guid ~= guid then memo = { guid = guid, piezas = {} } end
     unidad = u
-    desplaz = {}
     Pedir(u)
     if DF.Poderes and DF.Poderes.Lugar then DF.Poderes.Lugar(ventana) end
     local T = DF.Talentos
