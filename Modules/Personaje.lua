@@ -23,7 +23,7 @@ DF.Personaje = Personaje
 
 -- plegadas: categorías del equipo y secciones de estadísticas cerradas (Extras, al empezar)
 -- fijados: piezas que se muestran debajo de Armadura (Mayús + clic), por ejemplo la munición
-local PREDETERMINADO = { profile = { activado = true, escala = 0.9, vista = 1, contraida = false, centro = 'modelo', plegadas = { extras = true }, fijados = {} } }
+local PREDETERMINADO = { profile = { activado = true, escala = 0.9, vista = 1, centro = 'modelo', plegadas = { extras = true }, fijados = {} } }
 local db
 local ventana
 
@@ -1326,8 +1326,7 @@ local function CrearVentana()
     end)
     bv:SetScript('OnLeave', function() GameTooltip:Hide() end)
     if DF.Contraida and DF.PersonajeContraida then
-        v.contraer = DF.Contraida.Boton(v.arriba, v.cerrar, function() return db.contraida end,
-            function() Personaje.Cambiar('contraida', not db.contraida) end)
+        v.contraer = DF.Contraida.Boton(v.arriba, v.cerrar)
     end
     Avisar('AlCrear', v)
     Personaje.AplicarVista()
@@ -1346,7 +1345,7 @@ function Personaje.AplicarVista()
     if not v then return end
     local vista = db and (db.vista == 2 or db.vista == 3) and db.vista or 1
     local Corta = DF.Contraida and DF.PersonajeContraida
-    if db and db.contraida and Corta then vista = 4 end
+    if Corta and DF.Contraida.Activa() then vista = 4 end
     vistaActual = vista
     local e, c, st = v.equipo, v.centro, v.estad
     if Corta then
@@ -1487,8 +1486,7 @@ function Personaje.Cambiar(campo, valor)
     if not Iniciar() then return end
     db[campo] = valor
     if campo == 'activado' then Reemplazar(valor) end
-    if campo == 'vista' or campo == 'contraida' or campo == 'centro' then Personaje.AplicarVista() end
-    if campo == 'contraida' and ventana and rawget(ventana, 'contraer') then ventana.contraer:Pintar() end
+    if campo == 'vista' or campo == 'centro' then Personaje.AplicarVista() end
     if campo == 'escala' then
         if ventana then ventana:SetScale(valor) end
         Avisar('AlEscalar', valor)

@@ -530,14 +530,6 @@ local options = {
                     get = function() local t = DF.Talentos and DF.Talentos.Ajustes(); return t and t.escala or 0.9 end,
                     set = function(_, v) DF.Talentos.Cambiar('escala', v) end,
                 },
-                contraida = {
-                    type = 'toggle',
-                    name = 'Ventana contraída',
-                    desc = 'La ventana con el ancho del libro de hechizos de una página: una rama a la vez, los glifos o la mascota, con botones arriba para cambiar. También con el botón de arriba, junto a la X.',
-                    order = 3,
-                    get = function() local t = DF.Talentos and DF.Talentos.Ajustes(); return t and t.contraida end,
-                    set = function(_, v) DF.Talentos.Cambiar('contraida', v and true or false) end,
-                },
             },
         },
         personaje = {
@@ -565,11 +557,11 @@ local options = {
                 },
                 contraida = {
                     type = 'toggle',
-                    name = 'Ventana contraída',
-                    desc = 'La ventana con el ancho del libro de hechizos de una página: el equipo a los lados y, en el centro, tu personaje o las estadísticas. También con el botón de arriba, junto a la X.',
+                    name = 'Ventanas contraídas',
+                    desc = 'Personaje, libro de hechizos, talentos, monedas, habilidades y reputación con el ancho de una página del libro. Se contraen y se expanden todas juntas; también con el botón de cualquiera de ellas, junto a la X.',
                     order = 2.5,
-                    get = function() local t = DF.Personaje and DF.Personaje.Ajustes(); return t and t.contraida end,
-                    set = function(_, v) DF.Personaje.Cambiar('contraida', v and true or false) end,
+                    get = function() return DF.Contraida and DF.Contraida.Activa() end,
+                    set = function(_, v) if DF.Contraida then DF.Contraida.Poner(v) end end,
                 },
                 vista = {
                     type = 'select',
@@ -953,7 +945,7 @@ local SECCIONES = {
     { clave = 'mochila', espacios = { 'Bolsas' }, activar = 'unica' },
     { clave = 'mapa', espacios = { 'Mapa' }, activar = 'activado' },
     { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
-    { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Profesiones' } },
+    { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Contraida', 'Profesiones' } },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
     { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
 }

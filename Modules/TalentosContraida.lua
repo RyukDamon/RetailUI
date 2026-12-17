@@ -1,7 +1,6 @@
 -- Talentos contraídos: la ventana con el ancho del libro de una página. Se ve una cosa a la
 -- vez y se cambia con los botones de arriba: cada rama, los glifos y (cazador) la mascota.
---  * La rama ocupa todo el ancho. «Solo activos» deja los talentos con puntos (y los que
---    puedes poner ahora, si te quedan puntos); sin marcar, se ve el árbol entero.
+--  * La rama ocupa todo el ancho, con todos sus talentos.
 --  * Abajo, las especializaciones y «Más...» con importar, exportar, copiar y compartir.
 --  * Mirando a otro jugador, en vez de glifos (no se pueden leer) va su JcJ.
 -- Usa el botón y la medida de Contraida.lua. Se puede quitar: queda siempre en grande.
@@ -19,8 +18,7 @@ local deQuien                     -- de quién son los talentos que se miran
 local puesta                      -- la última disposición aplicada: true contraída, false grande
 
 function Corta.Activa()
-    local db = Talentos.Ajustes()
-    return DF.Contraida and db and db.contraida and true or false
+    return DF.Contraida and DF.Contraida.Activa() or false
 end
 
 -- Página que se ve: 1, 2, 3, 'glifos' o la de un módulo ('mascota'). Nada si está en grande
@@ -119,41 +117,17 @@ end
 local function Crear(v)
     if not DF.Contraida then return end
     v.nav = {}
-    v.contraer = DF.Contraida.Boton(v, v.cerrar, Corta.Activa, function()
-        Talentos.Cambiar('contraida', not Corta.Activa())
-    end)
+    v.contraer = DF.Contraida.Boton(v, v.cerrar)
     v.mas = DF.Herramientas.BotonTexto(v, 'Más...', 60, function() MenuMas(v) end,
         'Importar, exportar, copiar de otro personaje o compartir')
     v.mas:SetFrameLevel(v.panel:GetFrameLevel() + 2)
     v.mas:Hide()
-    -- «Solo activos», en la cabecera de la rama
-    local s = CreateFrame('CheckButton', 'DFTalentosSoloActivos', v, 'UICheckButtonTemplate')
-    s:SetWidth(22); s:SetHeight(22)
-    s:SetFrameLevel(v:GetFrameLevel() + 6)
-    local t = s:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-    t:SetPoint('RIGHT', s, 'LEFT', -1, 0)
-    t:SetText('Solo activos')
-    s:SetScript('OnClick', function(self) Talentos.Cambiar('soloActivos', self:GetChecked() and true or false) end)
-    s:SetScript('OnEnter', function(self)
-        GameTooltip:SetOwner(self, 'ANCHOR_TOP')
-        GameTooltip:SetText('Ver solo los talentos con puntos', 1, 1, 1)
-        GameTooltip:AddLine('Si te quedan puntos, también los que puedes poner ahora.', nil, nil, nil, true)
-        GameTooltip:Show()
-    end)
-    s:SetScript('OnLeave', function() GameTooltip:Hide() end)
-    s:Hide()
-    v.solo = s
-    v.sinPuntos = v:CreateFontString(nil, 'OVERLAY', 'GameFontDisable')
-    v.sinPuntos:SetText('No hay puntos en esta rama')
-    v.sinPuntos:Hide()
 end
 
 -- Tamaño de la ventana, de los árboles y del panel; solo cuando cambia
 local function Medir(v)
     if not v or not rawget(v, 'contraer') then return end
     local si = Corta.Activa()
-    local db = Talentos.Ajustes()
-    for _, a in ipairs(v.arboles) do a.soloActivos = si and db.soloActivos or false end
     if puesta == si or (puesta == nil and not si) then puesta = si return end
     puesta = si
     local ancho, alto = Talentos.MedidaGrande()
@@ -191,7 +165,7 @@ local function Refrescar(v)
     local si = Corta.Activa()
     if not si then
         for _, b in ipairs(v.nav) do b:Hide() end
-        v.mas:Hide(); v.solo:Hide(); v.sinPuntos:Hide()
+        v.mas:Hide()
         v.exportar:Show(); v.compartir:Show()
         return
     end
@@ -222,19 +196,6 @@ local function Refrescar(v)
         b:Show()
     end
     for k = #paginas + 1, #v.nav do v.nav[k]:Hide() end
-    -- «Solo activos» en la cabecera de la rama
-    if rama then
-        local a = v.arboles[pagina]
-        v.solo:ClearAllPoints()
-        v.solo:SetPoint('RIGHT', a.puntos, 'LEFT', -12, 0)
-        v.solo:SetChecked(Talentos.Ajustes().soloActivos)
-        v.solo:Show()
-        v.sinPuntos:ClearAllPoints()
-        v.sinPuntos:SetPoint('CENTER', a, 'CENTER', 0, 0)
-        if a.aLaVista == 0 then v.sinPuntos:Show() else v.sinPuntos:Hide() end
-    else
-        v.solo:Hide(); v.sinPuntos:Hide()
-    end
     -- Título corto: la especialización y los puntos que quedan
     local libres, vista = Talentos.Restantes()
     local mirando = Talentos.Inspeccionando()
@@ -267,5 +228,11 @@ Talentos.Enganchar({
     AlMostrar = function() elegida = nil end, -- cada vez se abre por la rama principal
     AlMedir = Medir,
     AlRefrescar = Refrescar,
-    AlDisponer = function(v) if v then Medir(v); Talentos.Refrescar() end end,
 })
+
+if DF.Contraida then
+    DF.Contraida.Enganchar(function()
+        local v = Talentos.Ventana()
+        if v then Medir(v); Talentos.Refrescar() end
+    end)
+end

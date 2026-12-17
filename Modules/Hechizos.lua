@@ -136,7 +136,12 @@ local function Paginar(secciones)
 end
 Hechizos.Paginar = Paginar
 
-local function PorVista() return db.contraido and 1 or 2 end
+-- Contraído: todas las ventanas a la vez (Contraida.lua); sin ese módulo, solo el libro
+local function Contraido()
+    if DF.Contraida then return DF.Contraida.Activa() end
+    return db.contraido
+end
+local function PorVista() return Contraido() and 1 or 2 end
 
 -- Medida del libro abierto con las dos hojas (la usa también la ventana de talentos)
 function Hechizos.MedidaGrande()
@@ -340,9 +345,15 @@ end
 Hechizos.Dibujar = Dibujar
 
 -- Tamaño de la ventana según tenga una o dos hojas
+local hojasPuestas
 local function Medidas()
     if not ventana or Combate() then return end
     local porVista = PorVista()
+    -- Al cambiar se mantiene a la vista el primer hechizo que se veía
+    if hojasPuestas and hojasPuestas ~= porVista then
+        pagina = math.floor((pagina - 1) * hojasPuestas / porVista) + 1
+    end
+    hojasPuestas = porVista
     ventana:SetWidth(2 * LADO + porVista * ANCHO_PAG + (porVista - 1) * LOMO)
     ventana:SetHeight(ARRIBA + ALTO_PAG + ABAJO)
     if DF.Poderes and DF.Poderes.AjustarPestanas then
@@ -356,7 +367,7 @@ local function Medidas()
     end
     ventana.siguiente:ClearAllPoints()
     ventana.siguiente:SetPoint('BOTTOMRIGHT', ultima, 'BOTTOMRIGHT', -MARGEN, MARGEN + 2)
-    local icono = db.contraido and 'Interface\\Buttons\\UI-Panel-BiggerButton' or 'Interface\\Buttons\\UI-Panel-SmallerButton'
+    local icono = Contraido() and 'Interface\\Buttons\\UI-Panel-BiggerButton' or 'Interface\\Buttons\\UI-Panel-SmallerButton'
     ventana.contraer:SetNormalTexture(icono .. '-Up')
     ventana.contraer:SetPushedTexture(icono .. '-Down')
 end
@@ -453,12 +464,10 @@ local function CrearVentana()
     cerrar:SetFrameRef('libro', v)
     cerrar:SetAttribute('_onclick', [=[ self:GetFrameRef('libro'):Hide() ]=])
 
-    v.contraer = H.Boton(v, 'Interface\\Buttons\\UI-Panel-SmallerButton-Up', 'Contraer o expandir el libro (una o dos páginas)',
+    v.contraer = H.Boton(v, 'Interface\\Buttons\\UI-Panel-SmallerButton-Up', DF.Contraida and 'Contraer o expandir las ventanas' or 'Contraer o expandir el libro (una o dos páginas)',
         SinCombate(function()
-            -- Se mantiene a la vista el primer hechizo que se veía
-            local primera = (pagina - 1) * PorVista() + 1
+            if DF.Contraida then DF.Contraida.Poner(not Contraido()) return end
             db.contraido = not db.contraido
-            pagina = math.floor((primera - 1) / PorVista()) + 1
             Medidas()
             Dibujar()
         end))
@@ -717,6 +726,16 @@ function Hechizos.Cambiar(campo, valor)
         Reemplazar(valor)
     end
     if campo == 'escala' and ventana and not Combate() then ventana:SetScale(valor) end
+end
+
+-- Al contraer o expandir desde cualquier ventana. El libro es seguro: en combate espera a salir
+if DF.Contraida then
+    DF.Contraida.Enganchar(function()
+        if not ventana then return end
+        if Combate() then pendiente = true return end
+        Medidas()
+        Dibujar()
+    end)
 end
 
 SLASH_DFHECHIZOS1 = '/hechizos'

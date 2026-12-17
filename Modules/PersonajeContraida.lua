@@ -113,6 +113,8 @@ function Corta.Cabeza(c)
     c.cabeza:SetHeight(a + b + 18)
 end
 
+if DF.Contraida then DF.Contraida.Enganchar(Personaje.AplicarVista) end
+
 -- Dónde empiezan las estadísticas y hasta dónde llegan
 function Corta.Estadisticas(_, conConjuntos, altoColumna)
     return conConjuntos and -66 or -6, altoColumna - 6 - ALTO_MODOS - Fichas.AltoArmas(altoColumna)

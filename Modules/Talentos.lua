@@ -12,7 +12,7 @@ local Talentos = {}
 DF.Talentos = Talentos
 
 local PREDETERMINADO = {
-    profile = { activado = true, escala = 0.9, posicion = nil, contraida = false, soloActivos = true },
+    profile = { activado = true, escala = 0.9, posicion = nil },
     global = { personajes = {} },
 }
 local db, global
@@ -378,7 +378,7 @@ Talentos.PonerNodo = PonerNodo
 
 local function CrearArbol(v, n)
     local a = CreateFrame('Frame', nil, v)
-    a.arbol, a.soloActivos, a.aLaVista = n, false, 0
+    a.arbol = n
     Talentos.MedirArbol(a)
     -- Fondo del árbol: las cuatro piezas de la imagen del juego
     a.piezas = {}
@@ -519,7 +519,7 @@ local function DibujarArbol(a)
     PonerFondo(a, fondo)
     local restantes = Restantes()
     local activo = EsActivo()
-    local usadas, aLaVista = 0, 0
+    local usadas = 0
     local porPosicion = {}
     for i = 1, GetNumTalents(n, Insp(), false) do
         local nom, tex, nivel, columna, rango, maximo, _, _, vista, cumpleVista = GetTalentInfo(n, i, Insp(), false, Grupo())
@@ -535,8 +535,6 @@ local function DibujarArbol(a)
             local r = vista or rango or 0
             local nivelAbierto = (nivel - 1) * POR_NIVEL <= enArbol
             local disponible = activo and nivelAbierto and cumpleVista and restantes > 0 and r < maximo
-            -- Contraída con «Solo activos»: los que tienen puntos y los que se pueden poner ahora
-            local oculto = a.soloActivos and r == 0 and not disponible
             b.rango:SetText(r .. '/' .. maximo)
             if r > 0 then
                 b.icono:SetDesaturated(false)
@@ -558,9 +556,9 @@ local function DibujarArbol(a)
                 PonerNodo(b, 'gris')
                 b.rango:Hide(); b.fondoRango:Hide()
             end
-            if oculto then b:Hide() else b:Show(); aLaVista = aLaVista + 1 end
+            b:Show()
             -- Flechas de requisitos (en línea recta o en L)
-            local req = oculto and {} or { GetTalentPrereqs(n, i, Insp(), false, Grupo()) }
+            local req = { GetTalentPrereqs(n, i, Insp(), false, Grupo()) }
             for k = 1, #req, 4 do
                 local rn, rc, _, aprendible = req[k], req[k + 1], req[k + 2], req[k + 3]
                 if rn and rc then
@@ -595,7 +593,6 @@ local function DibujarArbol(a)
             b:Hide()
         end
     end
-    a.aLaVista = aLaVista
     for k = usadas + 1, #a.lineas do a.lineas[k]:Hide() end
     for k = GetNumTalents(n, Insp(), false) + 1, #a.botones do a.botones[k]:Hide() end
     -- Restablecer solo sirve si hay puntos sin aprender en este árbol
@@ -1502,7 +1499,6 @@ function Talentos.Cambiar(campo, valor)
     db[campo] = valor
     if campo == 'activado' then Reemplazar(valor) end
     if campo == 'escala' and ventana then ventana:SetScale(valor) end
-    if campo == 'contraida' or campo == 'soloActivos' then Avisar('AlDisponer', ventana) end
 end
 
 SLASH_DFTALENTOS1 = '/talentos'

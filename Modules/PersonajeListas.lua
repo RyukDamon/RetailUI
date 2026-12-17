@@ -1,5 +1,6 @@
 -- Monedas, Habilidades y Reputación: cada una es una pestaña de la ventana
--- grande (después de Talentos), con la lista en dos columnas para aprovechar el ancho.
+-- grande (después de Talentos), con la lista en dos columnas para aprovechar el ancho (una
+-- sola con las ventanas contraídas, Contraida.lua).
 -- Las teclas del juego (reputación, monedas, habilidades) abren su pestaña directo.
 -- Los títulos se eligen en el nombre, sobre el modelo (Personaje.lua).
 -- Necesita Personaje.lua; se puede quitar y Personaje sigue funcionando.
@@ -12,7 +13,6 @@ local Listas = {}
 DF.PersonajeListas = Listas
 
 local ALTO_FILA = 24
-local COLUMNAS = 2
 local LISTAS, ORDEN = {}, {}
 local ventanas = {}
 
@@ -213,7 +213,7 @@ function Listas.Dibujar(v)
     if not v or not v:IsShown() then return end
     local l = LISTAS[v.clave]
     local total = l.Cuantos()
-    local visibles = v.porColumna * COLUMNAS
+    local visibles = v.porColumna * v.columnas
     FauxScrollFrame_Update(v.desplazar, total, visibles, ALTO_FILA)
     local desde = FauxScrollFrame_GetOffset(v.desplazar) or 0
     for k = 1, visibles do
@@ -232,11 +232,24 @@ function Listas.Dibujar(v)
             b:Hide()
         end
     end
+    for k = visibles + 1, #v.filas do v.filas[k].indice = nil; v.filas[k]:Hide() end
     if total == 0 and l.vacio then v.vacio:SetText(l.vacio); v.vacio:Show() else v.vacio:Hide() end
 end
 
 -----------------------------------
 -- Ventanas
+
+-- Medida de la ventana: dos columnas, o una si las ventanas están contraídas
+local function Medir(v)
+    local C = DF.Contraida
+    local corta = C and C.Activa()
+    local ancho, alto = Personaje.Medida()
+    if corta then ancho, alto = C.Medida() end
+    v.columnas = corta and 1 or 2
+    v.anchoColumna = math.floor((ancho - 24 - 16 - 30 - 16 * (v.columnas - 1)) / v.columnas)
+    v.porColumna = math.floor((alto - Personaje.ARRIBA - 12 - 16) / ALTO_FILA)
+    if C then C.Medir(v, ancho, alto) end
+end
 
 function Listas.Ventana(clave)
     if ventanas[clave] then return ventanas[clave] end
@@ -244,14 +257,13 @@ function Listas.Ventana(clave)
     local v = Personaje.CrearMarco('DFPersonaje' .. clave, l.nombre)
     v.clave = clave
     v.filas = {}
-    local ancho, alto = Personaje.Medida()
     local p = CreateFrame('Frame', nil, v)
     p:SetPoint('TOPLEFT', 12, -Personaje.ARRIBA)
     p:SetPoint('BOTTOMRIGHT', -12, 12)
     H.Interior(p)
     v.panel = p
-    v.anchoColumna = math.floor((ancho - 24 - 16 - 30 - 16 * (COLUMNAS - 1)) / COLUMNAS)
-    v.porColumna = math.floor((alto - Personaje.ARRIBA - 12 - 16) / ALTO_FILA)
+    if DF.Contraida then v.contraer = DF.Contraida.Boton(v.arriba, v.cerrar) end
+    Medir(v)
     v.desplazar = CreateFrame('ScrollFrame', 'DFPersonaje' .. clave .. 'Desplazar', p, 'FauxScrollFrameTemplate')
     v.desplazar:SetPoint('TOPLEFT', 8, -8)
     v.desplazar:SetPoint('BOTTOMRIGHT', -30, 8)
@@ -267,6 +279,12 @@ function Listas.Ventana(clave)
     end)
     ventanas[clave] = v
     return v
+end
+
+if DF.Contraida then
+    DF.Contraida.Enganchar(function()
+        for _, v in pairs(ventanas) do Medir(v); Listas.Dibujar(v) end
+    end)
 end
 
 function Listas.Alternar(clave)

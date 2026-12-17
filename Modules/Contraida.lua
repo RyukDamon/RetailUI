@@ -1,14 +1,40 @@
--- Ventanas contraídas: lo común a Personaje y Talentos para verse con el ancho del libro de
--- hechizos contraído (una página). Aquí están la medida, el botón de contraer y expandir
--- (el mismo del libro) y el cambio de tamaño sin que la ventana se mueva de su sitio.
--- Cada ventana dice cómo se acomoda: PersonajeContraida.lua y TalentosContraida.lua.
--- Se puede quitar: las ventanas quedan siempre en su tamaño grande, sin el botón.
+-- Ventanas contraídas: Personaje, Libro de hechizos, Talentos, Monedas, Habilidades y
+-- Reputación se contraen y se expanden juntas. Aquí están ese estado (uno solo para todas),
+-- la medida (una página del libro), el botón y el cambio de tamaño sin que la ventana se
+-- mueva de su sitio. Cada ventana se apunta con Contraida.Enganchar y dice cómo se acomoda.
+-- Se puede quitar: las ventanas quedan en grande, y el libro se contrae por su cuenta.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
 local Contraida = {}
 DF.Contraida = Contraida
 
 local ANCHO, ALTO = 584, 634 -- si no está el libro de hechizos
+
+local PREDETERMINADO = { profile = {} } -- activa: true contraídas, false expandidas
+local db
+local enganches = {}
+
+local function Iniciar()
+    if db or not DF.db then return db end
+    db = DF.db:RegisterNamespace('Contraida', PREDETERMINADO).profile
+    if db.activa == nil then -- la primera vez, como estaba el libro
+        local H = DF.Hechizos
+        local libro = H and H.Ajustes and H.Ajustes()
+        db.activa = libro and libro.contraido or false
+    end
+    return db
+end
+
+function Contraida.Activa() return Iniciar() and db.activa or false end
+
+-- fn(): vuelve a acomodar la ventana; se llama al contraer o expandir cualquiera
+function Contraida.Enganchar(fn) enganches[#enganches + 1] = fn end
+
+function Contraida.Poner(valor)
+    if not Iniciar() then return end
+    db.activa = valor and true or false
+    for _, fn in ipairs(enganches) do fn() end
+end
 
 function Contraida.Medida()
     local H = DF.Hechizos
@@ -28,28 +54,28 @@ function Contraida.Medir(v, ancho, alto)
     if DF.Poderes and DF.Poderes.AjustarPestanas then DF.Poderes.AjustarPestanas(v, ancho) end
 end
 
--- Botón junto a la X. leer(): si está contraída; alPulsar(): contraerla o expandirla
-function Contraida.Boton(padre, cerrar, leer, alPulsar)
+-- Botón junto a la X
+function Contraida.Boton(padre, cerrar)
     local b = CreateFrame('Button', nil, padre)
     b:SetWidth(32); b:SetHeight(32)
     b:SetPoint('RIGHT', cerrar, 'LEFT', 8, 0)
     b:SetHighlightTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight', 'ADD')
-    b:SetScript('OnClick', function(self)
-        alPulsar()
-        self:Pintar()
+    b:SetScript('OnClick', function()
+        Contraida.Poner(not Contraida.Activa())
         if PlaySound then PlaySound('igMainMenuOptionCheckBoxOn') end
     end)
     b:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
-        GameTooltip:SetText(leer() and 'Expandir la ventana' or 'Contraer la ventana', 1, 1, 1)
+        GameTooltip:SetText(Contraida.Activa() and 'Expandir las ventanas' or 'Contraer las ventanas', 1, 1, 1)
         GameTooltip:Show()
     end)
     b:SetScript('OnLeave', function() GameTooltip:Hide() end)
     function b:Pintar()
-        local icono = 'Interface\\Buttons\\UI-Panel-' .. (leer() and 'Bigger' or 'Smaller') .. 'Button'
+        local icono = 'Interface\\Buttons\\UI-Panel-' .. (Contraida.Activa() and 'Bigger' or 'Smaller') .. 'Button'
         self:SetNormalTexture(icono .. '-Up')
         self:SetPushedTexture(icono .. '-Down')
     end
     b:Pintar()
+    Contraida.Enganchar(function() b:Pintar() end)
     return b
 end
