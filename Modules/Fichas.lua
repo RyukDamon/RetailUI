@@ -103,10 +103,25 @@ end
 -- Letra de las líneas según el sitio que tengan
 function Base:Letra(paso) return paso >= 13 and 12 or paso >= 11 and 11 or 10 end
 
+-- ¿El enlace trae encantamiento o alguna gema?
+function Fichas.ConMejoras(enlace)
+    local datos = enlace and enlace:match('item:%-?%d+:([%-%d:]+)')
+    local n = 0
+    for v in (datos or ''):gmatch('%-?%d+') do
+        n = n + 1
+        if n <= 5 and tonumber(v) ~= 0 then return true end
+    end
+    return false
+end
+
 -- Textos de encantamiento y gemas, cada uno con su color
 function Base:Textos(f)
     local textos = {}
     local d, enc = f.detalle, nil
+    -- Inspeccionando: hasta que el servidor conteste no se sabe si le falta algo
+    if f.datos.pendiente and #f.mejoras > 0 and not Fichas.ConMejoras(f.datos.enlace) then
+        return { GRIS .. f.datos.pendiente .. '|r' }
+    end
     for _, m in ipairs(f.mejoras) do
         if m.tipo == 'encantamiento' then enc = m[2] end
     end
@@ -266,7 +281,8 @@ function Metodos:Medidas(ancho, alto)
     self:Acomodar()
 end
 
--- datos: enlace, textura, cantidad (munición), cargando. Devuelve true si el juego aún no
+-- datos: enlace, textura, cantidad (munición), cargando, pendiente (texto mientras no se sabe
+-- qué encantamiento y gemas lleva). Devuelve true si el juego aún no
 -- tiene la descripción de la pieza y conviene volver a ponerla dentro de un rato
 function Metodos:Poner(datos)
     self.datos = datos

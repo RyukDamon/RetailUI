@@ -124,6 +124,8 @@ end
 local function Ajeno() return ultimo and memo and ultimo ~= memo.guid end
 Inspeccion.Ajeno = Ajeno
 
+local function Pieza(enlace) return enlace and enlace:match('item:(%-?%d+)') end
+
 local function Leer()
     if not Vivo() or Ajeno() then return end
     for _, s in ipairs(HUECOS) do
@@ -136,7 +138,12 @@ local function Leer()
         -- Cambió de arma: lo guardado de la otra mano ya no vale (si sigue ahí, se lee ahora)
         if s == 'MainHand' and enlace and p.enlace and p.enlace ~= enlace then memo.piezas.SecondaryHand = nil end
         if textura then p.textura = textura end
-        if enlace then p.enlace = enlace end
+        if enlace then
+            local misma = Pieza(enlace) == Pieza(p.enlace)
+            if p.enlace and not misma then memo.cambio = true end
+            -- A veces el juego contesta la pieza pelada: no pisa lo que ya se sabía de ella
+            if not (misma and Fichas.ConMejoras(p.enlace) and not Fichas.ConMejoras(enlace)) then p.enlace = enlace end
+        end
     end
     memo.nombre = UnitPVPName and UnitPVPName(unidad) or UnitName(unidad) or memo.nombre
     memo.corto = UnitName(unidad) or memo.corto
@@ -250,10 +257,12 @@ function Inspeccion.Dibujar()
     if not (ventana and memo) then return end
     Leer()
     local falta = false
+    local pendiente = not memo.listo and ((memo.agotado or not Vivo()) and 'Sin datos' or 'Cargando...') or nil
     for _, s in ipairs(HUECOS) do
         local f, p = ventana.fichas[s], memo.piezas[s] or {}
         f.id, f.enlace = p.id, p.enlace
-        local sinTexto = f:Poner({ enlace = p.enlace, textura = p.textura, cargando = p.textura and not p.enlace })
+        local sinTexto = f:Poner({ enlace = p.enlace, textura = p.textura, cargando = p.textura and not p.enlace,
+            pendiente = pendiente })
         if sinTexto or (p.textura and not p.enlace) then falta = true end
     end
     -- Con un arma de dos manos y nada en la otra, la secundaria no se muestra
@@ -366,16 +375,6 @@ local function Crear()
     v.pestanas = Pestanas(v, 1)
     v:SetScript('OnDragStop', function(self) self:StopMovingOrSizing(); Guardar(self) end)
 
-    -- Mientras falten enlaces (el servidor tarda) se vuelve a mirar unas veces
-    local espera, intentos = 0, 0
-    v:SetScript('OnUpdate', function(self, t)
-        if not self.reintentar then return end
-        espera = espera + (t or 0)
-        if espera < 0.3 then return end
-        espera = 0
-        intentos = intentos + 1
-        if not Inspeccion.Dibujar() or intentos >= 10 then self.reintentar, intentos = nil, 0 end
-    end)
     v:SetScript('OnShow', function()
         if PlaySound then PlaySound('igCharacterInfoOpen') end
     end)
@@ -392,11 +391,68 @@ local function Pedir(u)
     if NotifyInspect and CanInspect and CanInspect(u) then NotifyInspect(u) end
 end
 
+-- Carga de los datos: el equipo se ve enseguida, pero los encantamientos y las gemas llegan con
+-- la respuesta del servidor, y a veces un poco después del aviso. Se mira cada poco hasta tenerlo
+-- todo, y si no contesta se le vuelve a pedir.
+local CADA, REPEDIR, PEDIDOS = 0.3, 2, 6
+local SEGUIR, TOPE = 1.5, 10 -- segundos mirando después de la respuesta: lo normal y como mucho
+local carga -- { pedida, veces, respondida }
+
+local function Cargar() carga = { pedida = GetTime(), veces = 1 } end
+
+-- ¿No trae ni un encantamiento ni una gema en ninguna pieza? Casi siempre es que aún no llegaron
+local function Pelado()
+    for _, p in pairs(memo.piezas) do
+        if Fichas.ConMejoras(p.enlace) then return false end
+    end
+    return true
+end
+
+-- Vuelve a leer y a dibujar; devuelve true si aún falta algo del juego
+local function Mirar()
+    if ventana and ventana:IsShown() then return Inspeccion.Dibujar() end
+    Leer()
+end
+
+local function Cargando()
+    -- Si se alejó o cambiaste de objetivo, sigue cuando vuelva
+    if not (carga and memo and Inspeccion.Ocupada() and Vivo()) then return end
+    local ahora = GetTime()
+    if not Ajeno() then
+        local falta = Mirar()
+        if memo.cambio then
+            -- Se cambió una pieza: hay que pedir sus gemas
+            memo.cambio, memo.listo, memo.agotado = nil, nil, nil
+            Cargar(); Pedir(unidad)
+            return
+        end
+        if carga.respondida and not Pelado() then
+            if not memo.listo then memo.listo, memo.agotado = true, nil; falta = Mirar() end
+            local lleva = ahora - carga.respondida
+            if lleva > TOPE or not falta and lleva > SEGUIR then carga = nil end
+            return
+        end
+    end
+    if ahora - carga.pedida < REPEDIR then return end
+    if carga.veces < PEDIDOS then
+        carga.pedida, carga.veces = ahora, carga.veces + 1
+        Pedir(unidad)
+    else
+        -- Contestó y no trae nada: de verdad no lleva. No contestó: se dice
+        if carga.respondida then memo.listo = true else memo.agotado = true end
+        carga = nil
+        Mirar()
+    end
+end
+Inspeccion.Cargando = Cargando
+
 -- Pasa a esa unidad. Otro jugador: se empieza de cero; el mismo: se conserva lo cargado
 local function Fijar(u)
     local guid = UnitGUID(u)
     if not memo or memo.guid ~= guid then memo = { guid = guid, piezas = {} } end
+    memo.agotado = nil
     unidad = u
+    Cargar()
 end
 
 -- Abre la pestaña Personaje con lo que lleva la unidad
@@ -413,7 +469,7 @@ function Inspeccion.Abrir(u)
         if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(ventana.centro.modelo) end
     end
     ventana:Show()
-    ventana.reintentar = Inspeccion.Dibujar() or nil
+    Inspeccion.Dibujar()
 end
 
 -- Volver a la pestaña Personaje: si ya no está cerca, con lo guardado
@@ -505,7 +561,11 @@ function Inspeccion.Seguir()
     local u = 'target'
     if not UnitExists(u) or not UnitIsPlayer(u) or UnitIsUnit(u, 'player') then return end
     if not (CanInspect and CanInspect(u)) then return end
-    if UnitGUID(u) == memo.guid and Vivo() then return end
+    if UnitGUID(u) == memo.guid and Vivo() then
+        -- El mismo, pero sus datos no llegaron: se intenta otra vez
+        if memo.agotado then memo.agotado = nil; Cargar(); Pedir(unidad); Mirar() end
+        return
+    end
     local vt = VentanaTalentos()
     if vt and vt:IsShown() then
         Fijar(u)
@@ -540,13 +600,18 @@ eventos:RegisterEvent('INSPECT_TALENT_READY')
 eventos:RegisterEvent('UNIT_INVENTORY_CHANGED')
 -- Un momento después de seleccionar, por si vas pasando de uno a otro
 local espera
+local reloj = 0
 eventos:SetScript('OnUpdate', function(_, t)
+    if carga then
+        reloj = reloj + (t or 0)
+        if reloj >= CADA then reloj = 0; Cargando() end
+    end
     if not espera then return end
     espera = espera - (t or 0)
     if espera <= 0 then espera = nil; Inspeccion.Seguir() end
 end)
 local repetido = 0
-eventos:SetScript('OnEvent', function(_, evento, u)
+function Inspeccion.Aviso(evento, u)
     if evento == 'PLAYER_LOGIN' then return PausarAjenos() end
     if not (unidad and Inspeccion.Ocupada()) then return end
     if evento == 'PLAYER_TARGET_CHANGED' then espera = 0.3 return end
@@ -554,9 +619,11 @@ eventos:SetScript('OnEvent', function(_, evento, u)
     if not Vivo() then return end
     -- Otro addon pidió los de otro jugador: se vuelven a pedir los de este, sin insistir
     if Ajeno() then
-        if GetTime() - repetido > 3 then repetido = GetTime(); Pedir(unidad) end
+        if GetTime() - repetido > 3 then repetido = GetTime(); Cargar(); Pedir(unidad) end
         return
     end
-    if not (ventana and ventana:IsShown()) then Leer() return end
-    ventana.reintentar = Inspeccion.Dibujar() or nil
-end)
+    if not carga then Cargar(); if memo.listo then carga.respondida = GetTime() end end
+    if evento == 'INSPECT_TALENT_READY' then carga.respondida = GetTime() end
+    Cargando()
+end
+eventos:SetScript('OnEvent', function(_, evento, u) Inspeccion.Aviso(evento, u) end)
