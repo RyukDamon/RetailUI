@@ -374,7 +374,7 @@ local ARRIBA = 16 -- el retrato de la ventana asoma en esa esquina
 
 -- Disposición de las ventanas contraídas: fichas angostas y el centro ancho. A la derecha, debajo
 -- de los pies, los anillos y los abalorios uno encima de otro hasta abajo del todo; las armas
--- llenan lo que queda a su izquierda, con la munición en una casilla al principio
+-- llenan lo que queda a su izquierda, con la munición en una casilla a su derecha
 local SUELTOS = { 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' }
 local LADO_MUNICION = 50
 
@@ -418,15 +418,15 @@ function Fichas.Contraida(padre, fichas, ancho, alto, anchoFicha, sinSecundaria,
     local bajo = math.floor(3 * paso / 4)
     for k, s in ipairs(SUELTOS) do Fichas.Colocar(padre, fichas, s, derecha, y - (k - 1) * bajo, anchoFicha, bajo - 3) end
     y = -ARRIBA - #IZQUIERDA * paso
-    local x = 6
+    local x, hasta = 6, derecha - 3
     if conMunicion then
+        hasta = hasta - LADO_MUNICION - 3
         fichas.Ammo:UsarModelo('icono')
-        Fichas.Colocar(padre, fichas, 'Ammo', x, y - (paso - 3 - LADO_MUNICION) / 2, LADO_MUNICION, LADO_MUNICION)
-        x = x + LADO_MUNICION + 3
+        Fichas.Colocar(padre, fichas, 'Ammo', hasta + 3, y - (paso - 3 - LADO_MUNICION) / 2, LADO_MUNICION, LADO_MUNICION)
     end
     local armas = sinSecundaria and { 'MainHand', 'Ranged' } or ABAJO
     if sinSecundaria then fichas.SecondaryHand:Hide() end
-    local cada = math.floor((derecha - 3 - x - (#armas - 1) * 3) / #armas)
+    local cada = math.floor((hasta - x - (#armas - 1) * 3) / #armas)
     for k, s in ipairs(armas) do Fichas.Colocar(padre, fichas, s, x + (k - 1) * (cada + 3), y, cada, paso - 3) end
 end
 

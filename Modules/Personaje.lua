@@ -349,12 +349,35 @@ local function Vertical()
     verticales = {}
 end
 
+-- El hueco de la munición trae un adorno que sobresale a su izquierda (el enganche con el arma a
+-- distancia). En la ficha no va: se hace transparente, y vuelve con la ventana clásica
+local adornos = {}
+local function QuitarAdorno(b)
+    if next(adornos) or not b.GetRegions then return end
+    local normal, icono = b.GetNormalTexture and b:GetNormalTexture(), _G[(b:GetName() or '') .. 'IconTexture']
+    for _, r in ipairs({ b:GetRegions() }) do
+        if r ~= icono and r.GetObjectType and r:GetObjectType() == 'Texture' then
+            local ruta = r:GetTexture()
+            local suya = type(ruta) == 'string' and ruta:lower():find('ammo', 1, true)
+            if suya or (r ~= normal and r:GetDrawLayer() == 'BACKGROUND') then
+                adornos[r] = r:GetAlpha() or 1
+                r:SetAlpha(0)
+            end
+        end
+    end
+end
+local function PonerAdorno()
+    for r, alfa in pairs(adornos) do r:SetAlpha(alfa) end
+    adornos = {}
+end
+
 -- El hueco del juego en su ficha, donde y del tamaño que diga el modelo
 function Personaje.ColocarHueco(b, fila, s)
     local lado, punto, x, y = fila.modelo:Icono(fila)
     local escala = lado / (LADO_JUEGO[s] or 37)
     Llevar(b, fila, punto, fila, punto, x / escala, y / escala)
     b:SetScale(escala)
+    if s == 'Ammo' then QuitarAdorno(b) end
 end
 
 -- Las flechas de girar del juego: debajo del personaje, encima del GearScore y el nivel; en la
@@ -416,6 +439,7 @@ local function Devolver()
         if o.escala and f.SetScale then f:SetScale(o.escala) end
     end
     Vertical()
+    PonerAdorno()
 end
 Personaje.Devolver = Devolver
 
