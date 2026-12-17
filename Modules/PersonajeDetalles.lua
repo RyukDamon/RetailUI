@@ -91,6 +91,48 @@ local function EfectoGema(enlaceGema, nombre)
     return nombre
 end
 
+-- Color de una gema por lo que da, para cuando el juego aún no tiene sus datos (los pide al
+-- servidor): las mezclas de rojo, amarillo y azul dan naranja, morado y verde
+local ATRIBUTO = {
+    rojo = { 'fuerza', 'agilidad', 'hechizo', 'ataque', 'arpen', 'pericia', 'esquiva', 'parada',
+        'strength', 'agility', 'spell power', 'attack power', 'armor penetration', 'expertise', 'dodge', 'parry' },
+    amarillo = { 'intelecto', 'crítico', 'golpe', 'celeridad', 'defensa', 'temple',
+        'intellect', 'critical', 'hit rating', 'haste', 'defense', 'resilience' },
+    azul = { 'aguante', 'espíritu', 'spen', 'mp5', 'stamina', 'spirit', 'spell penetration', 'mana' },
+}
+function Detalles.TipoPorTexto(texto)
+    texto = string.lower(texto or '')
+    if texto:find('%%') then return 'meta' end
+    local hay = {}
+    for color, lista in pairs(ATRIBUTO) do
+        for _, a in ipairs(lista) do
+            if texto:find(a, 1, true) then hay[color] = true end
+        end
+    end
+    if hay.rojo and hay.amarillo then return 'naranja' end
+    if hay.rojo and hay.azul then return 'morado' end
+    if hay.amarillo and hay.azul then return 'verde' end
+    return hay.rojo and 'rojo' or hay.amarillo and 'amarillo' or hay.azul and 'azul' or 'simple'
+end
+
+-- La primera línea que tiene la pieza y que no tiene la misma pieza sin ese dato del enlace
+-- (2: encantamiento; 3 a 6: gemas). No necesita nada del servidor aparte de la pieza
+local function LineaDe(con, enlace, campo)
+    local n = 0
+    local sinDato = enlace:gsub('item:[%-%d:]+', function(item)
+        return (item:gsub('%-?%d+', function(v)
+            n = n + 1
+            if n == campo then return '0' end
+            return v
+        end))
+    end, 1)
+    local vistas = {}
+    for _, l in ipairs(Detalles.Lineas(sinDato)) do vistas[l] = (vistas[l] or 0) + 1 end
+    for _, l in ipairs(con) do
+        if (vistas[l] or 0) > 0 then vistas[l] = vistas[l] - 1 else return l end
+    end
+end
+
 local cache = {}
 
 -- { heroico = true|nil, encantamiento = texto|nil, gemas = { { icono, texto, vacia, color } } }
@@ -103,32 +145,32 @@ function Detalles.De(hueco, enlace)
     local d = { gemas = {} }
     d.heroico = ITEM_HEROIC and con[1] == ITEM_HEROIC or nil
     -- Encantamiento: la línea que tiene la pieza y no tiene la misma pieza sin encantar
-    local campos = { enlace:match('item:(%-?%d+):(%-?%d+)') }
+    local campos = { enlace:match('item:(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+)') }
     if tonumber(campos[2] or 0) ~= 0 then
-        local sin = Detalles.Lineas((enlace:gsub('(item:%-?%d+):%-?%d+', '%1:0', 1)))
-        local vistas = {}
-        for _, l in ipairs(sin) do vistas[l] = (vistas[l] or 0) + 1 end
-        for _, l in ipairs(con) do
-            if (vistas[l] or 0) > 0 then vistas[l] = vistas[l] - 1
-            elseif not d.encantamiento then d.encantamiento = Detalles.Resumir((l:gsub('^[^:]*[Ee]ncantad[oa]: ', ''):gsub('^Enchanted: ', ''))) end
-        end
+        local l = LineaDe(con, enlace, 2)
+        d.encantamiento = l and Detalles.Resumir((l:gsub('^[^:]*[Ee]ncantad[oa]: ', ''):gsub('^Enchanted: ', '')))
     end
     -- Gemas puestas y huecos vacíos (en el mismo orden que los cuadritos)
-    local k = 0
+    local k, campo = 0, 2
     for _, m in ipairs(Personaje.Mejoras(hueco, enlace)) do
         if m.tipo == 'gema' then
             if m[2] then
                 k = k + 1
+                repeat campo = campo + 1 until campo > 6 or tonumber(campos[campo] or 0) ~= 0
                 local nombre, enlaceGema
                 if GetItemGem then nombre, enlaceGema = GetItemGem(enlace, k) end
+                local texto = LineaDe(con, enlace, campo) or enlaceGema and EfectoGema(enlaceGema, nombre) or nombre
+                if not texto then d.incompleto = true end
+                texto = Detalles.Resumir(texto or 'Gema')
                 local tipo = enlaceGema and GetItemInfo and select(7, GetItemInfo(enlaceGema))
-                d.gemas[#d.gemas + 1] = { m[1], Detalles.Resumir(enlaceGema and EfectoGema(enlaceGema, nombre) or nombre or 'Gema'), nil, Detalles.ColorGema(tipo) }
+                d.gemas[#d.gemas + 1] = { m[1], texto, nil, Detalles.ColorGema(tipo or Detalles.TipoPorTexto(texto)) }
             else
                 local color = m[1]:match('EmptySocket%-(%a+)')
                 d.gemas[#d.gemas + 1] = { m[1], 'Ranura ' .. (COLOR_HUECO[color] or '') .. ' vacía', true, Detalles.ColorGema(COLOR_RANURA[color]) }
             end
         end
     end
-    cache[clave] = d
+    -- Incompleto no se guarda: quien lo pidió lo vuelve a mirar al rato
+    if not d.incompleto then cache[clave] = d end
     return d
 end

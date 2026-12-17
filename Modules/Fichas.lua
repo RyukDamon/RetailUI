@@ -320,7 +320,7 @@ function Metodos:Poner(datos)
             self.mejoras = DF.Personaje and DF.Personaje.Mejoras and DF.Personaje.Mejoras(self.slot, enlace) or {}
             local D = DF.PersonajeDetalles
             self.detalle = D and D.De(self.slot, enlace) or false
-            falta = D and not self.detalle or nil
+            falta = D and (not self.detalle or self.detalle.incompleto) or nil
         end
     else
         self.nombre, self.color, self.nivelTexto = datos.cargando and 'Cargando...' or 'Vacío', { 0.5, 0.5, 0.5 }, ''
