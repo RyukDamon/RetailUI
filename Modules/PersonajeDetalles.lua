@@ -69,6 +69,8 @@ local FRASES = {
     { '(%d+%%) más de efecto de sanación crítica', '%1 sanación crítica' },
     { 'valor de bloqueo de escudo', 'bloqueo' },
     { 'prob%. de restaurar maná al lanzar hechizo', 'prob. de maná' },
+    { 'prob%. de restaurar la salud con golpe', 'prob. de salud' },
+    { '(%d+%%) resistencia al aturdimiento', '%1 resistir aturdir' },
     { 'a veces sana con tus golpes críticos', 'sana con críticos' },
     { 'Probabilidad de aumentar la velocidad de ataque cuerpo a cuerpo y a distancia', 'prob. vel. de ataque' },
     { 'Probabilidad de aumentar la velocidad de lanzamiento de hechizos', 'prob. vel. de hechizos' },
