@@ -495,7 +495,7 @@ function Personaje.Mejoras(hueco, enlace)
             local enlaceGema
             if GetItemGem then enlaceGema = select(2, GetItemGem(enlace, k)) end
             local icono = (enlaceGema and GetItemIcon and GetItemIcon(enlaceGema)) or (GetItemIcon and GetItemIcon(gema))
-            r[#r + 1] = { icono or 'Interface\\Icons\\INV_Misc_Gem_01', true, tipo = 'gema' }
+            r[#r + 1] = { icono or 'Interface\\Icons\\INV_Misc_Gem_01', true, tipo = 'gema', color = DF.Gemas and DF.Gemas.Color(gema) }
         end
     end
     -- Huecos de gema del objeto que siguen vacíos

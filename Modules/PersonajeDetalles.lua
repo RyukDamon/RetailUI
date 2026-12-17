@@ -20,7 +20,7 @@ local COLOR_GEMA = {
     morado = 'd8b0ff', purple = 'd8b0ff',
     verde = '8ee88e', green = '8ee88e',
     naranja = 'ffad5c', orange = 'ffad5c',
-    meta = 'e8e8e8', ['prismático'] = 'ffffff', prismatic = 'ffffff', simple = 'ffffff',
+    meta = 'e8e8e8', ['prismático'] = 'ffffff', prismatic = 'ffffff', centelleante = 'ffffff', simple = 'ffffff',
 }
 local COLOR_RANURA = { Red = 'rojo', Yellow = 'amarillo', Blue = 'azul', Meta = 'meta', Prismatic = 'prismático' }
 function Detalles.ColorGema(tipo)
@@ -163,7 +163,7 @@ function Detalles.De(hueco, enlace)
                 if not texto then d.incompleto = true end
                 texto = Detalles.Resumir(texto or 'Gema')
                 local tipo = enlaceGema and GetItemInfo and select(7, GetItemInfo(enlaceGema))
-                d.gemas[#d.gemas + 1] = { m[1], texto, nil, Detalles.ColorGema(tipo or Detalles.TipoPorTexto(texto)) }
+                d.gemas[#d.gemas + 1] = { m[1], texto, nil, m.color or Detalles.ColorGema(tipo or Detalles.TipoPorTexto(texto)) }
             else
                 local color = m[1]:match('EmptySocket%-(%a+)')
                 d.gemas[#d.gemas + 1] = { m[1], 'Ranura ' .. (COLOR_HUECO[color] or '') .. ' vacía', true, Detalles.ColorGema(COLOR_RANURA[color]) }

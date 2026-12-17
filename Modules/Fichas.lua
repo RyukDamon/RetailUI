@@ -101,7 +101,7 @@ function Base:Textos(f)
         end
     else
         for _, m in ipairs(f.mejoras) do
-            if m.tipo == 'gema' then textos[#textos + 1] = m[2] and 'Gema' or (GRIS .. 'Ranura vacía|r') end
+            if m.tipo == 'gema' then textos[#textos + 1] = m[2] and '|cff' .. (m.color or 'ffffff') .. 'Gema|r' or (GRIS .. 'Ranura vacía|r') end
         end
     end
     return textos
@@ -136,7 +136,8 @@ function Base:Acomodar(f)
         l:SetWidth(libre)
         l:SetHeight(paso)
         TamLetra(l, self:Letra(paso))
-        l:SetText(textos[k] or '')
+        local texto = textos[k] or ''
+        l:SetText(DF.Gemas and DF.Gemas.Pintar(texto) or texto) -- las meta, con brillo
         if k <= f.usadas then l:Show() else l:Hide() end
     end
 end

@@ -113,6 +113,8 @@ Modules\Centro.lua
 Modules\VentanaPoderes.lua
 # Modelos de ficha para objetos (icono, nivel, encantamiento y gemas): los usan Personaje e Inspección
 Modules\Fichas.lua
+# Color de cada gema por su número, sin esperar al servidor; se puede quitar
+Modules\GemasColores.lua
 Modules\Personaje.lua
 # Conjuntos de equipo, detalles de las piezas (vista 3) y pestañas de monedas, habilidades y reputación; se pueden quitar
 Modules\PersonajeConjuntos.lua
