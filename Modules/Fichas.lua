@@ -9,8 +9,7 @@
 -- Según la medida, la ficha elige sola su versión (no hay que decirle cuál):
 --   ficha    la normal
 --   angosta  la misma, con la letra más chica (ventana contraída)
---   mitad    dos en el ancho de una: anillos y abalorios
---   cuarto   la mitad de una angosta (anillos y abalorios de la contraída): el texto va debajo del icono
+--   mitad    la misma con menos alto: anillos y abalorios de la contraída
 --   baja     para filas bajas: la lista de la vista 1
 -- Aparte, «icono» es solo el icono (camisa y tabardo en Inspección). Para una nueva:
 --   DF.Fichas.Modelo('mia', 'ficha', { lado = 40 })
@@ -66,11 +65,12 @@ local function Medir(t, texto)
 end
 
 -- Medidas a partir de las que la ficha cambia de versión
-local ALTO_BAJA, ANCHO_CUARTO, ANCHO_MITAD, ANCHO_ANGOSTA = 50, 110, 165, 230
+local ALTO_BAJA, ALTO_MITAD, ANCHO_ANGOSTA = 50, 66, 230
 
 -- Lo común a todas las versiones
 Base.lado = 50            -- icono
 Base.margen = 12          -- del icono al texto
+Base.borde = 6            -- del texto al borde derecho
 Base.tope = 5             -- del borde de arriba al nombre
 Base.letraNombre = 12
 Base.renglon = 13         -- alto de cada línea del nombre
@@ -83,7 +83,7 @@ Base.anchoNivel, Base.altoNivel = 36, 15
 -- Qué versión toca con esa medida (las fichas propias, con «fija», no cambian)
 function Base:Version(f)
     if self.fija then return self end
-    local clave = f.altoFicha < ALTO_BAJA and 'baja' or f.anchoFicha < ANCHO_CUARTO and 'cuarto' or f.anchoFicha < ANCHO_MITAD and 'mitad'
+    local clave = f.altoFicha < ALTO_BAJA and 'baja' or f.altoFicha < ALTO_MITAD and 'mitad'
         or f.anchoFicha < ANCHO_ANGOSTA and 'angosta'
     return clave and MODELOS[clave] or self
 end
@@ -131,10 +131,8 @@ end
 -- corta donde quede; entero, con el ratón encima), así queda sitio para encantamientos y gemas
 function Base:Acomodar(f)
     local alto, ancho = f.altoFicha, f.anchoFicha
-    local lado = self:Icono(f)
-    local x, tope = lado + self.margen, self.tope
-    if self.debajo then x, tope = 6, lado + 8 end -- el texto, a todo el ancho debajo del icono
-    local libre = ancho - x - 6
+    local x, tope = self:Icono(f) + self.margen, self.tope
+    local libre = ancho - x - self.borde
     f.objeto:Show()
     self:Nivel(f)
     local textos
@@ -177,36 +175,14 @@ local function ConColor(liso, color) return color .. liso .. (color ~= '' and '|
 
 Fichas.Modelo('ficha')
 
--- «mitad»: para sitios estrechos, como dos anillos en el espacio de una pieza. Icono y letra
--- pequeños, y cada dato en su línea («+12 hechizo y +10 espíritu» son dos)
-local Mitad = Fichas.Modelo('mitad', 'ficha', { lado = 40, margen = 8, letraNombre = 10,
-    renglon = 11, pasoMax = 11 })
-function Mitad:Letra() return 10 end
-function Mitad:Textos(f)
-    local sueltas = {}
-    for _, texto in ipairs(Base.Textos(self, f)) do
-        local liso, color = SinColor(texto)
-        for parte in liso:gsub(' y %+', '\n+'):gmatch('[^\n]+') do
-            sueltas[#sueltas + 1] = ConColor(parte, color)
-        end
-    end
-    return sueltas
-end
-
--- «cuarto»: dos en el ancho de una angosta. El nivel va al lado del icono, y debajo, a todo el
--- ancho, el nombre y sus líneas
-local Cuarto = Fichas.Modelo('cuarto', 'mitad', { lado = 34, debajo = true, pasoMax = 10, lineas = 2 })
-function Cuarto:Icono() return self.lado, 'TOPLEFT', 6, -6 end
-function Cuarto:Letra() return 9 end
-function Cuarto:Nivel(f)
-    f.marco:SetWidth(self.anchoNivel); f.marco:SetHeight(self.altoNivel)
-    f.marco:SetPoint('LEFT', f, 'TOPLEFT', 6 + self.lado + (f.anchoFicha - 12 - self.lado - self.anchoNivel) / 2, -6 - self.lado / 2)
-end
-
 -- «angosta»: la ficha de la ventana contraída. «+12 hechizo y +10 espíritu» pierde la «y», y
 -- lo que aun así no cabe se parte en dos líneas mientras quede sitio
-local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 48, margen = 12, letraNombre = 10,
+local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 48, margen = 9, borde = 3, letraNombre = 10,
     renglon = 11, pasoMax = 12, lineas = 5 })
+function Angosta:Icono(f)
+    local lado, punto, x, y = Base.Icono(self, f)
+    return f.anchoFicha < 125 and math.min(lado, 40) or lado, punto, x, y
+end
 function Angosta:Letra(paso) return paso >= 10 and 10 or 9 end
 function Angosta:Textos(f, libre)
     local r = {}
@@ -214,6 +190,10 @@ function Angosta:Textos(f, libre)
     TamLetra(f.lineas[1], 10)
     for k, texto in ipairs(originales) do
         local liso, color = SinColor(texto)
+        -- Lo que falta, más corto si no cabe
+        if Medir(f.lineas[1], liso) > libre then
+            liso = liso:gsub('^Sin encantamiento$', 'Sin encantar'):gsub('^Ranura (%l)', string.upper)
+        end
         local corto = liso:gsub(' y ([%+%-]%d)', ' %1')
         local primera, segunda = liso:match('^(.-) y ([%+%-]?%d.*)$')
         if segunda and Medir(f.lineas[1], corto) > libre and #r + 2 + (#originales - k) <= self.lineas then
@@ -232,6 +212,9 @@ local Baja = Fichas.Modelo('baja', 'angosta', { lado = 26, margen = 13, tope = 3
 function Baja:Icono(f)
     return math.min(self.lado, (f.altoFicha or 37) - self.altoNivel - 4), 'TOPLEFT', 6, -3
 end
+
+-- «mitad»: entre la angosta y la baja. Mismo orden, con el icono y el nivel algo más chicos
+Fichas.Modelo('mitad', 'baja', { lado = 38, lineas = 3 })
 
 -- «icono»: solo el icono con su borde; lo demás, al pasar el ratón
 local Icono = Fichas.Modelo('icono', nil, { detalles = false, fija = true })
@@ -373,6 +356,12 @@ local DERECHA = { 'Hands', 'Waist', 'Legs', 'Feet', 'Anillos', 'Abalorios' }
 local ABAJO = { 'MainHand', 'SecondaryHand', 'Ranged' }
 local ARRIBA = 16 -- el retrato de la ventana asoma en esa esquina
 
+-- Disposición de las ventanas contraídas: fichas angostas y el centro ancho. A la derecha, debajo
+-- de los pies, los anillos y los abalorios uno encima de otro hasta abajo del todo; las armas
+-- llenan lo que queda a su izquierda, con la munición en una casilla al principio
+local SUELTOS = { 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' }
+local LADO_MUNICION = 50
+
 -- Pone una ficha (o las dos de 'Anillos' y 'Abalorios') en su sitio. fichas: por hueco
 function Fichas.Colocar(padre, fichas, clave, x, y, ancho, alto)
     local function Una(hueco, px, an)
@@ -401,6 +390,28 @@ function Fichas.SobraSecundaria(fichas, puedeDos)
     local otra, arma = fichas.SecondaryHand.datos, fichas.MainHand.datos.enlace
     if puedeDos or otra.enlace or otra.textura or not arma then return false end
     return select(9, GetItemInfo(arma)) == 'INVTYPE_2HWEAPON'
+end
+
+-- sinSecundaria: se esconde; conMunicion: se ve su casilla (solo el icono con la cantidad)
+function Fichas.Contraida(padre, fichas, ancho, alto, anchoFicha, sinSecundaria, conMunicion)
+    local paso = Paso(alto)
+    local derecha = ancho - 6 - anchoFicha
+    for k, s in ipairs(IZQUIERDA) do Fichas.Colocar(padre, fichas, s, 6, -ARRIBA - (k - 1) * paso, anchoFicha, paso - 3) end
+    for k = 1, 4 do Fichas.Colocar(padre, fichas, DERECHA[k], derecha, -ARRIBA - (k - 1) * paso, anchoFicha, paso - 3) end
+    local y = -ARRIBA - 4 * paso
+    local bajo = math.floor(3 * paso / 4)
+    for k, s in ipairs(SUELTOS) do Fichas.Colocar(padre, fichas, s, derecha, y - (k - 1) * bajo, anchoFicha, bajo - 3) end
+    y = -ARRIBA - #IZQUIERDA * paso
+    local x = 6
+    if conMunicion then
+        fichas.Ammo:UsarModelo('icono')
+        Fichas.Colocar(padre, fichas, 'Ammo', x, y - (paso - 3 - LADO_MUNICION) / 2, LADO_MUNICION, LADO_MUNICION)
+        x = x + LADO_MUNICION + 3
+    end
+    local armas = sinSecundaria and { 'MainHand', 'Ranged' } or ABAJO
+    if sinSecundaria then fichas.SecondaryHand:Hide() end
+    local cada = math.floor((derecha - 3 - x - (#armas - 1) * 3) / #armas)
+    for k, s in ipairs(armas) do Fichas.Colocar(padre, fichas, s, x + (k - 1) * (cada + 3), y, cada, paso - 3) end
 end
 
 -- sinSecundaria: se esconde y las otras armas se reparten su sitio

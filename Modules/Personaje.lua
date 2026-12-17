@@ -601,7 +601,8 @@ local function Desplegables(ancho, alto)
     end
     for base, lista in pairs(DESPLEGABLES) do
         local d = v.desplegables[base]
-        if vistaActual >= 2 then
+        -- En la contraída la munición tiene su casilla, sin flecha
+        if vistaActual >= 2 and not (vistaActual == 4 and base == 'Ranged') then
             d.flecha:Show()
             d:ClearAllPoints()
             -- La pieza a distancia está abajo del todo: se abre hacia arriba
@@ -1412,6 +1413,7 @@ function Personaje.AplicarVista()
     for _, f in ipairs(v.filas) do
         f:ClearAllPoints()
         f:SetHeight(ALTO_FILA)
+        if vista ~= 4 then f:UsarModelo('ficha') end -- la munición, en la contraída, es solo el icono
     end
     -- Los conjuntos (si está su módulo) suben encima de las estadísticas
     Personaje.ColocarFlechas()

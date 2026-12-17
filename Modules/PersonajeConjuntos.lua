@@ -217,7 +217,7 @@ local function Colocar(p, estrecha)
     -- El nombre, cortado a lo que cabe
     selector.nombre:SetFontObject(estrecha and GameFontHighlightSmall or GameFontHighlight)
     selector.nombre:SetJustifyH('LEFT')
-    selector.nombre:SetWidth(estrecha and 76 or 0)
+    selector.nombre:SetWidth(estrecha and DF.PersonajeContraida.AnchoCentro() - 64 - 34 or 0)
     selector.nombre:SetHeight(estrecha and 12 or 0)
     selector:SetFrameLevel(p:GetFrameLevel() + 2)
     for _, x in pairs(botones) do x:SetWidth(lado); x:SetHeight(lado); x:SetParent(p); x:SetFrameLevel(p:GetFrameLevel() + 2) end

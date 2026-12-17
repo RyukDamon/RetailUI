@@ -241,7 +241,8 @@ function Inspeccion.Dibujar()
     end
     -- Con un arma de dos manos y nada en la otra, la secundaria no se muestra
     local ancho, alto, anchoFicha = Medidas()
-    Fichas.ComoElJuego(ventana.equipo, ventana.fichas, ancho, alto, anchoFicha, Fichas.SobraSecundaria(ventana.fichas))
+    local Acomodar = Corta() and Fichas.Contraida or Fichas.ComoElJuego
+    Acomodar(ventana.equipo, ventana.fichas, ancho, alto, anchoFicha, Fichas.SobraSecundaria(ventana.fichas))
     -- Centro: nombre, nivel y clase, hermandad, GearScore y nivel medio
     local c = ventana.centro
     c.nombre:SetText(memo.nombre or '')

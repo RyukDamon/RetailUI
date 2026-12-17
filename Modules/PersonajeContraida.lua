@@ -10,11 +10,12 @@ if not (Personaje and Fichas) then return end
 local Corta = {}
 DF.PersonajeContraida = Corta
 
-local ANCHO_FICHA = 181
+local ANCHO_FICHA = 142
+local ANCHO_DESPLEGADA = 190   -- camisa y tabardo, al abrir su lista
 local LADO = ANCHO_FICHA + 12 -- dónde empieza el centro
 Corta.ANCHO_FICHA, Corta.LADO = ANCHO_FICHA, LADO
 local ALTO_MODOS = 24         -- botones «Personaje» y «Atributos»
-Corta.ALTO_LINEA, Corta.ALTO_SECCION, Corta.LETRA = 17, 20, 11
+Corta.ALTO_LINEA, Corta.ALTO_SECCION, Corta.LETRA = 18, 21, 12
 
 -- Nombres que caben en el centro; con el ratón encima sale el completo
 local CORTO = {
@@ -25,6 +26,7 @@ local CORTO = {
 function Corta.Corto(texto) return CORTO[texto] or texto:match('^(.-) /') or texto end
 
 local function Ancho() return (DF.Contraida.Medida()) - 24 end
+function Corta.AnchoCentro() return Ancho() - 2 * LADO end
 
 -- Botones de arriba del centro
 local function CrearModos(v)
@@ -137,8 +139,11 @@ end
 function Corta.Ordenar(v, sinSecundaria, Desplegables)
     local _, alto = DF.Contraida.Medida()
     local largo = alto - 36 - 12
-    Fichas.ComoElJuego(v.equipo, v.porHueco, Ancho(), largo, ANCHO_FICHA, sinSecundaria)
-    Desplegables(ANCHO_FICHA, 60)
+    -- La casilla de la munición: el cazador siempre; guerrero y pícaro, si llevan
+    local _, clase = UnitClass('player')
+    local municion = clase == 'HUNTER' or v.porHueco.Ammo.datos.enlace ~= nil
+    Desplegables(ANCHO_DESPLEGADA, 60) -- antes: devuelve la munición a su columna
+    Fichas.Contraida(v.equipo, v.porHueco, Ancho(), largo, ANCHO_FICHA, sinSecundaria, municion)
 end
 
 -- El nombre y la clase, en las líneas que hagan falta
