@@ -30,8 +30,11 @@ end
 -- Nombres cortos de las estadísticas para que quepan en la ficha (de más largo a más corto)
 local CORTOS = {
     { 'índice de penetración de armadura', 'Arpen' },
+    { 'índice penetración de armadura', 'Arpen' }, -- así, sin «de», viene alguna gema
     { 'penetración de armadura', 'Arpen' },
     { 'penetración de hechizos', 'SPen' },
+    { 'penetración del hechizo', 'SPen' },
+    { 'penetración de hechizo', 'SPen' },
     { 'índice de golpe crítico', 'crítico' },
     { 'índice de golpe', 'golpe' },
     { 'poder con hechizos', 'hechizo' },
@@ -40,6 +43,7 @@ local CORTOS = {
     { 'índice de pericia', 'pericia' },
     { 'índice de defensa', 'defensa' },
     { 'índice de esquivar', 'esquivar' },
+    { 'índice esquivar', 'esquivar' },
     { 'índice de esquiva', 'esquiva' },
     { 'índice de parada', 'parada' },
     { 'índice de bloqueo', 'bloqueo' },
@@ -62,6 +66,12 @@ function Detalles.Resumir(texto)
     return texto
 end
 
+-- Quita los códigos de color que el juego mete dentro del texto (las gemas vienen en blanco
+-- así, y ese blanco tapaba el color de la ficha)
+function Detalles.Liso(texto)
+    return (texto:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''))
+end
+
 local lector
 local function Lineas(enlace)
     local item = enlace and enlace:match('item:[%-%d:]+')
@@ -77,7 +87,7 @@ local function Lineas(enlace)
     for i = 2, (lector:NumLines() or 0) do
         local t = _G['DFPersonajeLectorTextLeft' .. i]
         local texto = t and t:GetText()
-        if texto and texto ~= '' then r[#r + 1] = texto end
+        if texto and texto ~= '' then r[#r + 1] = Detalles.Liso(texto) end
     end
     return r
 end
