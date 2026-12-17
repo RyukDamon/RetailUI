@@ -125,6 +125,9 @@ Modules\PersonajeDetalles.lua
 Modules\PersonajeListas.lua
 # Profesiones como en Retail, y armas, armaduras e idiomas aparte; se puede quitar
 Modules\Habilidades.lua
+# Monedas y oro de todos tus personajes: los datos, y la pestaña que los enseña; se pueden quitar
+Modules\MonedasCuenta.lua
+Modules\Monedas.lua
 # Girar los modelos con el ratón y acercarlos con la rueda; se puede quitar
 Modules\PersonajeModelo.lua
 Modules\Talentos.lua
