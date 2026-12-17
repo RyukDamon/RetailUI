@@ -123,6 +123,8 @@ Modules\PersonajeContraida.lua
 Modules\PersonajeConjuntos.lua
 Modules\PersonajeDetalles.lua
 Modules\PersonajeListas.lua
+# Profesiones como en Retail, y armas, armaduras e idiomas aparte; se puede quitar
+Modules\Habilidades.lua
 # Girar los modelos con el ratón y acercarlos con la rueda; se puede quitar
 Modules\PersonajeModelo.lua
 Modules\Talentos.lua

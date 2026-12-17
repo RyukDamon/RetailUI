@@ -212,6 +212,7 @@ end
 function Listas.Dibujar(v)
     if not v or not v:IsShown() then return end
     local l = LISTAS[v.clave]
+    if l.propia then return l.propia.Dibujar(v) end
     local total = l.Cuantos()
     local visibles = v.porColumna * v.columnas
     FauxScrollFrame_Update(v.desplazar, total, visibles, ALTO_FILA)
@@ -249,6 +250,8 @@ local function Medir(v)
     v.anchoColumna = math.floor((ancho - 24 - 16 - 30 - 16 * (v.columnas - 1)) / v.columnas)
     v.porColumna = math.floor((alto - Personaje.ARRIBA - 12 - 16) / ALTO_FILA)
     if C then C.Medir(v, ancho, alto) end
+    local propia = LISTAS[v.clave].propia
+    if propia then propia.Medir(v) end
 end
 
 function Listas.Ventana(clave)
@@ -257,6 +260,19 @@ function Listas.Ventana(clave)
     local v = Personaje.CrearMarco('DFPersonaje' .. clave, l.nombre)
     v.clave = clave
     v.filas = {}
+    if l.propia then -- con su propio dibujo (Habilidades.lua)
+        l.propia.Crear(v)
+        if DF.Contraida then v.contraer = DF.Contraida.Boton(v.arriba, v.cerrar) end
+        Medir(v)
+        v:SetScript('OnShow', function(self)
+            if PlaySound then PlaySound('igCharacterInfoTab') end
+            Personaje.Encabezado(self)
+            l.propia.AlMostrar(self)
+            l.propia.Dibujar(self)
+        end)
+        ventanas[clave] = v
+        return v
+    end
     local p = CreateFrame('Frame', nil, v)
     p:SetPoint('TOPLEFT', 12, -Personaje.ARRIBA)
     p:SetPoint('BOTTOMRIGHT', -12, 12)

@@ -89,6 +89,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **Blizzard Entertainment**: los retratos de los jefes del mapa (`Textures\Mapa\Jefes`) son los de la Guía de aventura de World of Warcraft (Retail), recortados en redondo con aro dorado.
 - **Blizzard Entertainment**: los fondos de los árboles de talentos (`Textures\Talentos\Fondos`) son los de cada especialización de la ventana de talentos de Retail (la franja con el personaje); los marcos de los nodos (`Textures\Talentos\Nodos`) salen de New Era UI. Los del caballero de la Muerte se bajaron de los archivos del juego.
 - **Blizzard Entertainment**: el arte del libro de hechizos (`Textures\Libro`: hojas, cinta, franja de madera, marcos de los iconos, placas y separador) es el del libro de Retail, sacado de New Era UI.
+- **Blizzard Entertainment**: los iconos redondos de las profesiones (`Textures\Profesiones`) son los de Retail, sacados de New Era UI.
 - **RetailUI**, de Dmitriy (licencia MIT): la cabecera, las barras y los botones del seguimiento de misiones (`Textures\Seguimiento`), y las runas, los puntos de combo y los iconos de rol (`Textures\Extra`).
 - **DialogUI (WotLK)**, de José López (Sxus) y Bset (licencia MIT): las hojas de pergamino del libro de hechizos (`Textures\Libro`).
 - **New Era UI**, de Ashgaroth: referencia de aspecto del mapa; de allí salen las texturas del registro de misiones de Retail que usa el panel del mapa (`Textures\Mapa`), y el borde de metal y los recuadros interiores de las ventanas (`Textures\Marco`); todo es arte de Blizzard.
