@@ -409,12 +409,29 @@ local function Paso(alto) return math.floor((alto - ARRIBA - 6) / (#IZQUIERDA + 
 -- Lo que queda debajo del modelo para la fila de las armas
 function Fichas.AltoArmas(alto) return alto - ARRIBA - #IZQUIERDA * Paso(alto) + 3 end
 
-function Fichas.ComoElJuego(padre, fichas, ancho, alto, anchoFicha)
+-- ¿Sobra la mano secundaria? Con un arma de dos manos y nada en la otra no puede llevar
+-- nada ahí. puedeDos: sabe llevar un arma de dos manos en cada mano (Empuñadura de titán)
+function Fichas.SobraSecundaria(fichas, puedeDos)
+    local otra, arma = fichas.SecondaryHand.datos, fichas.MainHand.datos.enlace
+    if puedeDos or otra.enlace or otra.textura or not arma then return false end
+    return select(9, GetItemInfo(arma)) == 'INVTYPE_2HWEAPON'
+end
+
+-- sinSecundaria: se esconde y las otras armas se reparten su sitio
+function Fichas.ComoElJuego(padre, fichas, ancho, alto, anchoFicha, sinSecundaria)
     local paso = Paso(alto)
     for k, s in ipairs(IZQUIERDA) do Fichas.Colocar(padre, fichas, s, 6, -ARRIBA - (k - 1) * paso, anchoFicha, paso - 3) end
     for k, s in ipairs(DERECHA) do Fichas.Colocar(padre, fichas, s, ancho - 6 - anchoFicha, -ARRIBA - (k - 1) * paso, anchoFicha, paso - 3) end
+    local y = -ARRIBA - #IZQUIERDA * paso
+    if sinSecundaria then
+        fichas.SecondaryHand:Hide()
+        local mitad = math.floor((ancho - 12 - 10) / 2)
+        Fichas.Colocar(padre, fichas, 'MainHand', 6, y, mitad, paso - 3)
+        Fichas.Colocar(padre, fichas, 'Ranged', ancho - 6 - mitad, y, mitad, paso - 3)
+        return
+    end
     local entre = (ancho - 12 - #ABAJO * anchoFicha) / (#ABAJO - 1)
     for k, s in ipairs(ABAJO) do
-        Fichas.Colocar(padre, fichas, s, 6 + (k - 1) * (anchoFicha + entre), -ARRIBA - #IZQUIERDA * paso, anchoFicha, paso - 3)
+        Fichas.Colocar(padre, fichas, s, 6 + (k - 1) * (anchoFicha + entre), y, anchoFicha, paso - 3)
     end
 end

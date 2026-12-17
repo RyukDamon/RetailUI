@@ -118,6 +118,8 @@ local function Leer()
         p.id = id
         local textura = id and GetInventoryItemTexture(unidad, id)
         local enlace = id and GetInventoryItemLink(unidad, id)
+        -- Cambió de arma: lo guardado de la otra mano ya no vale (si sigue ahí, se lee ahora)
+        if s == 'MainHand' and enlace and p.enlace and p.enlace ~= enlace then memo.piezas.SecondaryHand = nil end
         if textura then p.textura = textura end
         if enlace then p.enlace = enlace end
     end
@@ -135,6 +137,12 @@ local function Leer()
     end
 end
 
+-- Ancho y alto útiles para las fichas
+local function Medidas()
+    local ancho, alto = Personaje.Medida()
+    return ancho - 24, alto - ARRIBA - 12
+end
+
 -- Dibuja su equipo; devuelve true si falta algún enlace (el servidor aún no lo mandó)
 function Inspeccion.Dibujar()
     if not (ventana and memo) then return end
@@ -146,6 +154,9 @@ function Inspeccion.Dibujar()
         local sinTexto = f:Poner({ enlace = p.enlace, textura = p.textura, cargando = p.textura and not p.enlace })
         if sinTexto or (p.textura and not p.enlace) then falta = true end
     end
+    -- Con un arma de dos manos y nada en la otra, la secundaria no se muestra
+    local ancho, alto = Medidas()
+    Fichas.ComoElJuego(ventana.equipo, ventana.fichas, ancho, alto, ANCHO_FICHA, Fichas.SobraSecundaria(ventana.fichas))
     -- Centro: nombre, nivel y clase, hermandad, GearScore y nivel medio
     local c = ventana.centro
     c.nombre:SetText(memo.nombre or '')
@@ -168,8 +179,7 @@ end
 local function Crear()
     local v = Personaje.CrearMarco('DFInspeccion', '')
     ventana = v
-    local ancho, alto = Personaje.Medida()
-    ancho, alto = ancho - 24, alto - ARRIBA - 12
+    local ancho, alto = Medidas()
 
     -- Equipo: las fichas alrededor del modelo
     local e = CreateFrame('Frame', nil, v)

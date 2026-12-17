@@ -630,10 +630,23 @@ local function Limpiar()
     topeEquipo, desplazEquipo = 0, 0
 end
 
+-- ¿Tiene el guerrero el talento Empuñadura de titán? (un arma de dos manos en cada mano)
+local EMPUNADURA_TITAN = 46917
+local function PuedeDosGrandes()
+    if select(2, UnitClass('player')) ~= 'WARRIOR' or not GetTalentInfo then return false end
+    local nombre = GetSpellInfo and GetSpellInfo(EMPUNADURA_TITAN)
+    for k = 1, GetNumTalents and GetNumTalents(2) or 0 do
+        local n, _, _, _, rango = GetTalentInfo(2, k)
+        if n and n == nombre then return (rango or 0) > 0 end
+    end
+    return false
+end
+local function SinSecundaria() return Fichas.SobraSecundaria(ventana.porHueco, PuedeDosGrandes()) end
+
 -- Vista 2: dos columnas a los lados del modelo y las armas abajo
 local function OrdenarVista2()
     Limpiar()
-    Fichas.ComoElJuego(ventana.equipo, ventana.porHueco, ANCHO_VISTA2, AltoColumna(), ANCHO_FICHA2)
+    Fichas.ComoElJuego(ventana.equipo, ventana.porHueco, ANCHO_VISTA2, AltoColumna(), ANCHO_FICHA2, SinSecundaria())
     Desplegables(ANCHO_FICHA2, 60)
 end
 
@@ -642,9 +655,14 @@ local function OrdenarVista3()
     Limpiar()
     local paso = math.floor((AltoColumna() - ARRIBA_FICHAS3 - 4) / #IZQUIERDA3)
     local ancho = math.floor((ANCHO_FICHAS3 - 18) / 2)
+    local sin = SinSecundaria()
     for col, lista in ipairs({ IZQUIERDA3, DERECHA3 }) do
         for k, s in ipairs(lista) do
-            Fichas.Colocar(ventana.equipo, ventana.porHueco, s, 6 + (col - 1) * (ancho + 6), -ARRIBA_FICHAS3 - (k - 1) * paso, ancho, paso - 3)
+            -- Sin mano secundaria, el arma a distancia (a su lado) toma toda la fila
+            if s ~= 'SecondaryHand' or not sin then
+                local suyo = sin and s == 'Ranged' and ANCHO_FICHAS3 - 12 or ancho
+                Fichas.Colocar(ventana.equipo, ventana.porHueco, s, 6 + (col - 1) * (ancho + 6), -ARRIBA_FICHAS3 - (k - 1) * paso, suyo, paso - 3)
+            end
         end
     end
     Desplegables(ancho, 60)
@@ -668,6 +686,7 @@ function Personaje.OrdenarEquipo()
             f:Hide()
         end
     end
+    local sin = SinSecundaria()
     local y = arriba + desplazEquipo
     for i = 1, #HUECOS do ventana.filas[i]:Hide() end
     for k, cat in ipairs(CATEGORIAS) do
@@ -684,7 +703,7 @@ function Personaje.OrdenarEquipo()
         end
         for _, s in ipairs(lista) do
             local f = ventana.filas[FILA_DE[s]]
-            if not (plegada or (s == 'Ammo' and reliquia)) then
+            if not (plegada or (s == 'Ammo' and reliquia) or (s == 'SecondaryHand' and sin)) then
                 Poner(f, y, ALTO_FILA)
                 if db.fijados[s] then f.alfiler:Show() else f.alfiler:Hide() end
                 y = y - ALTO_FILA - 2
