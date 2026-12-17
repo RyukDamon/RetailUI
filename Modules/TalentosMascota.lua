@@ -63,6 +63,7 @@ local function CrearBoton(i)
 end
 
 local function Crear(v)
+    if Talentos.EsInspeccion() then return end -- solo en tu ventana
     local p = v.panel
     seccion = CreateFrame('Frame', nil, p)
     seccion:SetPoint('TOPLEFT', p, 'TOPLEFT', 8, ARRIBA)
@@ -97,7 +98,7 @@ local function Colocar(v)
 end
 
 function Mascota.Dibujar(v)
-    if not seccion then return end
+    if not seccion or Talentos.EsInspeccion() then return end
     if not Mascota.Visible() then seccion:Hide() return end
     local ICONO, PASO_X, PASO_Y, ANCHO = Colocar(v)
     if not ICONO then seccion:Hide() return end

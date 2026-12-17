@@ -12,6 +12,7 @@ DF.PersonajeContraida = Corta
 
 local ANCHO_FICHA = 181
 local LADO = ANCHO_FICHA + 12 -- dónde empieza el centro
+Corta.ANCHO_FICHA, Corta.LADO = ANCHO_FICHA, LADO
 local ALTO_MODOS = 24         -- botones «Personaje» y «Atributos»
 Corta.ALTO_LINEA, Corta.ALTO_SECCION, Corta.LETRA = 17, 20, 11
 
@@ -46,6 +47,27 @@ local function CrearModos(v)
     return m
 end
 
+-- Letras y alto de lo del centro (también el del inspeccionado), según esté contraída o no
+function Corta.Letras(c, si)
+    c.nombre:SetFontObject(si and GameFontNormal or GameFontNormalLarge)
+    c.nivel.etiqueta:SetText(si and 'Nivel' or 'Nivel de objeto')
+    for _, r in ipairs({ c.gs, c.nivel }) do
+        r.valor:SetFontObject(si and GameFontNormalLarge or GameFontNormalHuge)
+        r:SetHeight(si and 42 or 52)
+    end
+    -- Al cambiar la letra se pierde su color
+    c.gs.valor:SetTextColor(1, 0.82, 0); c.nivel.valor:SetTextColor(0.64, 0.21, 0.93)
+end
+
+-- GearScore y nivel, uno al lado del otro en lo estrecho del centro
+function Corta.Recuadros(c)
+    for k, r in ipairs({ c.gs, c.nivel }) do
+        r:ClearAllPoints()
+        r:SetWidth(76)
+        r:SetPoint('BOTTOM', k == 1 and -39 or 39, 8)
+    end
+end
+
 -- Muestra u oculta lo propio de la contraída y cambia las letras del centro
 function Corta.Preparar(v, si)
     local modos = rawget(v, 'modos')
@@ -62,14 +84,7 @@ function Corta.Preparar(v, si)
     if atributos then c:Hide() else c:Show() end
     if si and not atributos then st:Hide() else st:Show() end
     if v.botonVista then if si then v.botonVista:Hide() else v.botonVista:Show() end end
-    c.nombre:SetFontObject(si and GameFontNormal or GameFontNormalLarge)
-    c.nivel.etiqueta:SetText(si and 'Nivel' or 'Nivel de objeto')
-    for _, r in ipairs({ c.gs, c.nivel }) do
-        r.valor:SetFontObject(si and GameFontNormalLarge or GameFontNormalHuge)
-        r:SetHeight(si and 42 or 52)
-    end
-    -- Al cambiar la letra se pierde su color
-    c.gs.valor:SetTextColor(1, 0.82, 0); c.nivel.valor:SetTextColor(0.64, 0.21, 0.93)
+    Corta.Letras(c, si)
     if not si then
         c.nombre:SetWidth(0); c.clase:SetWidth(0)
         c.boton:SetHeight(24); c.cabeza:SetHeight(48)
@@ -88,11 +103,7 @@ function Corta.Columnas(v, _, altoColumna)
         f:SetPoint('BOTTOMRIGHT', e, 'BOTTOMRIGHT', -LADO, Fichas.AltoArmas(altoColumna))
         f:SetFrameLevel(e:GetFrameLevel() + 1)
     end
-    for k, r in ipairs({ c.gs, c.nivel }) do
-        r:ClearAllPoints()
-        r:SetWidth(76)
-        r:SetPoint('BOTTOM', k == 1 and -39 or 39, 8)
-    end
+    Corta.Recuadros(c)
 end
 
 function Corta.Ordenar(v, sinSecundaria, Desplegables)
@@ -107,10 +118,15 @@ function Corta.Cabeza(c)
     local ancho = Ancho() - 2 * LADO - 12
     c.cabeza:SetWidth(ancho)
     c.nombre:SetWidth(ancho - 12); c.clase:SetWidth(ancho - 12)
+    local hermandad, h = rawget(c, 'hermandad'), 0 -- solo en la inspección
+    if hermandad then
+        hermandad:SetWidth(ancho - 12)
+        h = (tonumber((hermandad:GetStringHeight())) or 0) + 3
+    end
     local a = math.max(14, tonumber((c.nombre:GetStringHeight())) or 0)
     local b = math.max(10, tonumber((c.clase:GetStringHeight())) or 0)
-    c.boton:SetHeight(a + 2)
-    c.cabeza:SetHeight(a + b + 18)
+    if rawget(c, 'boton') then c.boton:SetHeight(a + 2) end
+    c.cabeza:SetHeight(a + b + h + 18)
 end
 
 if DF.Contraida then DF.Contraida.Enganchar(Personaje.AplicarVista) end

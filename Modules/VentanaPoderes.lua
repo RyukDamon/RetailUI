@@ -67,12 +67,16 @@ end
 -- Lugar común: todas las ventanas se ponen con la esquina de arriba a la izquierda en el
 -- mismo punto (como en Retail: el libro contraído conserva el borde izquierdo)
 
+-- corrida: la izquierda provisional, para dejar sitio a la ventana de inspección
+local corrida
+local function Izquierda() return corrida or db.posicion[1] end
+
 local function Guardar(marco)
     if not Ajustes() then return end
     local x, arriba = marco:GetLeft(), marco:GetTop()
     if not (x and arriba) then return end
     local e = marco:GetEffectiveScale()
-    db.posicion = { x * e, arriba * e }
+    db.posicion, corrida = { x * e, arriba * e }, nil
 end
 
 local function Poner(m)
@@ -80,15 +84,7 @@ local function Poner(m)
     if m.seguro and Combate() then return end -- las protegidas se ponen al salir del combate
     local e = m.marco:GetEffectiveScale()
     m.marco:ClearAllPoints()
-    m.marco:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', db.posicion[1] / e, db.posicion[2] / e)
-end
-
--- Pone otra ventana (la de inspección, por ejemplo) en el lugar común
-function Poderes.Lugar(marco)
-    if not (Ajustes() and db.posicion and marco) then return end
-    local e = marco:GetEffectiveScale()
-    marco:ClearAllPoints()
-    marco:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', db.posicion[1] / e, db.posicion[2] / e)
+    m.marco:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', Izquierda() / e, db.posicion[2] / e)
 end
 
 local pendiente -- algo protegido quedó sin poner durante el combate
@@ -98,6 +94,26 @@ local function PonerTodas()
             if m.seguro and Combate() then pendiente = true else Poner(m) end
         end
     end
+end
+
+-- Para poner otra ventana al lado (la de inspección): izquierda y arriba del lugar común, y la
+-- escala de estas ventanas. Nada si todavía no se abrió ninguna
+function Poderes.Sitio()
+    if not (Ajustes() and db.posicion) then return end
+    local l = Poderes.Miembros()
+    local m = l[1]
+    for _, otro in ipairs(l) do if otro.marco:IsShown() then m = otro end end
+    if m then return db.posicion[1], db.posicion[2], m.marco:GetEffectiveScale() end
+end
+-- Corre estas ventanas hasta esa izquierda mientras la otra esté abierta; sin x, vuelven a su lugar
+function Poderes.Correr(x)
+    if not (Ajustes() and db.posicion) or corrida == x then return end
+    corrida = x
+    PonerTodas()
+end
+-- El lugar provisional se queda como el de siempre
+function Poderes.FijarLugar()
+    if corrida and Ajustes() and db.posicion then db.posicion[1], corrida = corrida, nil end
 end
 
 -----------------------------------

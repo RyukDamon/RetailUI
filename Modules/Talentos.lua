@@ -284,6 +284,53 @@ Talentos.Guardar = Guardar
 
 local ventana
 
+-- Dos ventanas con el mismo dibujo: la tuya y la del inspeccionado, que se abre aparte. Lo que
+-- cambia de una a otra es ventana, insp y grupoVisto. Todo corre en la tuya, salvo lo que pasa
+-- por EnInspeccion y los botones de la otra ventana (Envolver los pasa solos por ahí).
+local enInspeccion = false
+local guardado = { propia = {}, inspeccion = {} }
+local function Nom(nombre) return enInspeccion and nombre .. 'Insp' or nombre end
+local Envolver
+
+local function Cambiarse(si)
+    local de, a = guardado[enInspeccion and 'inspeccion' or 'propia'], guardado[si and 'inspeccion' or 'propia']
+    de.ventana, de.insp, de.grupoVisto = ventana, insp, grupoVisto
+    ventana, insp, grupoVisto = a.ventana, a.insp, a.grupoVisto
+    enInspeccion = si
+end
+
+local function En(si, fn, ...)
+    if enInspeccion == si then return fn(...) end
+    Cambiarse(si)
+    local bien, r = pcall(fn, ...)
+    if si and ventana then pcall(Envolver, ventana) end
+    Cambiarse(not si)
+    if not bien then error(r, 0) end
+    return r
+end
+function Talentos.EnInspeccion(fn, ...) return En(true, fn, ...) end
+function Talentos.EnPropia(fn, ...) return En(false, fn, ...) end
+function Talentos.EsInspeccion() return enInspeccion end
+-- fn para llamarla más tarde (un menú): correrá en la ventana en la que se está ahora
+function Talentos.Atar(fn)
+    local si = enInspeccion
+    return function(...) return En(si, fn, ...) end
+end
+
+-- Los botones de la ventana del inspeccionado (y los que se van creando dentro) corren en ella
+local GUIONES = { 'OnClick', 'OnEnter', 'OnLeave', 'OnShow', 'OnHide', 'OnDragStop' }
+local envueltos = setmetatable({}, { __mode = 'k' })
+function Envolver(f)
+    if not envueltos[f] then
+        envueltos[f] = true
+        for _, n in ipairs(GUIONES) do
+            local fn = f:HasScript(n) and f:GetScript(n)
+            if fn then f:SetScript(n, function(...) return En(true, fn, ...) end) end
+        end
+    end
+    for _, hijo in ipairs({ f:GetChildren() }) do Envolver(hijo) end
+end
+
 local function ColorClase()
     local clase = insp and insp.clase or select(2, UnitClass('player'))
     return RAID_CLASS_COLORS[clase or ''] or { r = 1, g = 0.82, b = 0 }
@@ -708,7 +755,7 @@ local GLIFO = {
 
 local function CrearGlifo(v, i)
     local m = i <= 3 and GLIFO.sublime or GLIFO.menor
-    local g = CreateFrame('Button', 'DFTalentosGlifo' .. i, v)
+    local g = CreateFrame('Button', Nom('DFTalentosGlifo' .. i), v)
     g:SetHeight(m.alto)
     g:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
     g:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
@@ -972,7 +1019,7 @@ Talentos.Refrescar = Refrescar
 
 -- Ventana para copiar o pegar un código
 local function CrearDialogo()
-    local d = CreateFrame('Frame', 'DFTalentosCodigo', ventana)
+    local d = CreateFrame('Frame', Nom('DFTalentosCodigo'), ventana)
     d:SetWidth(470)
     d:SetHeight(120)
     d:SetPoint('CENTER', ventana, 'CENTER', 0, 40)
@@ -982,7 +1029,7 @@ local function CrearDialogo()
     d.titulo = d:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     d.titulo:SetPoint('TOP', 0, -18)
     d.titulo:SetText('Código de talentos (Ctrl+C para copiar, Ctrl+V para pegar)')
-    d.caja = CreateFrame('EditBox', 'DFTalentosCodigoCaja', d, 'InputBoxTemplate')
+    d.caja = CreateFrame('EditBox', Nom('DFTalentosCodigoCaja'), d, 'InputBoxTemplate')
     d.caja:SetAutoFocus(false)
     d.caja:SetHeight(20)
     d.caja:SetPoint('TOPLEFT', 26, -44)
@@ -1046,7 +1093,7 @@ local function MenuCopiar(ancla)
         opciones[#opciones + 1] = { text = '|cff999999No hay otros personajes de tu clase guardados|r', notCheckable = true, disabled = true }
     end
     opciones[#opciones + 1] = { text = 'Cerrar', notCheckable = true, func = function() end }
-    ventana.menu = ventana.menu or CreateFrame('Frame', 'DFTalentosMenu', ventana, 'UIDropDownMenuTemplate')
+    ventana.menu = ventana.menu or CreateFrame('Frame', Nom('DFTalentosMenu'), ventana, 'UIDropDownMenuTemplate')
     EasyMenu(opciones, ventana.menu, ancla, 0, 0, 'MENU')
 end
 
@@ -1120,7 +1167,7 @@ function Talentos.MedidaGrande()
 end
 
 local function CrearVentana()
-    local v = CreateFrame('Frame', 'DFTalentos', UIParent)
+    local v = CreateFrame('Frame', Nom('DFTalentos'), UIParent)
     ventana = v
     v.dialogo, v.menu = false, false
     local ancho, alto = ANCHO_VENTANA, ALTO_VENTANA
@@ -1138,10 +1185,11 @@ local function CrearVentana()
     v:SetScript('OnDragStart', v.StartMoving)
     v:SetScript('OnDragStop', function(self)
         self:StopMovingOrSizing()
+        if enInspeccion then Avisar('AlMover', self) return end
         local punto, _, relativo, x, y = self:GetPoint(1)
         db.posicion = { punto, relativo, x, y }
     end)
-    tinsert(UISpecialFrames, 'DFTalentos')
+    tinsert(UISpecialFrames, Nom('DFTalentos'))
 
     -- Barra superior: clase y reparto; nivel requerido y puntos restantes
     local barra = v:CreateTexture(nil, 'ARTWORK')
@@ -1233,12 +1281,12 @@ local function CrearVentana()
         'Trae los talentos de otro de tus personajes de la misma clase')
     v.copiar = copiar
     local compartir = BotonAbajo(v, 'Compartir', 90, function(self)
-        DF.Herramientas.MenuCompartir(self, function()
+        DF.Herramientas.MenuCompartir(self, Talentos.Atar(function()
             local r = {}
             for n = 1, 3 do r[n] = PuntosArbol(n, false) end
             local quien = insp and insp.nombre or UnitName('player')
             return { 'Talentos de ' .. quien .. ' (' .. table.concat(r, '/') .. '): ' .. Talentos.Enlace(false) }
-        end)
+        end))
     end, 'Envía el enlace de estos talentos al chat')
     v.compartir = compartir
 
@@ -1246,13 +1294,13 @@ local function CrearVentana()
     v.copiarAMi = BotonAbajo(v, 'Copiar a mis talentos', 150, function() Talentos.CopiarInspeccionado() end,
         'Pone sus talentos en tu vista previa (si sois de la misma clase). Después los revisas y pulsas «Aprender»')
     v.volver = BotonAbajo(v, 'Mis talentos', 100, function() Talentos.SalirInspeccion() end,
-        'Vuelve a tus propios talentos')
+        'Abre tus propios talentos en tu ventana')
 
     -- Especializaciones (doble especialización): dos botones debajo de los árboles, con el
     -- icono de su rama principal; clic: verla (y con «Activar», a su derecha, usarla)
     v.esp = {}
     for g = 1, 2 do
-        local b = CreateFrame('Button', 'DFTalentosPestana' .. g, v)
+        local b = CreateFrame('Button', Nom('DFTalentosPestana' .. g), v)
         b:SetWidth(ANCHO_ESP)
         b:SetHeight(ABAJO_FILA - 6)
         b:SetBackdrop({ bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background', edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
@@ -1286,7 +1334,7 @@ local function CrearVentana()
     v.activos = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     v.activos:SetPoint('BOTTOMLEFT', v, 'BOTTOMLEFT', 18, 20)
     -- «Activar»: a la derecha de los botones de especialización
-    v.activar = CreateFrame('Button', 'DFTalentosActivar', v, 'UIPanelButtonTemplate')
+    v.activar = CreateFrame('Button', Nom('DFTalentosActivar'), v, 'UIPanelButtonTemplate')
     v.activar:SetWidth(170)
     v.activar:SetHeight(ABAJO_FILA - 6)
     v.activar:SetPoint('LEFT', v.esp[2], 'RIGHT', 8, 0)
@@ -1328,8 +1376,9 @@ local function CrearVentana()
     end)
     v:SetScript('OnHide', function()
         PlaySound('TalentScreenClose')
-        insp = nil -- la próxima vez se abre con tus talentos
+        insp = nil
         if v.dialogo then v.dialogo:Hide() end
+        Avisar('AlOcultar', v)
     end)
     v:Hide()
 end
@@ -1365,9 +1414,10 @@ function Talentos.BotonesInspeccion()
 end
 
 -- Abre la ventana con los talentos de la unidad inspeccionada
--- guardado (opcional): { guid, nombre, clase, nombreClase, nivel } para abrirlo de lejos con su copia
-function Talentos.Inspeccionar(unidad, guardado)
-    if not db or not unidad then return end
+-- (en su propia ventana, aparte de la tuya).
+-- copia (opcional): { guid, nombre, clase, nombreClase, nivel } para abrirlo de lejos con su copia
+local function Inspeccionar(unidad, guardado)
+    if not ventana then CrearVentana() end -- antes que insp: al crearse se esconde y lo borraría
     if guardado and guardado.guid and fotos[guardado.guid] and not (UnitExists(unidad) and UnitGUID(unidad) == guardado.guid) then
         insp = { unidad = unidad, guid = guardado.guid, nombre = guardado.nombre or '?', clase = guardado.clase,
             nombreClase = guardado.nombreClase, nivel = guardado.nivel, foto = fotos[guardado.guid] }
@@ -1380,8 +1430,8 @@ function Talentos.Inspeccionar(unidad, guardado)
         -- Se piden sus talentos al servidor; al llegar (INSPECT_TALENT_READY) se copian y se dibujan
         if NotifyInspect and CanInspect and CanInspect(unidad) then NotifyInspect(unidad) end
     end
-    if not ventana then CrearVentana() end
     grupoVisto = nil
+    Avisar('AlColocar', ventana)
     if ventana:IsShown() then
         if ventana.retrato and InspVivo() then SetPortraitTexture(ventana.retrato, unidad) end
         Refrescar()
@@ -1390,16 +1440,26 @@ function Talentos.Inspeccionar(unidad, guardado)
     end
 end
 
+function Talentos.Inspeccionar(unidad, copia)
+    if db and unidad then En(true, Inspeccionar, unidad, copia) end
+end
+-- La ventana del inspeccionado, si ya se creó
+function Talentos.VentanaInspeccion()
+    if enInspeccion then return ventana end
+    return guardado.inspeccion.ventana
+end
+
 function Talentos.TieneFoto(guid) return guid and fotos[guid] ~= nil end
 function Talentos.GuidInspeccionado() return insp and insp.guid end
 Talentos.InspVivo = function() return InspVivo() and true or false end
 
-function Talentos.SalirInspeccion()
-    insp = nil
-    grupoVisto = nil
-    if ventana and ventana.retrato then SetPortraitTexture(ventana.retrato, 'player') end
-    Refrescar()
+-- Abre los tuyos, en tu ventana; la del inspeccionado se queda como está
+local function AbrirPropia()
+    if not ventana then CrearVentana() end
+    grupoVisto = nil -- en la especialización activa
+    if ventana:IsShown() then Refrescar() else ventana:Show() end
 end
+function Talentos.SalirInspeccion() En(false, AbrirPropia) end
 
 -- Copia los talentos del inspeccionado a tu vista previa
 function Talentos.CopiarInspeccionado()
@@ -1409,14 +1469,16 @@ function Talentos.CopiarInspeccionado()
         return
     end
     local codigo, nombre = Talentos.Codigo(false), insp.nombre
-    Talentos.SalirInspeccion()
-    local r = Talentos.Importar(codigo)
+    local r = En(false, function()
+        AbrirPropia()
+        return Talentos.Importar(codigo)
+    end)
     if r == true then
         Aviso('talentos de ' .. nombre .. ' puestos en vista previa: revísalos y pulsa «Aprender».')
     else
         Aviso('no se pudieron copiar los talentos de ' .. nombre .. ': ' .. r)
     end
-    Refrescar()
+    En(false, Refrescar)
 end
 
 -- En la ventana de inspección del juego, la pestaña «Talentos» abre la nuestra
@@ -1498,7 +1560,9 @@ function Talentos.Cambiar(campo, valor)
     if not Iniciar() then return end
     db[campo] = valor
     if campo == 'activado' then Reemplazar(valor) end
-    if campo == 'escala' and ventana then ventana:SetScale(valor) end
+    if campo == 'escala' then
+        for _, v in pairs({ ventana, Talentos.VentanaInspeccion() }) do v:SetScale(valor) end
+    end
 end
 
 SLASH_DFTALENTOS1 = '/talentos'
@@ -1520,14 +1584,16 @@ eventos:SetScript('OnEvent', function(_, evento, arg1)
     end
     -- Llegaron los talentos del inspeccionado: se dibujan
     if evento == 'INSPECT_TALENT_READY' then
-        if insp and insp.esperando and InspVivo() then
-            local f = Fotografiar()
-            if f then
-                fotos[insp.guid or insp.unidad] = f
-                insp.foto, insp.esperando = f, nil
+        En(true, function()
+            if insp and insp.esperando and InspVivo() then
+                local f = Fotografiar()
+                if f then
+                    fotos[insp.guid or insp.unidad] = f
+                    insp.foto, insp.esperando = f, nil
+                end
             end
-        end
-        if insp then Refrescar() end
+            if insp then Refrescar() end
+        end)
         return
     end
     if evento == 'PLAYER_LOGIN' then

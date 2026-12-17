@@ -2,7 +2,10 @@
 --  * «Personaje»: su equipo en fichas (Fichas.lua, la misma que en Personaje) en el orden del juego,
 --    a los lados de su modelo (se gira, se mueve y se acerca) y con las armas abajo; encima
 --    del modelo, su nombre, hermandad, GearScore, nivel medio, camisa y tabardo.
---  * «Talentos»: nuestra ventana de talentos mirando los suyos (y su JcJ donde van los glifos).
+--  * «Talentos»: una ventana de talentos aparte con los suyos (y su JcJ donde van los glifos).
+-- Es independiente: tus ventanas siguen abiertas y esta se pone a su derecha (si no hay sitio, las
+-- tuyas se corren a la izquierda mientras tanto). Si la arrastras, se recuerda dónde la dejaste.
+-- Se contrae y se expande por su cuenta, con el botón junto a su X (Contraida.lua).
 -- Reemplaza a la ventana de inspección del juego solo si nuestra ventana de Personaje está
 -- activada (se desactiva en el menú del addon). Se puede quitar este archivo sin romper nada.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -138,10 +141,91 @@ local function Leer()
     end
 end
 
--- Ancho y alto útiles para las fichas
+-- ¿Está contraída? Devuelve el módulo que sabe acomodar el centro estrecho
+local function Corta()
+    local C = DF.Contraida
+    return C and DF.PersonajeContraida and C.Activa('inspeccion') and DF.PersonajeContraida
+end
+local function Medida()
+    if Corta() then return DF.Contraida.Medida() end
+    return Personaje.Medida()
+end
+
+-- Ancho y alto útiles para las fichas, y el ancho de cada una
 local function Medidas()
-    local ancho, alto = Personaje.Medida()
-    return ancho - 24, alto - ARRIBA - 12
+    local ancho, alto = Medida()
+    local corta = Corta()
+    return ancho - 24, alto - ARRIBA - 12, corta and corta.ANCHO_FICHA or ANCHO_FICHA
+end
+
+-----------------------------------
+-- Lugar en la pantalla: a la derecha de las tuyas
+
+local db
+local function Ajustes()
+    if db or not DF.db then return db end
+    db = DF.db:RegisterNamespace('Inspeccion', { profile = {} }).profile -- posicion = { x, arriba }
+    return db
+end
+
+local HUECO = 8 -- separación entre tus ventanas y esta
+
+local function Colocar(v)
+    if not Ajustes() then return end
+    local P = DF.Poderes
+    local e = v:GetEffectiveScale()
+    local x, y
+    if db.posicion then
+        x, y = db.posicion[1], db.posicion[2]
+    else
+        local total = UIParent:GetWidth() * UIParent:GetEffectiveScale()
+        local ancho = v:GetWidth() * e
+        x = total - ancho
+        local suX, suY, suE
+        if P and P.Sitio then suX, suY, suE = P.Sitio() end
+        if suX then
+            local C = DF.Contraida
+            local suAncho = (C and C.Activa() and C.Medida() or Personaje.Medida()) * suE
+            y = suY
+            if suX + suAncho + HUECO <= x then
+                x = suX + suAncho + HUECO
+                P.Correr(nil)
+            else
+                P.Correr(math.max(0, math.min(suX, x - suAncho - HUECO)))
+            end
+        else
+            y = (UIParent:GetHeight() * UIParent:GetEffectiveScale() + v:GetHeight() * e) / 2
+        end
+    end
+    v:ClearAllPoints()
+    v:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', x / e, y / e)
+end
+
+-- La arrastraste: se queda ahí (y las tuyas, donde estén)
+local function Guardar(v)
+    local x, y = v:GetLeft(), v:GetTop()
+    if not (x and y and Ajustes()) then return end
+    local e = v:GetEffectiveScale()
+    db.posicion = { x * e, y * e }
+    if DF.Poderes and DF.Poderes.FijarLugar then DF.Poderes.FijarLugar() end
+end
+
+local function VentanaTalentos()
+    local T = DF.Talentos
+    return T and T.VentanaInspeccion and T.VentanaInspeccion()
+end
+
+-- Se cerraron las dos pestañas: las tuyas vuelven a su lugar
+local function AlOcultar()
+    local vt = VentanaTalentos()
+    if (ventana and ventana:IsShown()) or (vt and vt:IsShown()) then return end
+    if DF.Poderes and DF.Poderes.Correr then DF.Poderes.Correr(nil) end
+end
+
+local function Recolocar()
+    for _, v in pairs({ ventana or false, VentanaTalentos() or false }) do
+        if v and v:IsShown() then Colocar(v) end
+    end
 end
 
 -- Dibuja su equipo; devuelve true si falta algún enlace (el servidor aún no lo mandó)
@@ -156,8 +240,8 @@ function Inspeccion.Dibujar()
         if sinTexto or (p.textura and not p.enlace) then falta = true end
     end
     -- Con un arma de dos manos y nada en la otra, la secundaria no se muestra
-    local ancho, alto = Medidas()
-    Fichas.ComoElJuego(ventana.equipo, ventana.fichas, ancho, alto, ANCHO_FICHA, Fichas.SobraSecundaria(ventana.fichas))
+    local ancho, alto, anchoFicha = Medidas()
+    Fichas.ComoElJuego(ventana.equipo, ventana.fichas, ancho, alto, anchoFicha, Fichas.SobraSecundaria(ventana.fichas))
     -- Centro: nombre, nivel y clase, hermandad, GearScore y nivel medio
     local c = ventana.centro
     c.nombre:SetText(memo.nombre or '')
@@ -167,8 +251,10 @@ function Inspeccion.Dibujar()
     c.hermandad:SetText(memo.hermandad and ('<' .. memo.hermandad .. '>' .. (memo.rango and ('  ' .. memo.rango) or '')) or '')
     -- La descripción del nombre se ajusta a lo más largo
     local w = 0
+    local corta = Corta()
+    if corta then corta.Cabeza(c) end
     for _, t in ipairs({ c.nombre, c.clase, c.hermandad }) do w = math.max(w, tonumber((t:GetStringWidth())) or 0) end
-    if w > 0 then c.cabeza:SetWidth(w + 30) end
+    if w > 0 and not corta then c.cabeza:SetWidth(w + 30) end
     c.nivel.valor:SetText(memo.medio and string.format('%.1f', memo.medio) or '-')
     c.gs.valor:SetText(memo.gs or '-')
     ventana.titulo:SetText(memo.corto or '')
@@ -177,10 +263,43 @@ function Inspeccion.Dibujar()
     return falta and Vivo()
 end
 
+-- Tamaño y disposición, contraída o no
+local function Disponer()
+    local v = ventana
+    if not v then return end
+    local corta = Corta()
+    local ancho, alto = Medida()
+    if DF.Contraida then DF.Contraida.Medir(v, ancho, alto) end
+    local e, c = v.equipo, v.centro
+    local lado = corta and corta.LADO or ANCHO_FICHA + 14
+    c:ClearAllPoints()
+    c:SetPoint('TOPLEFT', e, 'TOPLEFT', lado, -6)
+    c:SetPoint('BOTTOMRIGHT', e, 'BOTTOMRIGHT', -lado, Fichas.AltoArmas(alto - ARRIBA - 12))
+    if DF.PersonajeContraida then DF.PersonajeContraida.Letras(c, corta and true or false) end
+    if corta then
+        corta.Recuadros(c)
+    else
+        for k, r in ipairs({ c.gs, c.nivel }) do
+            r:ClearAllPoints()
+            r:SetWidth(150)
+            r:SetPoint('BOTTOM', k == 1 and -80 or 80, 12)
+        end
+        c.cabeza:SetHeight(62)
+        for _, t in ipairs({ c.nombre, c.clase, c.hermandad }) do t:SetWidth(0) end
+    end
+    -- Camisa y tabardo: en las esquinas; en lo estrecho, encima de los recuadros
+    for s, esquina in pairs(SUELTAS) do
+        local f = v.fichas[s]
+        f:ClearAllPoints()
+        f:SetPoint(esquina, esquina == 'BOTTOMLEFT' and (corta and 6 or 10) or (corta and -6 or -10), corta and 54 or 12)
+        f:Medidas(corta and 36 or LADO_SUELTA, corta and 36 or LADO_SUELTA)
+    end
+    Inspeccion.Dibujar()
+end
+
 local function Crear()
     local v = Personaje.CrearMarco('DFInspeccion', '')
     ventana = v
-    local ancho, alto = Medidas()
 
     -- Equipo: las fichas alrededor del modelo
     local e = CreateFrame('Frame', nil, v)
@@ -191,8 +310,6 @@ local function Crear()
 
     -- Centro: el modelo, con el nombre, el GearScore y el nivel medio encima
     local c = CreateFrame('Frame', nil, v)
-    c:SetPoint('TOPLEFT', e, 'TOPLEFT', ANCHO_FICHA + 14, -6)
-    c:SetPoint('BOTTOMRIGHT', e, 'BOTTOMRIGHT', -(ANCHO_FICHA + 14), Fichas.AltoArmas(alto))
     c:SetFrameLevel(e:GetFrameLevel() + 1)
     H.Interior(c, true)
     v.centro = c
@@ -223,13 +340,13 @@ local function Crear()
         v.fichas[s] = f
         if esquina then
             f:SetFrameLevel(c:GetFrameLevel() + 6)
-            f:SetPoint(esquina, esquina == 'BOTTOMLEFT' and 10 or -10, 12)
-            f:Medidas(LADO_SUELTA, LADO_SUELTA)
         end
     end
-    Fichas.ComoElJuego(e, v.fichas, ancho, alto, ANCHO_FICHA)
+    if DF.Contraida and DF.PersonajeContraida then v.contraer = DF.Contraida.Boton(v.arriba, v.cerrar, 'inspeccion') end
+    Disponer()
 
     v.pestanas = Pestanas(v, 1)
+    v:SetScript('OnDragStop', function(self) self:StopMovingOrSizing(); Guardar(self) end)
 
     -- Mientras falten enlaces (el servidor tarda) se vuelve a mirar unas veces
     local espera, intentos = 0, 0
@@ -246,6 +363,7 @@ local function Crear()
     end)
     v:SetScript('OnHide', function()
         if PlaySound then PlaySound('igCharacterInfoClose') end
+        AlOcultar()
     end)
 end
 
@@ -265,10 +383,9 @@ function Inspeccion.Abrir(u)
     if not memo or memo.guid ~= guid then memo = { guid = guid, piezas = {} } end
     unidad = u
     Pedir(u)
-    if DF.Poderes and DF.Poderes.Lugar then DF.Poderes.Lugar(ventana) end
-    local T = DF.Talentos
-    local vt = T and T.Ventana and T.Ventana()
+    local vt = VentanaTalentos()
     if vt and vt:IsShown() then vt:Hide() end
+    Colocar(ventana)
     if ventana.centro.modelo.SetUnit then
         ventana.centro.modelo:SetUnit(u)
         if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(ventana.centro.modelo) end
@@ -280,14 +397,13 @@ end
 -- Volver a la pestaña Personaje: si ya no está cerca, con lo guardado
 function Inspeccion.VerPersonaje()
     if not unidad then return end
-    local T = DF.Talentos
-    local vt = T and T.Ventana and T.Ventana()
+    local vt = VentanaTalentos()
     if Vivo() then return Inspeccion.Abrir(unidad) end
     if vt and vt:IsShown() then vt:Hide() end
-    if ventana then ventana:Show(); Inspeccion.Dibujar() end
+    if ventana then Colocar(ventana); ventana:Show(); Inspeccion.Dibujar() end
 end
 
--- Pestaña Talentos: nuestra ventana de talentos mirando los suyos
+-- Pestaña Talentos: la ventana de talentos del inspeccionado
 function Inspeccion.VerTalentos()
     local T = DF.Talentos
     if not (unidad and T and T.Inspeccionar) then return end
@@ -311,40 +427,37 @@ function Inspeccion.Ventana() return ventana end
 function Inspeccion.Unidad() return unidad end
 
 -----------------------------------
--- En la ventana de talentos, mientras mira al inspeccionado: nuestras dos pestañas en vez
--- de las de Personaje, Libro y Talentos (que son las tuyas)
-
-local function PestanasPropias(mostrar)
-    local m = DF.Poderes and DF.Poderes.Miembro and DF.Poderes.Miembro('talentos')
-    if not (m and m.pestanas) then return end
-    for _, b in ipairs(m.pestanas) do
-        if mostrar then b:Show() else b:Hide() end
-    end
-end
+-- En la ventana de talentos del inspeccionado: nuestras dos pestañas, y el mismo lugar
 
 local function TalentosRefrescados(vt)
     local T = DF.Talentos
-    vt = vt or (T.Ventana and T.Ventana())
-    if not vt then return end
-    local mirando = T.Inspeccionando() and unidad and T.UnidadInspeccionada and T.UnidadInspeccionada() == unidad
-    if mirando then
-        if not pestanasTalentos then
-            pestanasTalentos = Pestanas(vt, 2)
-            vt:HookScript('OnHide', function()
-                for _, b in ipairs(pestanasTalentos) do b:Hide() end
-                PestanasPropias(true)
-            end)
-        end
-        for _, b in ipairs(pestanasTalentos) do b:Show() end
-        PestanasPropias(false)
-    elseif pestanasTalentos then
-        for _, b in ipairs(pestanasTalentos) do b:Hide() end
-        PestanasPropias(true)
+    if not T.EsInspeccion() then return end
+    -- Abierta desde la inspección del juego no hay pestaña Personaje a la que volver
+    local suya = unidad and T.UnidadInspeccionada() == unidad
+    if suya and not pestanasTalentos then pestanasTalentos = Pestanas(vt, 2) end
+    for _, b in ipairs(pestanasTalentos or {}) do
+        if suya then b:Show() else b:Hide() end
     end
 end
 
 if DF.Talentos and DF.Talentos.Enganchar then
-    DF.Talentos.Enganchar({ AlRefrescar = TalentosRefrescados })
+    local T = DF.Talentos
+    T.Enganchar({
+        AlRefrescar = TalentosRefrescados,
+        -- Con su tamaño ya puesto, para saber si cabe
+        AlColocar = function(v) if T.EsInspeccion() then if T.Medir then T.Medir(v) end; Colocar(v) end end,
+        AlMover = Guardar,
+        AlOcultar = function() if T.EsInspeccion() then AlOcultar() end end,
+    })
+end
+
+-- Al contraer o expandir: la inspección, o las tuyas (cambia el sitio que queda a su derecha)
+if DF.Contraida then
+    DF.Contraida.Enganchar(function() Disponer(); Recolocar() end, 'inspeccion')
+    DF.Contraida.Enganchar(Recolocar)
+end
+if Personaje.Enganchar then
+    Personaje.Enganchar({ AlEscalar = function(valor) if ventana then ventana:SetScale(valor); Recolocar() end end })
 end
 
 -----------------------------------

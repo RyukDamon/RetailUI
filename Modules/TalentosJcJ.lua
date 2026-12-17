@@ -21,6 +21,7 @@ local function Linea(p, y, fuente)
 end
 
 local function Crear(v)
+    if not Talentos.EsInspeccion() then return end -- solo en la ventana del inspeccionado
     local p = v.panel
     seccion = CreateFrame('Frame', nil, p)
     seccion:SetAllPoints(p)
@@ -57,9 +58,9 @@ local function Crear(v)
 end
 
 -- Pide al servidor los datos JcJ del inspeccionado (llegan con INSPECT_HONOR_UPDATE)
-local function Pedir(unidad)
-    if pedidoA == unidad or not unidad then return end
-    pedidoA = unidad
+local function Pedir(unidad, guid)
+    if pedidoA == guid or not unidad then return end
+    pedidoA = guid
     if RequestInspectHonorData and CanInspect and CanInspect(unidad) then RequestInspectHonorData() end
 end
 
@@ -85,7 +86,7 @@ local function Vivo(unidad)
 end
 
 function JcJ.Dibujar()
-    if not seccion then return end
+    if not seccion or not Talentos.EsInspeccion() then return end
     if not Talentos.Inspeccionando() then
         seccion:Hide()
         pedidoA = nil
@@ -94,7 +95,7 @@ function JcJ.Dibujar()
     local unidad, nombre = Talentos.UnidadInspeccionada()
     local guid = Talentos.GuidInspeccionado and Talentos.GuidInspeccionado() or unidad
     local vivo = Vivo(unidad)
-    if vivo then Pedir(unidad) end
+    if vivo then Pedir(unidad, guid) end
     seccion:Show()
     seccion.quien:SetText('de ' .. (nombre or '?'))
     -- Cerca y con datos: se guardan; si no, lo guardado
@@ -135,11 +136,12 @@ function JcJ.Dibujar()
     end
 end
 
-Talentos.Enganchar({ AlCrear = Crear, AlRefrescar = JcJ.Dibujar })
+Talentos.Enganchar({ AlCrear = Crear, AlRefrescar = JcJ.Dibujar,
+    AlOcultar = function() if Talentos.EsInspeccion() then pedidoA = nil end end })
 
 local eventos = CreateFrame('Frame')
 eventos:RegisterEvent('INSPECT_HONOR_UPDATE')
 eventos:SetScript('OnEvent', function()
-    local v = Talentos.Ventana and Talentos.Ventana()
-    if v and v:IsShown() then JcJ.Dibujar() end
+    local v = Talentos.VentanaInspeccion()
+    if v and v:IsShown() then Talentos.EnInspeccion(JcJ.Dibujar) end
 end)

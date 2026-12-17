@@ -13,17 +13,21 @@ DF.TalentosContraida = Corta
 
 local ARRIBA, ALTO_NAV = 34, 26   -- fila de botones debajo del título
 local ABAJO = 50                  -- fila de las especializaciones
-local elegida                     -- página que pulsó el jugador (nil: la rama con más puntos)
-local deQuien                     -- de quién son los talentos que se miran
-local puesta                      -- la última disposición aplicada: true contraída, false grande
+-- De cada ventana (la tuya y la del inspeccionado): v.elegida, la página que se pulsó (false: la
+-- rama con más puntos); v.deQuien, de quién es; v.puesta, la última disposición aplicada
+
+-- La del inspeccionado se contrae aparte de las tuyas
+local function Cual() return Talentos.EsInspeccion() and 'inspeccion' or nil end
 
 function Corta.Activa()
-    return DF.Contraida and DF.Contraida.Activa() or false
+    return DF.Contraida and DF.Contraida.Activa(Cual()) or false
 end
 
 -- Página que se ve: 1, 2, 3, 'glifos' o la de un módulo ('mascota'). Nada si está en grande
 function Corta.Pagina()
     if not Corta.Activa() then return end
+    local v = Talentos.Ventana()
+    local elegida = v and v.elegida
     if elegida then
         for _, p in ipairs(Corta.Paginas()) do if p.clave == elegida then return elegida end end
     end
@@ -57,7 +61,7 @@ function Corta.Paginas()
 end
 
 function Corta.Ver(clave)
-    elegida = clave
+    Talentos.Ventana().elegida = clave
     Talentos.Refrescar()
 end
 
@@ -110,14 +114,15 @@ local function MenuMas(v)
     end
     opciones[#opciones + 1] = { text = 'Compartir', notCheckable = true, func = function() Pulsar(v.compartir) end }
     opciones[#opciones + 1] = { text = 'Cerrar', notCheckable = true, func = function() end }
-    Corta.menu = Corta.menu or CreateFrame('Frame', 'DFTalentosMas', v, 'UIDropDownMenuTemplate')
-    EasyMenu(opciones, Corta.menu, v.mas, 0, 0, 'MENU')
+    v.menuMas = v.menuMas or CreateFrame('Frame', 'DFTalentosMas' .. (Cual() or ''), v, 'UIDropDownMenuTemplate')
+    EasyMenu(opciones, v.menuMas, v.mas, 0, 0, 'MENU')
 end
 
 local function Crear(v)
     if not DF.Contraida then return end
     v.nav = {}
-    v.contraer = DF.Contraida.Boton(v, v.cerrar)
+    v.elegida, v.deQuien, v.puesta, v.menuMas = false, false, false, false
+    v.contraer = DF.Contraida.Boton(v, v.cerrar, Cual())
     v.mas = DF.Herramientas.BotonTexto(v, 'Más...', 60, function() MenuMas(v) end,
         'Importar, exportar, copiar de otro personaje o compartir')
     v.mas:SetFrameLevel(v.panel:GetFrameLevel() + 2)
@@ -128,8 +133,8 @@ end
 local function Medir(v)
     if not v or not rawget(v, 'contraer') then return end
     local si = Corta.Activa()
-    if puesta == si or (puesta == nil and not si) then puesta = si return end
-    puesta = si
+    if v.puesta == si then return end
+    v.puesta = si
     local ancho, alto = Talentos.MedidaGrande()
     if si then ancho, alto = DF.Contraida.Medida() end
     DF.Contraida.Medir(v, ancho, alto)
@@ -161,7 +166,7 @@ local function Refrescar(v)
     if not rawget(v, 'contraer') then return end
     -- Al mirar a otro (o volver a los tuyos) se empieza por su rama principal
     local quien = Talentos.Inspeccionando() and (Talentos.GuidInspeccionado() or '?') or 'yo'
-    if quien ~= deQuien then deQuien, elegida = quien, nil end
+    if quien ~= v.deQuien then v.deQuien, v.elegida = quien, false end
     local si = Corta.Activa()
     if not si then
         for _, b in ipairs(v.nav) do b:Hide() end
@@ -223,16 +228,19 @@ local function Refrescar(v)
     end
 end
 
+function Talentos.Medir(v) Medir(v) end
 Talentos.Enganchar({
     AlCrear = Crear,
-    AlMostrar = function() elegida = nil end, -- cada vez se abre por la rama principal
+    AlMostrar = function(v) v.elegida = false end, -- cada vez se abre por la rama principal
     AlMedir = Medir,
     AlRefrescar = Refrescar,
 })
 
 if DF.Contraida then
-    DF.Contraida.Enganchar(function()
+    local function Disponer()
         local v = Talentos.Ventana()
         if v then Medir(v); Talentos.Refrescar() end
-    end)
+    end
+    DF.Contraida.Enganchar(function() Talentos.EnPropia(Disponer) end)
+    DF.Contraida.Enganchar(function() Talentos.EnInspeccion(Disponer) end, 'inspeccion')
 end
