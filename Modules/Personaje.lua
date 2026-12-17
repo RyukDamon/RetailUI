@@ -8,6 +8,7 @@
 --    el ratón, y las resistencias con sus iconos.
 -- Vista 2 (Opciones o el botón de arriba): fichas detalladas en el orden del juego (dos
 -- columnas a los lados del modelo y las armas abajo), y los conjuntos encima de las estadísticas.
+-- Contraída (el botón junto a la X): con el ancho del libro de una página, PersonajeContraida.lua.
 -- Vista 3: el modelo a la izquierda y las piezas en dos columnas de fichas detalladas (nombre,
 -- nivel, heroico, encantamiento y gemas; PersonajeDetalles.lua), con los conjuntos arriba.
 -- Monedas, habilidades, reputación y títulos son pestañas aparte (PersonajeListas.lua).
@@ -22,7 +23,7 @@ DF.Personaje = Personaje
 
 -- plegadas: categorías del equipo y secciones de estadísticas cerradas (Extras, al empezar)
 -- fijados: piezas que se muestran debajo de Armadura (Mayús + clic), por ejemplo la munición
-local PREDETERMINADO = { profile = { activado = true, escala = 0.9, vista = 1, plegadas = { extras = true }, fijados = {} } }
+local PREDETERMINADO = { profile = { activado = true, escala = 0.9, vista = 1, contraida = false, centro = 'modelo', plegadas = { extras = true }, fijados = {} } }
 local db
 local ventana
 
@@ -116,6 +117,7 @@ function Personaje.CrearMarco(nombre, titulo)
     v.subtitulo = v.arriba:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
     v.subtitulo:SetPoint('TOP', 0, -32)
     local cerrar = CreateFrame('Button', nil, v.arriba, 'UIPanelCloseButton')
+    v.cerrar = cerrar
     cerrar:SetPoint('TOPRIGHT', 2, 2)
     -- La X del juego esconde el marco que la lleva, y aquí es la capa de arriba: se cierra la ventana
     cerrar:SetScript('OnClick', function() v:Hide() end)
@@ -434,7 +436,7 @@ end
 
 -- Ficha de una pieza (el aspecto lo da su modelo); el icono es el hueco del juego
 local function CrearFilaEquipo(p, i)
-    local f = Fichas.Crear(p, 'lista', HUECOS[i], { alCambiar = function(self)
+    local f = Fichas.Crear(p, 'ficha', HUECOS[i], { nombreHueco = NOMBRE_HUECO[HUECOS[i]], alCambiar = function(self)
         local b = tomados and _G['Character' .. self.slot .. 'Slot']
         if b then Personaje.ColocarHueco(b, self, self.slot) end
     end })
@@ -515,7 +517,7 @@ end
 -- Lo bajado con la rueda en el equipo y en las estadísticas, y su máximo
 local desplazEquipo, topeEquipo, desplazEstad, topeEstad = 0, 0, 0, 0
 -- Vista elegida (1 o 2) y dónde empiezan las estadísticas si los conjuntos van encima
-local vistaActual, estadArriba, conjuntosEnEstad
+local vistaActual, estadArriba, estadAlto, conjuntosEnEstad
 
 -- Alto útil de una columna (de ARRIBA hasta el borde de abajo)
 local function AltoColumna()
@@ -672,6 +674,10 @@ end
 
 function Personaje.OrdenarEquipo()
     if not ventana then return end
+    if vistaActual == 4 then
+        Limpiar()
+        return DF.PersonajeContraida.Ordenar(ventana, SinSecundaria(), Desplegables)
+    end
     if vistaActual == 2 then return OrdenarVista2() end
     if vistaActual == 3 then return OrdenarVista3() end
     if rawget(ventana, 'desplegables') then Desplegables(0, 0) end
@@ -683,6 +689,7 @@ function Personaje.OrdenarEquipo()
             f:ClearAllPoints()
             f:SetPoint('TOPLEFT', e, 'TOPLEFT', 6, y)
             f:SetPoint('RIGHT', e, 'RIGHT', -6, 0)
+            if f.Medidas then f:Medidas(ANCHO_EQUIPO - 12, alto) end -- las categorías no son fichas
             f:Show()
         else
             f:Hide()
@@ -731,7 +738,7 @@ function Personaje.DibujarEquipo()
         local id = GetInventorySlotInfo(s .. 'Slot')
         f.id = id
         local nombreHueco = (s == 'Ranged' and reliquia) and 'Reliquia' or NOMBRE_HUECO[s]
-        f.hueco:SetText(string.upper(nombreHueco))
+        f.nombreHueco = nombreHueco
         local enlace = id and GetInventoryItemLink('player', id)
         if f:Poner({ enlace = enlace, cantidad = s == 'Ammo' and GetInventoryItemCount and GetInventoryItemCount('player', id) }) then
             falta = true
@@ -751,9 +758,13 @@ function Personaje.DibujarEquipo()
     local texto, color = Personaje.TextoNivel()
     c.clase:SetText(texto)
     if color then c.clase:SetTextColor(color.r, color.g, color.b) end
-    -- La descripción del nombre se ajusta a lo más largo
-    local w = math.max(c.nombre:GetStringWidth() or 0, c.clase:GetStringWidth() or 0)
-    if w > 0 then c.cabeza:SetWidth(w + 30) end
+    if vistaActual == 4 then
+        DF.PersonajeContraida.Cabeza(c)
+    else
+        -- La descripción del nombre se ajusta a lo más largo
+        local w = math.max(c.nombre:GetStringWidth() or 0, c.clase:GetStringWidth() or 0)
+        if w > 0 then c.cabeza:SetWidth(w + 30) end
+    end
     -- GearScore y nivel medio (con el cálculo de NivelObjeto.lua)
     local N = DF.NivelObjeto
     if N and N.Calcular then
@@ -1040,7 +1051,11 @@ end
 function Personaje.DibujarEstadisticas()
     if not ventana or not ventana:IsShown() then return end
     local p = ventana.estad
-    local arriba, abajo = estadArriba or -32, -(AltoColumna() - 6)
+    local arriba, abajo = estadArriba or -32, -((estadAlto or AltoColumna()) - 6)
+    -- En la contraída: líneas más bajas, letra más chica y nombres cortos
+    local corta = vistaActual == 4 and DF.PersonajeContraida
+    local ALTO_LINEA = corta and corta.ALTO_LINEA or ALTO_LINEA
+    local ALTO_SECCION = corta and corta.ALTO_SECCION or ALTO_SECCION
     local function Cabe(y, alto) return y <= arriba + 0.5 and y - alto >= abajo - 0.5 end
     local y = arriba + desplazEstad
     local nc, nl = 0, 0
@@ -1055,7 +1070,9 @@ function Personaje.DibujarEstadisticas()
         else
             c.fondo:SetVertexColor(col[1], col[2], col[3], 0.8)
         end
-        c.texto:SetText(string.upper(sec[1]))
+        c:SetHeight(ALTO_SECCION)
+        c.texto:SetFontObject(corta and GameFontHighlightSmall or GameFontHighlight)
+        c.texto:SetText(string.upper(corta and corta.Corto(sec[1]) or sec[1]))
         c.flecha:SetTexture(plegada and 'Interface\\Buttons\\UI-PlusButton-Up' or 'Interface\\Buttons\\UI-MinusButton-Up')
         c.caja:SetBackdropBorderColor(col[1] * 1.4, col[2] * 1.4, col[3] * 1.4, 0.9)
         local inicio = y
@@ -1073,6 +1090,14 @@ function Personaje.DibujarEstadisticas()
                 local l = Linea(p, nl)
                 local z = l.zona
                 z.fila = fila
+                z:SetHeight(ALTO_LINEA)
+                for _, t in ipairs({ l.etiqueta, l.valor }) do
+                    local fuente, _, borde = t:GetFont()
+                    if fuente then t:SetFont(fuente, corta and corta.LETRA or LETRA_ESTAD, borde) end
+                end
+                l.etiqueta:SetPoint('LEFT', z, 'LEFT', corta and 22 or 28, 0)
+                l.icono:SetPoint('LEFT', corta and 2 or 6, 0)
+                l.valor:SetPoint('RIGHT', corta and -3 or -8, 0)
                 if Cabe(y, ALTO_LINEA) then
                     z:ClearAllPoints()
                     z:SetPoint('TOPLEFT', p, 'TOPLEFT', 9, y); z:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -9, y)
@@ -1080,7 +1105,7 @@ function Personaje.DibujarEstadisticas()
                 else
                     z:Hide()
                 end
-                l.etiqueta:SetText(fila[1] .. ':')
+                l.etiqueta:SetText((corta and corta.Corto(fila[1]) or fila[1]) .. ':')
                 l.valor:SetText(fila[2])
                 if fila.resistencia then
                     l.icono:SetTexture('Interface\\PaperDollInfoFrame\\UI-Character-ResistanceIcons')
@@ -1129,6 +1154,7 @@ local function Titulo(p, texto)
     raya:SetHeight(1)
     raya:SetPoint('TOPLEFT', 8, -24); raya:SetPoint('TOPRIGHT', -8, -24)
     raya:SetTexture(1, 0.82, 0, 0.35)
+    t.raya = raya
     return t
 end
 
@@ -1280,7 +1306,7 @@ local function CrearVentana()
     local bv = CreateFrame('Button', nil, v.arriba)
     v.botonVista = bv
     bv:SetWidth(22); bv:SetHeight(22)
-    bv:SetPoint('TOPRIGHT', -30, -4)
+    bv:SetPoint('TOPRIGHT', DF.Contraida and -54 or -30, -4)
     bv.icono = bv:CreateTexture(nil, 'ARTWORK')
     bv.icono:SetAllPoints()
     bv.icono:SetTexture('Interface\\Icons\\INV_Chest_Plate04')
@@ -1299,6 +1325,10 @@ local function CrearVentana()
         GameTooltip:Show()
     end)
     bv:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    if DF.Contraida and DF.PersonajeContraida then
+        v.contraer = DF.Contraida.Boton(v.arriba, v.cerrar, function() return db.contraida end,
+            function() Personaje.Cambiar('contraida', not db.contraida) end)
+    end
     Avisar('AlCrear', v)
     Personaje.AplicarVista()
 end
@@ -1315,8 +1345,19 @@ function Personaje.AplicarVista()
     local v = ventana
     if not v then return end
     local vista = db and (db.vista == 2 or db.vista == 3) and db.vista or 1
+    local Corta = DF.Contraida and DF.PersonajeContraida
+    if db and db.contraida and Corta then vista = 4 end
     vistaActual = vista
     local e, c, st = v.equipo, v.centro, v.estad
+    if Corta then
+        local ancho, alto = Personaje.Medida()
+        if vista == 4 then ancho, alto = DF.Contraida.Medida() end
+        if rawget(v, 'anchoPuesto') ~= ancho then
+            v.anchoPuesto = ancho
+            DF.Contraida.Medir(v, ancho, alto)
+        end
+        Corta.Preparar(v, vista == 4)
+    end
     c:ClearAllPoints(); st:ClearAllPoints(); e:ClearAllPoints()
     -- Recuadros del GearScore y el nivel: más estrechos en la columna del modelo de la vista 3
     for k, r in ipairs({ c.gs, c.nivel }) do
@@ -1337,7 +1378,9 @@ function Personaje.AplicarVista()
         e:SetPoint('TOPLEFT', v, 'TOPLEFT', 12, -ARRIBA)
         e:SetPoint('BOTTOMLEFT', v, 'BOTTOMLEFT', 12, 12)
     end
-    if vista == 3 then
+    if vista == 4 then
+        Corta.Columnas(v, ARRIBA, AltoColumna())
+    elseif vista == 3 then
         -- (ya colocadas arriba)
     elseif vista == 2 then
         e:SetWidth(ANCHO_VISTA2)
@@ -1354,18 +1397,18 @@ function Personaje.AplicarVista()
         st:SetPoint('TOPLEFT', c, 'TOPRIGHT', 8, 0)
         e.titulo:Show()
     end
-    st:SetPoint('BOTTOMRIGHT', v, 'BOTTOMRIGHT', -12, 12)
-    -- El modelo de cada ficha (en los huecos estrechos, «detallada» pasa sola a «media»)
+    if vista ~= 4 then st:SetPoint('BOTTOMRIGHT', v, 'BOTTOMRIGHT', -12, 12) end
     for _, f in ipairs(v.filas) do
         f:ClearAllPoints()
         f:SetHeight(ALTO_FILA)
-        f:UsarModelo(vista == 1 and 'lista' or DESPLEGADO[f.slot] and 'sencilla' or 'detallada')
     end
     -- Los conjuntos (si está su módulo) suben encima de las estadísticas
-    estadArriba, conjuntosEnEstad = nil, nil
+    estadArriba, estadAlto, conjuntosEnEstad = nil, nil, nil
     st.titulo:SetText('ESTADÍSTICAS'); st.titulo2:Hide(); st.raya2:Hide()
     Avisar('AlVista', v, vista)
-    if vista >= 2 and conjuntosEnEstad then
+    if vista == 4 then
+        estadArriba, estadAlto = Corta.Estadisticas(v, conjuntosEnEstad, AltoColumna())
+    elseif vista >= 2 and conjuntosEnEstad then
         st.titulo:SetText('CONJUNTOS DE EQUIPO'); st.titulo2:Show(); st.raya2:Show()
         estadArriba = -90
     end
@@ -1444,7 +1487,8 @@ function Personaje.Cambiar(campo, valor)
     if not Iniciar() then return end
     db[campo] = valor
     if campo == 'activado' then Reemplazar(valor) end
-    if campo == 'vista' then Personaje.AplicarVista() end
+    if campo == 'vista' or campo == 'contraida' or campo == 'centro' then Personaje.AplicarVista() end
+    if campo == 'contraida' and ventana and rawget(ventana, 'contraer') then ventana.contraer:Pintar() end
     if campo == 'escala' then
         if ventana then ventana:SetScale(valor) end
         Avisar('AlEscalar', valor)

@@ -1,5 +1,5 @@
 -- Inspeccionar como en Retail: una ventana con dos pestañas, como la tuya.
---  * «Personaje»: su equipo en fichas (Fichas.lua, modelo «nivelAbajo») en el orden del juego,
+--  * «Personaje»: su equipo en fichas (Fichas.lua, la misma que en Personaje) en el orden del juego,
 --    a los lados de su modelo (se gira, se mueve y se acerca) y con las armas abajo; encima
 --    del modelo, su nombre, hermandad, GearScore, nivel medio, camisa y tabardo.
 --  * «Talentos»: nuestra ventana de talentos mirando los suyos (y su JcJ donde van los glifos).
@@ -80,7 +80,8 @@ end
 -- Fichas del equipo
 
 local function CrearFila(p, hueco)
-    local f = Fichas.Crear(p, SUELTAS[hueco] and 'icono' or 'nivelAbajo', hueco, { icono = true })
+    local f = Fichas.Crear(p, SUELTAS[hueco] and 'icono' or 'ficha', hueco,
+        { icono = true, nombreHueco = Personaje.NOMBRE_HUECO and Personaje.NOMBRE_HUECO[hueco] })
     f:SetScript('OnEnter', function(self)
         if not (unidad and self.id and self.enlace) then return end
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')

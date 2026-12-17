@@ -84,9 +84,23 @@ local function Crear(v)
     seccion:Hide()
 end
 
+-- Debajo de los glifos en la ventana grande; en la contraída tiene su propia página, más grande
+local function Colocar(v)
+    local C = DF.TalentosContraida
+    local pagina = C and C.Pagina()
+    if pagina and pagina ~= 'mascota' then return end
+    seccion:ClearAllPoints()
+    seccion:SetPoint('TOPLEFT', v.panel, 'TOPLEFT', 8, pagina and -8 or ARRIBA)
+    seccion:SetPoint('BOTTOMRIGHT', v.panel, 'BOTTOMRIGHT', -8, 6)
+    if pagina then return 40, 104, 66, (DF.Contraida.Medida()) - 24 - 16 end
+    return ICONO, PASO_X, PASO_Y, 300
+end
+
 function Mascota.Dibujar(v)
     if not seccion then return end
     if not Mascota.Visible() then seccion:Hide() return end
+    local ICONO, PASO_X, PASO_Y, ANCHO = Colocar(v)
+    if not ICONO then seccion:Hide() return end
     seccion:Show()
     if not HayMascota() then
         seccion.titulo:SetText('MASCOTA')
@@ -104,7 +118,7 @@ function Mascota.Dibujar(v)
     seccion.puntos:SetText(enArbol .. ' puntos   |   Disponibles: |cffffffff' .. libres .. '|r')
     -- Centrado: 4 columnas
     local ancho = 3 * PASO_X + ICONO
-    local x0 = (300 - ancho) / 2
+    local x0 = (ANCHO - ancho) / 2
     local n = GetNumTalents and GetNumTalents(1, false, true) or 0
     for i = 1, n do
         local b = seccion.botones[i] or CrearBoton(i)
@@ -112,7 +126,8 @@ function Mascota.Dibujar(v)
         local nom, tex, nivel, columna, rango, maximo, _, _, vista, cumpleVista = GetTalentInfo(1, i, false, true, grupo)
         if nom then
             b:ClearAllPoints()
-            b:SetPoint('TOPLEFT', seccion, 'TOPLEFT', x0 + (columna - 1) * PASO_X, -24 - (nivel - 1) * PASO_Y)
+            b:SetWidth(ICONO); b:SetHeight(ICONO)
+            b:SetPoint('TOPLEFT', seccion, 'TOPLEFT', x0 + (columna - 1) * PASO_X, (ICONO > 24 and -44 or -24) - (nivel - 1) * PASO_Y)
             b.icono:SetTexture(tex)
             local r = vista or rango or 0
             local abierto = (nivel - 1) * POR_NIVEL <= enArbol
@@ -140,6 +155,8 @@ end
 Talentos.Enganchar({
     AlCrear = Crear,
     AlRefrescar = Mascota.Dibujar,
+    pagina = { clave = 'mascota', texto = 'Mascota', icono = 'Interface\\Icons\\Ability_Hunter_BeastCall',
+        Visible = Mascota.Visible },
     AlAprender = function()
         if Mascota.Visible() and Mascota.Vista() > 0 and LearnPreviewTalents then LearnPreviewTalents(true) end
     end,
@@ -154,5 +171,5 @@ for _, e in ipairs({ 'PET_TALENT_UPDATE', 'UNIT_PET', 'PREVIEW_PET_TALENT_POINTS
 eventos:SetScript('OnEvent', function(_, evento, unidad)
     if evento == 'UNIT_PET' and unidad ~= 'player' then return end
     local v = Talentos.Ventana and Talentos.Ventana()
-    if v and v:IsShown() then Mascota.Dibujar(v) end
+    if v and v:IsShown() then Talentos.Refrescar() end
 end)

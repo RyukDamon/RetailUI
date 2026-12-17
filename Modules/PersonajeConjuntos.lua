@@ -200,15 +200,17 @@ local function BotonIcono(p, textura, ayuda, fn)
 end
 
 -- Pone el selector y sus botones arriba de esa columna (equipo o estadísticas)
-local function Colocar(p)
+local function Colocar(p, estrecha)
     selector:SetParent(p)
     selector:ClearAllPoints()
-    selector:SetPoint('TOPLEFT', p, 'TOPLEFT', 6, -28)
-    selector:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -90, -28)
+    -- En la ventana contraída los botones van debajo del selector
+    local y = estrecha and -6 or -28
+    selector:SetPoint('TOPLEFT', p, 'TOPLEFT', 6, y)
+    selector:SetPoint('TOPRIGHT', p, 'TOPRIGHT', estrecha and -6 or -90, y)
     selector:SetFrameLevel(p:GetFrameLevel() + 2)
     for _, x in pairs(botones) do x:SetParent(p); x:SetFrameLevel(p:GetFrameLevel() + 2) end
     botones.borrar:ClearAllPoints()
-    botones.borrar:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -6, -30)
+    botones.borrar:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -6, estrecha and -37 or -30)
     if menu then menu:Hide() end
 end
 
@@ -316,7 +318,7 @@ Personaje.Enganchar({
     AlVista = function(v, vista)
         if not selector then return end
         -- Vistas 2 y 3: encima de las estadísticas
-        Colocar(vista >= 2 and v.estad or v.equipo)
+        Colocar(vista >= 2 and v.estad or v.equipo, vista == 4)
         Personaje.ConjuntosEnEstadisticas(vista >= 2 or nil)
     end,
     AlMostrar = function() Conjuntos.Dibujar() end,

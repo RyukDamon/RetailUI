@@ -223,6 +223,26 @@ local function NuevaPestana(m, objetivo, indice)
     return b
 end
 
+-- Con la ventana contraída las pestañas se estrechan para caber en su ancho
+function Poderes.AjustarPestanas(marco, ancho)
+    for _, m in ipairs(miembros) do
+        if m.marco == marco and m.pestanas and not (m.seguro and Combate()) then
+            local normal, total, textos = {}, 14, 0
+            for i, b in ipairs(m.pestanas) do
+                local w = math.ceil(tonumber((b.texto:GetStringWidth())) or 60)
+                normal[i] = { math.max(90, w + 40), w }
+                total = total + normal[i][1] - 14
+                textos = textos + w
+            end
+            -- Lo que queda después de los textos se reparte por igual (20 como mínimo)
+            local n = #m.pestanas
+            local aire = total > ancho and math.max(20, math.floor((ancho - 28 - textos) / n) + 14)
+            for i, b in ipairs(m.pestanas) do b:SetWidth(aire and normal[i][2] + aire or normal[i][1]) end
+            return
+        end
+    end
+end
+
 local function Armar()
     if armado then return end
     if Combate() then pendiente = true return end
@@ -248,6 +268,7 @@ local function Armar()
             m.pestanas[i] = b
             anterior = b
         end
+        Poderes.AjustarPestanas(m.marco, tonumber((m.marco:GetWidth())) or 1152)
         if m.ConPestanas then pcall(m.ConPestanas) end
         m.marco:HookScript('OnShow', function() AlMostrar(m) end)
         m.marco:HookScript('OnDragStop', function(self)

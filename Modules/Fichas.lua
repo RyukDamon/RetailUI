@@ -1,21 +1,24 @@
--- Fichas de objetos por modelos, al estilo de clases: cada modelo hereda de otro y solo dice
--- en qué se diferencia. Las usan la ventana de Personaje y la de inspección.
+-- La ficha de un objeto: UNA sola para todo el addon (Personaje en todas sus vistas y en la
+-- ventana contraída, e Inspección). Icono con el nivel de objeto debajo, nombre, y el
+-- encantamiento y las gemas con su color. Lo que se cambie aquí cambia en todas partes.
 --
--- Usar una ficha en otra ventana:
---   local f = DF.Fichas.Crear(padre, 'nivelAbajo', 'Head', { icono = true })
---   f:Medidas(300, 77)                        -- ancho y alto: dentro se acomoda todo solo
+--   local f = DF.Fichas.Crear(padre, 'ficha', 'Head', { icono = true })
+--   f:Medidas(268, 77)                        -- ancho y alto
 --   f:Poner({ enlace = enlace, textura = t }) -- la pieza; sin enlace, «Vacío»
---   f:UsarModelo('detallada')                 -- cambiar de aspecto sin volver a crearla
 --
--- Modelos: lista, detallada, nivelAbajo, media, sencilla e icono (más abajo). Para uno nuevo:
---   DF.Fichas.Modelo('mia', 'detallada', { lado = 40 })
+-- Según la medida, la ficha elige sola su versión (no hay que decirle cuál):
+--   ficha    la normal
+--   angosta  la misma, con la letra más chica (ventana contraída)
+--   mitad    dos en el ancho de una: anillos y abalorios
+--   baja     dos en el alto de una: anillos y abalorios de la contraída, y la lista de la vista 1
+-- Aparte, «icono» es solo el icono (camisa y tabardo en Inspección). Para una nueva:
+--   DF.Fichas.Modelo('mia', 'ficha', { lado = 40 })
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local H = DF.Herramientas
 
 local Fichas = {}
 DF.Fichas = Fichas
 
-local LADO_CUADRO = 18 -- cuadritos de gemas y encantamiento (modelo «lista»)
 -- Lo que falta (encantamiento, gema) va en gris: ausencia, sin chocar con las gemas rojas
 local GRIS, VERDE = '|cff9d9d9d', '|cff40ff40'
 local SIN_MEJORAS = { Shirt = true, Tabard = true, Ammo = true }
@@ -61,23 +64,39 @@ local function Medir(t, texto)
     return tonumber((medidor:GetStringWidth())) or 0
 end
 
--- Lo común a todos los modelos detallados
-Base.lado = 52            -- icono
+-- Medidas a partir de las que la ficha cambia de versión
+local ALTO_BAJA, ANCHO_MITAD, ANCHO_ANGOSTA = 50, 165, 230
+
+-- Lo común a todas las versiones
+Base.lado = 50            -- icono
 Base.margen = 12          -- del icono al texto
+Base.tope = 5             -- del borde de arriba al nombre
 Base.letraNombre = 12
 Base.renglon = 13         -- alto de cada línea del nombre
 Base.pasoMax = 14         -- separación máxima entre encantamiento y gemas
-Base.reservaNivel = 40    -- lo que ocupa el nivel a la derecha del nombre
+Base.lineas = 4           -- cuántas líneas de encantamiento y gemas como mucho
 Base.detalles = true      -- encantamiento y gemas
 Base.letraNivel = 'GameFontHighlight'
+Base.anchoNivel, Base.altoNivel = 36, 15
+
+-- Qué versión toca con esa medida (las fichas propias, con «fija», no cambian)
+function Base:Version(f)
+    if self.fija then return self end
+    local clave = f.altoFicha < ALTO_BAJA and 'baja' or f.anchoFicha < ANCHO_MITAD and 'mitad'
+        or f.anchoFicha < ANCHO_ANGOSTA and 'angosta'
+    return clave and MODELOS[clave] or self
+end
 
 -- Dónde va el icono: lado, punto y posición dentro de la ficha
-function Base:Icono() return self.lado, 'LEFT', 6, 0 end
+function Base:Icono(f)
+    return math.min(self.lado, (f.altoFicha or 77) - self.altoNivel - 12), 'TOPLEFT', 5, -6
+end
 
--- El marquito del nivel de objeto
+-- El nivel de objeto, en su marquito debajo del icono
 function Base:Nivel(f)
-    f.marco:SetWidth(36); f.marco:SetHeight(15)
-    f.marco:SetPoint('TOPRIGHT', f, 'TOPRIGHT', -4, -4)
+    local lado, _, x, y = self:Icono(f)
+    f.marco:SetWidth(self.anchoNivel); f.marco:SetHeight(self.altoNivel)
+    f.marco:SetPoint('TOPLEFT', f, 'TOPLEFT', x + (lado - self.anchoNivel) / 2, y - lado - (self.bajoIcono or 3))
 end
 
 -- Letra de las líneas según el sitio que tengan
@@ -111,28 +130,33 @@ end
 -- largo y hay sitio, y la letra crece con el espacio
 function Base:Acomodar(f)
     local alto, ancho = f.altoFicha, f.anchoFicha
-    local lado = self:Icono(f)
-    local x = lado + self.margen
+    local x = self:Icono(f) + self.margen
     local libre = ancho - x - 6
-    f.hueco:Hide(); f.objeto:Show()
+    f.objeto:Show()
     self:Nivel(f)
-    local textos = self.detalles and f.datos.enlace and self:Textos(f) or {}
-    f.usadas = math.min(#f.lineas, #textos)
+    local textos
+    if f.datos.enlace then
+        textos = self.detalles and self:Textos(f, libre) or {}
+    else
+        textos = f.nombreHueco and not f.datos.cargando and { GRIS .. f.nombreHueco .. '|r' } or {}
+    end
+    local maximo = math.min(self.lineas, #f.lineas)
+    f.usadas = math.min(maximo, #textos)
     local n = math.max(1, f.usadas)
     TamLetra(f.objeto, self.letraNombre)
-    local anchoNombre = libre - self.reservaNivel
-    local dos = Medir(f.objeto, f.nombre) > anchoNombre and alto - 9 - 2 * self.renglon >= f.usadas * 10
+    local util = alto - self.tope - 4
+    local dos = Medir(f.objeto, f.nombre) > libre and util - 2 * self.renglon >= f.usadas * 10
     local altoNombre = dos and 2 * self.renglon or self.renglon
     f.objeto:SetJustifyV('TOP')
-    f.objeto:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -5)
-    f.objeto:SetWidth(anchoNombre)
+    f.objeto:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -self.tope)
+    f.objeto:SetWidth(libre)
     f.objeto:SetHeight(altoNombre)
     -- Si no caben todas, las últimas van juntas en la última línea
-    for k = #f.lineas + 1, #textos do textos[#f.lineas] = textos[#f.lineas] .. '  ' .. textos[k] end
-    local paso = math.min(self.pasoMax, (alto - 9 - altoNombre) / n)
+    for k = maximo + 1, #textos do textos[maximo] = textos[maximo] .. '  ' .. textos[k] end
+    local paso = math.min(self.pasoMax, (util - altoNombre) / n)
     for k, l in ipairs(f.lineas) do
         l:ClearAllPoints()
-        l:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -6 - altoNombre - (k - 1) * paso)
+        l:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -(self.tope + 1) - altoNombre - (k - 1) * paso)
         l:SetWidth(libre)
         l:SetHeight(paso)
         TamLetra(l, self:Letra(paso))
@@ -142,117 +166,67 @@ function Base:Acomodar(f)
     end
 end
 
--- «lista»: fila de una lista. Nombre arriba, hueco abajo, cuadritos con los iconos de las
--- gemas y el encantamiento, y el nivel en grande a la derecha
-local Lista = Fichas.Modelo('lista', nil, { lado = 34, letraNivel = 'GameFontHighlightLarge' })
-function Lista:Icono() return self.lado, 'LEFT', 4, 0 end
-function Lista:Nivel(f)
-    f.marco:SetWidth(44); f.marco:SetHeight(28)
-    f.marco:SetPoint('RIGHT', -4, 0)
+-- Quita el color de un texto y lo devuelve aparte
+local function SinColor(texto)
+    return (texto:gsub('^|c%x%x%x%x%x%x%x%x', ''):gsub('|r$', '')), texto:match('^|c%x%x%x%x%x%x%x%x') or ''
 end
-function Lista:Acomodar(f)
-    self:Nivel(f)
-    f.usadas = 0
-    for _, l in ipairs(f.lineas) do l:SetText(''); l:Hide() end
-    f.objeto:SetFontObject(GameFontHighlight)
-    f.objeto:SetWidth(0); f.objeto:SetHeight(0)
-    f.objeto:SetPoint('TOPLEFT', self.lado + 10, -6)
-    f.objeto:SetPoint('RIGHT', f.marco, 'LEFT', -6, 0)
-    f.objeto:Show()
-    f.hueco:ClearAllPoints()
-    f.hueco:SetPoint('BOTTOMLEFT', self.lado + 10, 6)
-    f.hueco:SetPoint('RIGHT', Fichas.Cuadros(f, f.mejoras) or f.marco, 'LEFT', -6, 0)
-    f.hueco:Show()
-end
+local function ConColor(liso, color) return color .. liso .. (color ~= '' and '|r' or '') end
 
--- «detallada»: icono grande, nombre, nivel arriba a la derecha, y encantamiento y gemas
--- escritos debajo. Si la ficha es estrecha se comporta como «media»
-Fichas.Modelo('detallada', nil, { minimo = 180, estrecha = 'media' })
+Fichas.Modelo('ficha')
 
--- «nivelAbajo»: como la detallada, con el nivel debajo del icono
-local NivelAbajo = Fichas.Modelo('nivelAbajo', 'detallada', { lado = 50, reservaNivel = 0 })
-function NivelAbajo:Icono(f)
-    return math.min(self.lado, (f.altoFicha or 77) - 27), 'TOPLEFT', 5, -6
-end
-function NivelAbajo:Nivel(f)
-    local lado, _, x, y = self:Icono(f)
-    f.marco:SetWidth(36); f.marco:SetHeight(15)
-    f.marco:SetPoint('TOPLEFT', f, 'TOPLEFT', x + (lado - 36) / 2, y - lado - 3)
-end
-
--- «media»: para sitios estrechos, como dos anillos en el espacio de una pieza. Icono y letra
+-- «mitad»: para sitios estrechos, como dos anillos en el espacio de una pieza. Icono y letra
 -- pequeños, y cada dato en su línea («+12 hechizo y +10 espíritu» son dos)
-local Media = Fichas.Modelo('media', 'nivelAbajo', { lado = 34, margen = 10, letraNombre = 10,
-    renglon = 11, pasoMax = 11, minimo = 0 })
-function Media:Letra() return 10 end
-function Media:Textos(f)
+local Mitad = Fichas.Modelo('mitad', 'ficha', { lado = 34, margen = 10, letraNombre = 10,
+    renglon = 11, pasoMax = 11 })
+function Mitad:Letra() return 10 end
+function Mitad:Textos(f)
     local sueltas = {}
     for _, texto in ipairs(Base.Textos(self, f)) do
-        local color = texto:match('^|c%x%x%x%x%x%x%x%x') or ''
-        local liso = texto:gsub('^|c%x%x%x%x%x%x%x%x', ''):gsub('|r$', ''):gsub(' y %+', '\n+')
-        for parte in liso:gmatch('[^\n]+') do
-            sueltas[#sueltas + 1] = color .. parte .. (color ~= '' and '|r' or '')
+        local liso, color = SinColor(texto)
+        for parte in liso:gsub(' y %+', '\n+'):gmatch('[^\n]+') do
+            sueltas[#sueltas + 1] = ConColor(parte, color)
         end
     end
     return sueltas
 end
 
--- «sencilla»: icono, nombre y cantidad, sin mejoras (camisa, tabardo, munición)
-Fichas.Modelo('sencilla', 'detallada', { lado = 46, detalles = false, minimo = 0 })
+-- «angosta»: la ficha de la ventana contraída. «+12 hechizo y +10 espíritu» pierde la «y», y
+-- lo que aun así no cabe se parte en dos líneas mientras quede sitio
+local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 38, margen = 9, letraNombre = 10,
+    renglon = 11, pasoMax = 12, lineas = 5 })
+function Angosta:Letra(paso) return paso >= 10 and 10 or 9 end
+function Angosta:Textos(f, libre)
+    local r = {}
+    local originales = Base.Textos(self, f)
+    TamLetra(f.lineas[1], 10)
+    for k, texto in ipairs(originales) do
+        local liso, color = SinColor(texto)
+        local corto = liso:gsub(' y ([%+%-]%d)', ' %1')
+        local primera, segunda = liso:match('^(.-) y ([%+%-]?%d.*)$')
+        if segunda and Medir(f.lineas[1], corto) > libre and #r + 2 + (#originales - k) <= self.lineas then
+            r[#r + 1] = ConColor(primera, color)
+            r[#r + 1] = ConColor(segunda, color)
+        else
+            r[#r + 1] = ConColor(corto, color)
+        end
+    end
+    return r
+end
+
+-- «baja»: media ficha de alto. El nombre en una línea y debajo el encantamiento y las gemas
+local Baja = Fichas.Modelo('baja', 'angosta', { lado = 26, margen = 13, tope = 3, pasoMax = 11,
+    lineas = 2, anchoNivel = 30, altoNivel = 12, bajoIcono = 0, letraNivel = 'GameFontHighlightSmall' })
+function Baja:Icono(f)
+    return math.min(self.lado, (f.altoFicha or 37) - self.altoNivel - 4), 'TOPLEFT', 6, -3
+end
 
 -- «icono»: solo el icono con su borde; lo demás, al pasar el ratón
-local Icono = Fichas.Modelo('icono', nil, { detalles = false })
+local Icono = Fichas.Modelo('icono', nil, { detalles = false, fija = true })
 function Icono:Icono(f) return (f.altoFicha or 40) - 8, 'CENTER', 0, 0 end
 function Icono:Acomodar(f)
     f.usadas = 0
-    f.hueco:Hide(); f.objeto:Hide(); f.marco:Hide()
+    f.objeto:Hide(); f.marco:Hide()
     for _, l in ipairs(f.lineas) do l:Hide() end
-end
-
------------------------------------
--- Cuadritos con el icono de cada gema y del encantamiento (modelo «lista»)
-
--- Un cuadrito con contorno plateado; el del encantamiento, dorado si está puesto
-local function CrearCuadro(f)
-    local q = CreateFrame('Frame', nil, f)
-    q:SetWidth(LADO_CUADRO); q:SetHeight(LADO_CUADRO)
-    q:SetBackdrop({ bgFile = FONDO.bgFile, edgeFile = FONDO.edgeFile,
-        tile = true, tileSize = 8, edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-    q:SetBackdropColor(0, 0, 0, 0.9)
-    q.tex = q:CreateTexture(nil, 'ARTWORK')
-    q.tex:SetPoint('TOPLEFT', 3, -3); q.tex:SetPoint('BOTTOMRIGHT', -3, 3)
-    return q
-end
-
--- Dibuja los de la lista y esconde los que sobran; devuelve el de más a la izquierda
-function Fichas.Cuadros(f, lista)
-    local anterior
-    for k = 1, math.max(#lista, #f.cuadros) do
-        local d = lista[k]
-        local q = f.cuadros[k]
-        if d then
-            if not q then q = CrearCuadro(f); f.cuadros[k] = q end
-            q:ClearAllPoints()
-            -- Abajo, de derecha a izquierda desde el marco del nivel
-            if anterior then q:SetPoint('RIGHT', anterior, 'LEFT', -3, 0) else q:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', -54, 4) end
-            anterior = q
-            q.tex:SetTexture(d[1])
-            if d[1]:find('EmptySocket') then q.tex:SetTexCoord(0, 1, 0, 1) else q.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
-            local falta = d.tipo == 'encantamiento' and not d[2]
-            q.tex:SetDesaturated(falta); q.tex:SetAlpha(falta and 0.35 or 1)
-            if falta then
-                q:SetBackdropBorderColor(0.4, 0.4, 0.45, 1)
-            elseif d.tipo == 'encantamiento' then
-                q:SetBackdropBorderColor(1, 0.82, 0.2, 1)
-            else
-                q:SetBackdropBorderColor(0.8, 0.82, 0.88, 1)
-            end
-            q:Show()
-        elseif q then
-            q:Hide()
-        end
-    end
-    return anterior
 end
 
 -----------------------------------
@@ -260,14 +234,13 @@ end
 
 local Metodos = {}
 
--- Vuelve a colocar lo de dentro con el modelo que toque (el estrecho, si no cabe el suyo)
+-- Vuelve a colocar lo de dentro con la versión que toque para su medida
 function Metodos:Acomodar()
     local m = MODELOS[self.pedido]
-    if m.estrecha and self.anchoFicha < m.minimo then m = MODELOS[m.estrecha] end
+    m = m:Version(self)
     local antes, ladoAntes = self.modelo, self.ladoIcono
     self.modelo = m
     self.objeto:ClearAllPoints(); self.marco:ClearAllPoints()
-    if m.clave ~= 'lista' then Fichas.Cuadros(self, {}) end
     self.nivel:SetFontObject(_G[m.letraNivel])
     self.nivel:SetTextColor(0.85, 0.87, 0.92) -- al cambiar la letra se pierde el plateado
     if self.nivelTexto ~= '' then self.marco:Show() else self.marco:Hide() end
@@ -346,6 +319,7 @@ function Fichas.Crear(padre, modelo, hueco, opciones)
     f.brillo:SetPoint('TOPLEFT', 3, -3); f.brillo:SetPoint('BOTTOMRIGHT', -3, 3)
     f.brillo:SetTexture(1, 0.82, 0, 0.08)
     f.slot = hueco
+    f.nombreHueco = opciones and opciones.nombreHueco or false -- se lee cuando está vacío
     f.conIcono = opciones and opciones.icono or false
     f.alCambiar = opciones and opciones.alCambiar or false
     if f.conIcono then
@@ -359,12 +333,10 @@ function Fichas.Crear(padre, modelo, hueco, opciones)
     f.marco:SetBackdropBorderColor(0.85, 0.68, 0.2, 1)
     f.nivel = f.marco:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightLarge')
     f.nivel:SetPoint('CENTER', 0, 0)
-    f.hueco = f:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
-    f.hueco:SetJustifyH('LEFT')
     f.objeto = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
     f.objeto:SetJustifyH('LEFT')
-    f.cuadros, f.lineas = {}, {}
-    for k = 1, 4 do
+    f.lineas = {}
+    for k = 1, 5 do
         local l = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
         l:SetJustifyH('LEFT')
         l:Hide()
@@ -390,15 +362,21 @@ local ARRIBA = 16 -- el retrato de la ventana asoma en esa esquina
 
 -- Pone una ficha (o las dos de 'Anillos' y 'Abalorios') en su sitio. fichas: por hueco
 function Fichas.Colocar(padre, fichas, clave, x, y, ancho, alto)
-    local function Una(hueco, px, an)
+    local function Una(hueco, px, an, py, al)
         local f = fichas[hueco]
         f:ClearAllPoints()
-        f:SetPoint('TOPLEFT', padre, 'TOPLEFT', px, y)
-        f:Medidas(an, alto)
+        f:SetPoint('TOPLEFT', padre, 'TOPLEFT', px, py or y)
+        f:Medidas(an, al or alto)
         f:Show()
     end
     local doble = DOBLES[clave]
     if not doble then return Una(clave, x, ancho) end
+    -- En la contraída no hay ancho para dos: van una encima de otra
+    if ancho < ANCHO_ANGOSTA then
+        local medio = math.floor((alto - 1) / 2)
+        Una(doble[1], x, ancho, y, medio)
+        return Una(doble[2], x, ancho, y - medio - 1, medio)
+    end
     local mitad = math.floor((ancho - 2) / 2)
     Una(doble[1], x, mitad)
     Una(doble[2], x + mitad + 2, ancho - mitad - 2)

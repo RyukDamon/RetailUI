@@ -111,18 +111,22 @@ Modules\Medidor.lua
 Modules\Centro.lua
 # Une Personaje, Libro de hechizos y Talentos con pestañas; se puede quitar
 Modules\VentanaPoderes.lua
+# Medida y botón de las ventanas contraídas de Personaje y Talentos; se puede quitar
+Modules\Contraida.lua
 # Modelos de ficha para objetos (icono, nivel, encantamiento y gemas): los usan Personaje e Inspección
 Modules\Fichas.lua
 # Color de cada gema por su número, sin esperar al servidor; se puede quitar
 Modules\GemasColores.lua
 Modules\Personaje.lua
 # Conjuntos de equipo, detalles de las piezas (vista 3) y pestañas de monedas, habilidades y reputación; se pueden quitar
+Modules\PersonajeContraida.lua
 Modules\PersonajeConjuntos.lua
 Modules\PersonajeDetalles.lua
 Modules\PersonajeListas.lua
 # Girar los modelos con el ratón y acercarlos con la rueda; se puede quitar
 Modules\PersonajeModelo.lua
 Modules\Talentos.lua
+Modules\TalentosContraida.lua
 # Talentos de la mascota del cazador; se puede quitar
 Modules\TalentosMascota.lua
 # JcJ del inspeccionado en la ventana de talentos; se puede quitar

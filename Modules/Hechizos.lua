@@ -142,6 +142,10 @@ local function PorVista() return db.contraido and 1 or 2 end
 function Hechizos.MedidaGrande()
     return 2 * LADO + 2 * ANCHO_PAG + LOMO, ARRIBA + ALTO_PAG + ABAJO
 end
+-- La del libro contraído, con una sola hoja (Contraida.lua)
+function Hechizos.MedidaCorta()
+    return 2 * LADO + ANCHO_PAG, ARRIBA + ALTO_PAG + ABAJO
+end
 
 -----------------------------------
 -- Piezas de las hojas
@@ -341,6 +345,9 @@ local function Medidas()
     local porVista = PorVista()
     ventana:SetWidth(2 * LADO + porVista * ANCHO_PAG + (porVista - 1) * LOMO)
     ventana:SetHeight(ARRIBA + ALTO_PAG + ABAJO)
+    if DF.Poderes and DF.Poderes.AjustarPestanas then
+        DF.Poderes.AjustarPestanas(ventana, 2 * LADO + porVista * ANCHO_PAG + (porVista - 1) * LOMO)
+    end
     local ultima = ventana.hojas[porVista]
     if porVista == 2 then
         ventana.hojas[2]:Show(); ventana.lomo:Show(); ventana.cinta:Show()

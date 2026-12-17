@@ -12,7 +12,7 @@ local Talentos = {}
 DF.Talentos = Talentos
 
 local PREDETERMINADO = {
-    profile = { activado = true, escala = 0.9, posicion = nil },
+    profile = { activado = true, escala = 0.9, posicion = nil, contraida = false, soloActivos = true },
     global = { personajes = {} },
 }
 local db, global
@@ -295,8 +295,28 @@ local function Linea(arbol, n)
     return arbol.lineas[n]
 end
 
-local function Centro(nivel, columna)
-    return MARGEN_ARBOL + (columna - 1) * PASO_X + ICONO / 2, -(ARRIBA_ARBOL + 6 + (nivel - 1) * PASO_Y + ICONO / 2)
+-- Medidas de un árbol: las normales o las de la ventana contraída (TalentosContraida.lua)
+local MEDIDA = { ancho = ANCHO_ARBOL, alto = ALTO_ARBOL, pasoX = PASO_X, pasoY = PASO_Y, margen = MARGEN_ARBOL }
+function Talentos.MedirArbol(a, ancho, alto)
+    if not ancho then
+        a.medida = MEDIDA
+        a:SetWidth(ANCHO_ARBOL); a:SetHeight(ALTO_ARBOL)
+        a:ClearAllPoints()
+        a:SetPoint('TOPLEFT', 12 + (a.arbol - 1) * (ANCHO_ARBOL + 8), -ARRIBA_VENTANA)
+        a:Show()
+        return
+    end
+    -- Las columnas se separan con el ancho y los once niveles se reparten el alto
+    local pasoX = math.min(110, math.floor((ancho - 40 - ICONO) / (COLUMNAS - 1)))
+    a.medida = { ancho = ancho, alto = alto, pasoX = pasoX, recorte = true,
+        pasoY = math.floor((alto - ARRIBA_ARBOL - 18 - ICONO) / 10),
+        margen = (ancho - (COLUMNAS - 1) * pasoX - ICONO) / 2 }
+    a:SetWidth(ancho); a:SetHeight(alto)
+end
+
+local function Centro(a, nivel, columna)
+    local m = a.medida
+    return m.margen + (columna - 1) * m.pasoX + ICONO / 2, -(ARRIBA_ARBOL + 6 + (nivel - 1) * m.pasoY + ICONO / 2)
 end
 
 local function CrearBotonTalento(a, i)
@@ -358,10 +378,8 @@ Talentos.PonerNodo = PonerNodo
 
 local function CrearArbol(v, n)
     local a = CreateFrame('Frame', nil, v)
-    a.arbol = n
-    a:SetWidth(ANCHO_ARBOL)
-    a:SetPoint('TOPLEFT', 12 + (n - 1) * (ANCHO_ARBOL + 8), -ARRIBA_VENTANA)
-    a:SetHeight(ALTO_ARBOL)
+    a.arbol, a.soloActivos, a.aLaVista = n, false, 0
+    Talentos.MedirArbol(a)
     -- Fondo del árbol: las cuatro piezas de la imagen del juego
     a.piezas = {}
     for k, pieza in ipairs({ 'TopLeft', 'TopRight', 'BottomLeft', 'BottomRight' }) do
@@ -448,6 +466,9 @@ local function PonerFondo(a, fondo)
     if fondo and FONDOS_RETAIL[fondo] then
         for _, t in pairs(p) do t:Hide() end
         a.retail:SetTexture(ARTE .. 'Fondos\\' .. fondo)
+        -- El dibujo es alto y angosto: en el árbol ancho se ve su parte de arriba, sin deformarlo
+        local m = a.medida
+        a.retail:SetTexCoord(0, 1, 0, m.recorte and math.min(1, (m.alto - 8) / (m.ancho - 8) * (ANCHO_ARBOL - 8) / (ALTO_ARBOL - 8)) or 1)
         a.retail:Show()
         return
     end
@@ -456,7 +477,7 @@ local function PonerFondo(a, fondo)
     for _, t in pairs(p) do t:Show() end
     local base = 'Interface\\TalentFrame\\' .. (fondo or '')
     -- La imagen útil mide 300 x 331 (256+44 de ancho, 256+75 de alto)
-    local ancho, alto = ANCHO_ARBOL - 8, ALTO_ARBOL - 8
+    local ancho, alto = a.medida.ancho - 8, a.medida.alto - 8
     local izq, arriba = ancho * 256 / 300, alto * 256 / 331
     for _, t in pairs(p) do t:ClearAllPoints() end
     p.TopLeft:SetTexture(base .. '-TopLeft')
@@ -498,7 +519,7 @@ local function DibujarArbol(a)
     PonerFondo(a, fondo)
     local restantes = Restantes()
     local activo = EsActivo()
-    local usadas = 0
+    local usadas, aLaVista = 0, 0
     local porPosicion = {}
     for i = 1, GetNumTalents(n, Insp(), false) do
         local nom, tex, nivel, columna, rango, maximo, _, _, vista, cumpleVista = GetTalentInfo(n, i, Insp(), false, Grupo())
@@ -507,13 +528,15 @@ local function DibujarArbol(a)
         if nom then
             b.indice = i
             porPosicion[nivel .. ':' .. columna] = { rango = vista or rango, maximo = maximo }
-            local x, y = Centro(nivel, columna)
+            local x, y = Centro(a, nivel, columna)
             b:ClearAllPoints()
             b:SetPoint('CENTER', a, 'TOPLEFT', x, y)
             b.icono:SetTexture(tex)
             local r = vista or rango or 0
             local nivelAbierto = (nivel - 1) * POR_NIVEL <= enArbol
             local disponible = activo and nivelAbierto and cumpleVista and restantes > 0 and r < maximo
+            -- Contraída con «Solo activos»: los que tienen puntos y los que se pueden poner ahora
+            local oculto = a.soloActivos and r == 0 and not disponible
             b.rango:SetText(r .. '/' .. maximo)
             if r > 0 then
                 b.icono:SetDesaturated(false)
@@ -535,13 +558,13 @@ local function DibujarArbol(a)
                 PonerNodo(b, 'gris')
                 b.rango:Hide(); b.fondoRango:Hide()
             end
-            b:Show()
+            if oculto then b:Hide() else b:Show(); aLaVista = aLaVista + 1 end
             -- Flechas de requisitos (en línea recta o en L)
-            local req = { GetTalentPrereqs(n, i, Insp(), false, Grupo()) }
+            local req = oculto and {} or { GetTalentPrereqs(n, i, Insp(), false, Grupo()) }
             for k = 1, #req, 4 do
                 local rn, rc, _, aprendible = req[k], req[k + 1], req[k + 2], req[k + 3]
                 if rn and rc then
-                    local x1, y1 = Centro(rn, rc)
+                    local x1, y1 = Centro(a, rn, rc)
                     local cumplido = aprendible and true or false
                     local cr, cg, cb = 0.45, 0.45, 0.45
                     if cumplido then cr, cg, cb = 1, 0.82, 0 end
@@ -572,6 +595,7 @@ local function DibujarArbol(a)
             b:Hide()
         end
     end
+    a.aLaVista = aLaVista
     for k = usadas + 1, #a.lineas do a.lineas[k]:Hide() end
     for k = GetNumTalents(n, Insp(), false) + 1, #a.botones do a.botones[k]:Hide() end
     -- Restablecer solo sirve si hay puntos sin aprender en este árbol
@@ -866,6 +890,10 @@ Talentos.Grupo, Talentos.EsActivo = Grupo, EsActivo
 function Talentos.Inspeccionando() return insp ~= nil end
 function Talentos.UnidadInspeccionada() return insp and insp.unidad, insp and insp.nombre end
 function Talentos.Ventana() return ventana end
+function Talentos.Puntos(arbol, conVista) return PuntosArbol(arbol, conVista) end
+function Talentos.Arbol(arbol) return GetTalentTabInfo(arbol, Insp(), false, Grupo()) end
+function Talentos.Restantes() return Restantes() end
+function Talentos.Enganches() return enganches end
 
 local RefrescarTodo
 local function Refrescar()
@@ -882,6 +910,7 @@ function RefrescarTodo()
     if insp then nombreClase = insp.nombre .. ' (' .. nombreClase .. ')' end
     -- «Guerrero · Nivel 80 — Especialización: Protección (Principal)»
     local nivel = (insp and insp.nivel) or UnitLevel('player') or 0
+    Avisar('AlMedir', ventana)
     ventana.clase:SetText(string.format('|cff%02x%02x%02x%s|r · Nivel %d — Especialización: |cffffffff%s|r (%s)',
         c.r * 255, c.g * 255, c.b * 255, nombreClase, nivel, Talentos.NombreEsp(Grupo()), Grupo() == 1 and 'Principal' or 'Secundaria'))
     Talentos.PonerIconoClase()
@@ -1041,6 +1070,58 @@ function Talentos.OrdenarBotones(lista)
     end
 end
 
+-- Los glifos uno debajo de otro. amplio: con toda la ventana para ellos (contraída), más
+-- separados y con lo que hacen en varias líneas, también los menores
+function Talentos.ColocarGlifos(v, amplio)
+    v.textosGlifos[2]:ClearAllPoints()
+    v.textosGlifos[2]:SetPoint('TOPLEFT', 14, amplio and -268 or -208)
+    for i, g in ipairs(v.glifos) do
+        local sublime, fila = i <= 3, (i - 1) % 3
+        local m = sublime and GLIFO.sublime or GLIFO.menor
+        local paso = amplio and 70 or m.paso
+        g:ClearAllPoints()
+        g:SetHeight(amplio and 64 or m.alto)
+        g:SetPoint('TOPLEFT', v.panel, 'TOPLEFT', 12, (sublime and -54 or (amplio and -288 or -226)) - fila * paso)
+        g:SetPoint('RIGHT', v.panel, 'RIGHT', -12, 0)
+        g.nombre:ClearAllPoints(); g.desc:ClearAllPoints()
+        if amplio then
+            g.nombre:SetPoint('TOPRIGHT', -6, -8); g.desc:SetPoint('TOPRIGHT', -6, -24)
+            g.nombre:SetPoint('TOPLEFT', g, 'TOPLEFT', 14 + GLIFO.sublime.icono, -8)
+            g.desc:SetPoint('TOPLEFT', g, 'TOPLEFT', 14 + GLIFO.sublime.icono, -24)
+            g.desc:SetHeight(36); g.desc:SetJustifyV('TOP')
+            g.desc:Show()
+        elseif sublime then
+            g.nombre:SetPoint('RIGHT', -6, 0); g.desc:SetPoint('RIGHT', -6, 0)
+            g.nombre:SetPoint('TOPLEFT', g.icono, 'TOPRIGHT', 10, -3)
+            g.desc:SetPoint('BOTTOMLEFT', g.icono, 'BOTTOMRIGHT', 10, 4)
+            g.desc:SetHeight(12)
+            g.desc:Show()
+        else
+            g.nombre:SetPoint('RIGHT', -6, 0)
+            g.nombre:SetPoint('LEFT', g.icono, 'RIGHT', 10, 0)
+            g.desc:Hide()
+        end
+    end
+end
+
+-- Deja el panel de la derecha y los botones de especialización en su sitio de la ventana grande
+function Talentos.ColocarGrande(v)
+    v.panel:ClearAllPoints()
+    v.panel:SetPoint('TOPLEFT', 12 + 3 * (ANCHO_ARBOL + 8), -ARRIBA_VENTANA)
+    v.panel:SetPoint('BOTTOMRIGHT', -12, 12 + ABAJO_FILA)
+    v.panel:Show(); v.hojaGlifos:Show()
+    for g, b in ipairs(v.esp) do
+        b:SetWidth(ANCHO_ESP)
+        b:SetPoint('BOTTOMLEFT', v, 'BOTTOMLEFT', 12 + (g - 1) * (ANCHO_ESP + 6), 12)
+    end
+    v.activar:SetWidth(170)
+    v.aprender:SetWidth(100); v.cancelar:SetWidth(90)
+end
+function Talentos.MedidaGrande()
+    if DF.Hechizos and DF.Hechizos.MedidaGrande then return DF.Hechizos.MedidaGrande() end
+    return ANCHO_VENTANA, ALTO_VENTANA
+end
+
 local function CrearVentana()
     local v = CreateFrame('Frame', 'DFTalentos', UIParent)
     ventana = v
@@ -1094,10 +1175,11 @@ local function CrearVentana()
         -- Todo en la barra del título
         v.clase:SetFontObject(GameFontNormal)
         v.info:ClearAllPoints()
-        v.info:SetPoint('TOPRIGHT', -30, -7)
+        v.info:SetPoint('TOPRIGHT', DF.Contraida and -56 or -30, -7)
     end
     local cerrar = CreateFrame('Button', nil, v, 'UIPanelCloseButton')
     cerrar:SetPoint('TOPRIGHT', 0, 0)
+    v.cerrar = cerrar
 
     v.arboles = {}
     for n = 1, 3 do v.arboles[n] = CrearArbol(v, n) end
@@ -1111,29 +1193,31 @@ local function CrearVentana()
     -- Fondo de piedra, como las hojas del libro de hechizos
     if DF.Herramientas.Piedra then panel.piedra = DF.Herramientas.Piedra(panel) end
     v.panel = panel
+    -- Los glifos van en su propia hoja, para poder cambiarla por otra (la mascota)
+    local hoja = CreateFrame('Frame', nil, panel)
+    hoja:SetAllPoints(panel)
+    hoja:SetFrameLevel(panel:GetFrameLevel() + 1)
+    v.hojaGlifos = hoja
 
     -- Glifos, uno debajo de otro
-    local tituloGlifos = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+    local tituloGlifos = hoja:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
     tituloGlifos:SetPoint('TOPLEFT', 14, -12)
     tituloGlifos:SetText('GLIFOS')
     v.tituloGlifos = tituloGlifos
-    local glifos = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    local glifos = hoja:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     glifos:SetPoint('TOPLEFT', 14, -36)
     glifos:SetText('Glifos sublimes')
-    local menores = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    local menores = hoja:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     menores:SetPoint('TOPLEFT', 14, -208)
     menores:SetText('Glifos menores')
     v.textosGlifos = { glifos, menores }
     v.glifos = {}
     for i = 1, 6 do
-        local g = CrearGlifo(v, i)
+        local g = CrearGlifo(hoja, i)
         g:SetFrameLevel(panel:GetFrameLevel() + 2)
-        local fila = (i - 1) % 3
-        local m = i <= 3 and GLIFO.sublime or GLIFO.menor
-        g:SetPoint('TOPLEFT', panel, 'TOPLEFT', 12, (i <= 3 and -54 or -226) - fila * m.paso)
-        g:SetPoint('RIGHT', panel, 'RIGHT', -12, 0)
         v.glifos[i] = g
     end
+    Talentos.ColocarGlifos(v)
 
     -- Botones de abajo
     v.aprender = BotonAbajo(v, 'Aprender', 100, function()
@@ -1240,6 +1324,7 @@ local function CrearVentana()
     end)
     v:SetScript('OnShow', function()
         PlaySound('TalentScreenOpen')
+        Avisar('AlMostrar', v)
         if v.retrato then SetPortraitTexture(v.retrato, (insp and InspVivo()) and insp.unidad or 'player') end
         grupoVisto = nil
         Refrescar()
@@ -1417,6 +1502,7 @@ function Talentos.Cambiar(campo, valor)
     db[campo] = valor
     if campo == 'activado' then Reemplazar(valor) end
     if campo == 'escala' and ventana then ventana:SetScale(valor) end
+    if campo == 'contraida' or campo == 'soloActivos' then Avisar('AlDisponer', ventana) end
 end
 
 SLASH_DFTALENTOS1 = '/talentos'
