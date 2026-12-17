@@ -7,7 +7,7 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 -- jefes, entradas y pasos dentro de mazmorras; puntos del mundo (entradas, bandas, transportes)
 DF.TamanosMapa = { jefes = 2.8, puntos = 1.3 }
 -- Hora de la última unión de lo editado en el juego (lo escribe «Unir jefes.bat»)
-DF.JefesUnidos = 1797147220
+DF.JefesUnidos = 1797180828
 DF.Jefes = {
     [522] = { "5", "71-78", { -- Ahnkahet
         { n = 1, nombre = "Ancestro Nadox", npc = 29309, x = 0.694, y = 0.274, piso = 1 },
@@ -199,11 +199,11 @@ DF.Jefes = {
     }, { { 0.462, 0.936, 1 } } },
     -- Vanilla y BC (mapas propios del addon, MapaPropio.lua): listas del Atlas, posiciones por colocar
     [680] = { "10", "12-18", { -- RagefireChasm
-        { n = 1, nombre = "Maur Totem Siniestro", npc = 11834, x = 0.655, y = 0.600, piso = 1, miembros = { { "Ogglesílex <Jefe Furia Ardiente>", 11517 } } },
-        { n = 2, nombre = "Taragaman el hambriento", npc = 11520, x = 0.406, y = 0.575, piso = 1 },
-        { n = 3, nombre = "Jergosh el Convocador", npc = 11518, x = 0.341, y = 0.814, piso = 1, miembros = { { "Zelemar el Colérico (Invocar)", 17830 } } },
-        { n = 4, nombre = "Bazzalan", npc = 11519, x = 0.418, y = 0.862, piso = 1 },
-    } },
+        { n = 1, nombre = "Maur Totem Siniestro", npc = 11834, x = 0.655, y = 0.600, piso = 1, miembros = { { "Ogglesílex <Jefe Furia Ardiente>", 11517 } }, icono = "Interface\\Icons\\Achievement_Boss_KelidanTheBreaker" },
+        { n = 2, nombre = "Taragaman el hambriento", npc = 11520, x = 0.406, y = 0.575, piso = 1, icono = "Interface\\Icons\\Spell_Shadow_SummonFelGuard" },
+        { n = 3, nombre = "Jergosh el Convocador", npc = 11518, x = 0.341, y = 0.814, piso = 1, miembros = { { "Zelemar el Colérico (Invocar)", 17830 } }, icono = "Interface\\Icons\\INV_Misc_Head_Orc_01" },
+        { n = 4, nombre = "Bazzalan", npc = 11519, x = 0.418, y = 0.862, piso = 1, icono = "Interface\\Icons\\Spell_Shadow_SummonImp" },
+    }, { { 0.609, 0.072, 1 } } },
     [749] = { "10", "16-25", { -- WailingCaverns
         { n = 1, nombre = "Discípulo de Naralex", npc = 3678, x = 0.480, y = 0.550, piso = 1 },
         { n = 2, nombre = "Lord Cobrahn <Noble del Colmillo>", npc = 3669, x = 0.158, y = 0.566, piso = 1 },
@@ -279,7 +279,7 @@ DF.Jefes = {
         { n = 7, nombre = "Charlga Filonavaja <La Bruja>", npc = 4421, x = 0.217, y = 0.307, piso = 1 },
         { n = 8, nombre = "Willix el Importador", npc = 4508, x = 0.360, y = 0.300, piso = 1, miembros = { { "Heralath Arroyobarbecho", 4510 } } },
         { n = 9, nombre = "Clamor de Tierra Halmgar (Raro)", npc = 4842, x = 0.500, y = 0.480, piso = 1 },
-    } },
+    }, { { 0.715, 0.843, 1 } } },
     [762] = { "10", "28-35", { -- SMGraveyard
         { n = 1, nombre = "Interrogador Vishas", npc = 3983, x = 0.720, y = 0.594, piso = 1, miembros = { { "Vorrel Sengutz", 3981 } } },
         { n = 2, nombre = "Calabaza Santuario (Halloween)", x = 0.330, y = 0.640, piso = 1, miembros = { { "Jinete decapitado (Invocar)", 23682 } } },
@@ -298,7 +298,7 @@ DF.Jefes = {
         { n = 5, nombre = "Morrandrajos (Raro, Varios)", npc = 7354, x = 0.320, y = 0.500, piso = 1 },
         { n = 6, nombre = "Amnennar el Gélido", npc = 7358, x = 0.442, y = 0.602, piso = 1 },
         { n = 7, nombre = "Fauzpeste el Putrefacto", npc = 7356, x = 0.465, y = 0.223, piso = 1 },
-    } },
+    }, { { 0.237, 0.188, 1 } } },
     [692] = { "10", "36-42", { -- Uldaman
         { n = 1, nombre = "Baelog", npc = 6906, x = 0.584, y = 0.919, piso = 1, miembros = { { "Eric \"El Veloz\"", 6907 }, { "Olaf", 6908 } } },
         { n = 2, nombre = "Restos de un paladín", npc = 6912, x = 0.530, y = 0.660, piso = 1 },
@@ -322,7 +322,7 @@ DF.Jefes = {
         { n = 7, nombre = "Jefe Ukorz Cabellarena", npc = 7267, x = 0.421, y = 0.334, piso = 0, miembros = { { "Ruuzlu", 7797 } } },
         { n = 8, nombre = "Zerillis (Raro, Rondando)", npc = 10082, x = 0.500, y = 0.400, piso = 0 },
         { n = 9, nombre = "Sandarr Asaltadunas (Raro)", npc = 10080, x = 0.470, y = 0.500, piso = 0 },
-    } },
+    }, { { 0.568, 0.904, 0 } } },
     [750] = { "10", "42-51", { -- Maraudon
         { n = 1, nombre = "Veng <El quinto Khan>", npc = 13738, x = 0.470, y = 0.120, piso = 1 },
         { n = 2, nombre = "Noxxion", npc = 13282, x = 0.357, y = 0.099, piso = 1 },
@@ -475,10 +475,10 @@ DF.Jefes = {
         { n = 10, nombre = "Ragnaros", npc = 11502, x = 0.557, y = 0.539, piso = 1 },
     } },
     [718] = { "10/25", "80+", { -- OnyxiasLair
-        { n = 1, nombre = "Guardas de Onyxia", npc = 12129, x = 0.430, y = 0.600, piso = 1 },
-        { n = 2, nombre = "Huevos de crías", x = 0.560, y = 0.420, piso = 1 },
-        { n = 3, nombre = "Onyxia", npc = 10184, x = 0.672, y = 0.307, piso = 1 },
-    } },
+        { n = 1, nombre = "Guardas de Onyxia", npc = 12129 },
+        { n = 2, nombre = "Huevos de crías" },
+        { n = 3, nombre = "Onyxia", npc = 10184, x = 0.673, y = 0.310, piso = 1, icono = "Interface\\Icons\\Achievement_Boss_Onyxia" },
+    }, { { 0.341, 0.206, 1 } } },
     [755] = { "40", "60-70", { -- BlackwingLair
         { n = 1, nombre = "Sangrevaja el Indomable", npc = 12435, x = 0.415, y = 0.602, piso = 1 },
         { n = 2, nombre = "Vaelastrasz el Corrupto", npc = 13020, x = 0.329, y = 0.275, piso = 1 },
@@ -511,17 +511,17 @@ DF.Jefes = {
         { n = 4, nombre = "Buru el Manducador (Opcional)", npc = 15370, x = 0.698, y = 0.620, piso = 0 },
         { n = 5, nombre = "Ayamiss el Cazador (Opcional)", npc = 15369, x = 0.615, y = 0.900, piso = 0 },
         { n = 6, nombre = "Osiro el Sinmarcas", npc = 15339, x = 0.430, y = 0.692, piso = 0 },
-    } },
+    }, { { 0.613, 0.115, 0 } } },
     [766] = { "40", "60-70", { -- TheTempleofAhnQiraj
-        { n = 1, nombre = "El profeta Skeram (Fuera)", npc = 15263, x = 0.457, y = 0.513, piso = 2 },
+        { n = 1, nombre = "El profeta Skeram (Fuera)", npc = 15263, x = 0.457, y = 0.513, piso = 2, icono = "Interface\\Icons\\Achievement_Dungeon_ClassicDungeonMaster" },
         { n = 2, nombre = "La Familia Insecto (Opcional)", x = 0.282, y = 0.494, piso = 1, miembros = { { "Vem", 15544 }, { "Lord Kri", 15511 }, { "Princesa Yauj", 15543 } } },
         { n = 3, nombre = "Guardia de batalla Sartura", npc = 15516, x = 0.443, y = 0.334, piso = 1 },
         { n = 4, nombre = "Fankriss el Implacable", npc = 15510, x = 0.620, y = 0.225, piso = 1 },
         { n = 5, nombre = "Viscidus (Opcional)", npc = 15299, x = 0.720, y = 0.178, piso = 1 },
         { n = 6, nombre = "Princesa Huhuran", npc = 15509, x = 0.432, y = 0.499, piso = 1 },
-        { n = 7, nombre = "Los Emperadores Gemelos", x = 0.604, y = 0.698, piso = 1, miembros = { { "Emperador Vek'lor", 15276 }, { "Emperador Vek'nilash", 15275 } } },
-        { n = 8, nombre = "Ouro (Opcional)", npc = 15517, x = 0.301, y = 0.813, piso = 1 },
-        { n = 9, nombre = "Ojo de C'Thun", npc = 15589, x = 0.568, y = 0.626, piso = 3, miembros = { { "C'Thun", 15727 } } },
+        { n = 7, nombre = "Los Emperadores Gemelos", x = 0.604, y = 0.698, piso = 1, miembros = { { "Emperador Vek'lor", 15276 }, { "Emperador Vek'nilash", 15275 } }, icono = "Interface\\Icons\\Achievement_Dungeon_UlduarRaid_Misc_06" },
+        { n = 8, nombre = "Ouro (Opcional)", npc = 15517, x = 0.301, y = 0.813, piso = 1, icono = "Interface\\Icons\\Ability_Creature_Disease_02" },
+        { n = 9, nombre = "Ojo de C'Thun", npc = 15589, x = 0.568, y = 0.626, piso = 3, miembros = { { "C'Thun", 15727 } }, icono = "Interface\\Icons\\Achievement_Boss_CThun" },
     } },
     [797] = { "5", "59-67", { -- HCHellfireRamparts
         { n = 1, nombre = "Guardián vigía Gargolmar", npc = 17306, x = 0.730, y = 0.313, piso = 1 },
