@@ -71,7 +71,11 @@ end
 local corrida
 local function Izquierda() return corrida or db.posicion[1] end
 
+-- Con el orden de ventanas (OrdenVentanas.lua), el lugar lo pone él
+local function ConOrden() return DF.Orden and DF.Orden.Activo() end
+
 local function Guardar(marco)
+    if ConOrden() then return end
     if not Ajustes() then return end
     local x, arriba = marco:GetLeft(), marco:GetTop()
     if not (x and arriba) then return end
@@ -80,6 +84,7 @@ local function Guardar(marco)
 end
 
 local function Poner(m)
+    if ConOrden() then DF.Orden.Ordenar() return end
     if not (Ajustes() and db.posicion and m.marco) then return end
     if m.seguro and Combate() then return end -- las protegidas se ponen al salir del combate
     local e = m.marco:GetEffectiveScale()
@@ -107,6 +112,7 @@ function Poderes.Sitio()
 end
 -- Corre estas ventanas hasta esa izquierda mientras la otra esté abierta; sin x, vuelven a su lugar
 function Poderes.Correr(x)
+    if ConOrden() then x = nil end
     if not (Ajustes() and db.posicion) or corrida == x then return end
     corrida = x
     PonerTodas()

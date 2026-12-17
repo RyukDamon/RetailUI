@@ -563,6 +563,22 @@ local options = {
                     get = function() return DF.Contraida and DF.Contraida.Activa() end,
                     set = function(_, v) if DF.Contraida then DF.Contraida.Poner(v) end end,
                 },
+                orden = {
+                    type = 'toggle',
+                    name = 'Ordenar las ventanas solas',
+                    desc = 'Las ventanas se colocan de izquierda a derecha: las tuyas, la inspección, la profesión y la del NPC. Con el candado de cada ventana (junto a la X) puedes soltarla y moverla libremente; al cerrarlo vuelve a su sitio.',
+                    order = 2.6,
+                    get = function() return DF.Orden and DF.Orden.Activo() end,
+                    set = function(_, v) if DF.Orden then DF.Orden.Activar(v) end end,
+                },
+                sujetar = {
+                    type = 'execute',
+                    name = 'Cerrar todos los candados',
+                    desc = 'Devuelve a su sitio todas las ventanas que hayas soltado.',
+                    order = 2.7,
+                    disabled = function() return not (DF.Orden and DF.Orden.Activo()) end,
+                    func = function() DF.Orden.Sujetar() end,
+                },
                 vista = {
                     type = 'select',
                     name = 'Vista del equipo',
@@ -945,7 +961,7 @@ local SECCIONES = {
     { clave = 'mochila', espacios = { 'Bolsas' }, activar = 'unica' },
     { clave = 'mapa', espacios = { 'Mapa' }, activar = 'activado' },
     { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
-    { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Contraida', 'Profesiones' } },
+    { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Contraida', 'Profesiones', 'OrdenVentanas' } },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
     { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
 }

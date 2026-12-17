@@ -135,6 +135,8 @@ Modules\TalentosJcJ.lua
 Modules\Inspeccion.lua
 Modules\Hechizos.lua
 Modules\Profesiones.lua
+# Orden de las ventanas de izquierda a derecha, y el candado para soltarlas; se puede quitar
+Modules\OrdenVentanas.lua
 Modules\Seguimiento.lua
 
 # Marcos de banda estilo Retail (créditos en README.md)

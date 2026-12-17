@@ -1220,7 +1220,7 @@ local function CrearVentana()
         -- Todo en la barra del título
         v.clase:SetFontObject(GameFontNormal)
         v.info:ClearAllPoints()
-        v.info:SetPoint('TOPRIGHT', DF.Contraida and -56 or -30, -7)
+        v.info:SetPoint('TOPRIGHT', (DF.Contraida and -56 or -30) - (DF.Orden and 24 or 0), -7)
     end
     local cerrar = CreateFrame('Button', nil, v, 'UIPanelCloseButton')
     cerrar:SetPoint('TOPRIGHT', 0, 0)

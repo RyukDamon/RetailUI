@@ -319,6 +319,7 @@ local function Crear()
     v.titulo:SetPoint('TOP', 0, retrato and -6 or -10)
     local cerrar = CreateFrame('Button', nil, v, 'UIPanelCloseButton')
     cerrar:SetPoint('TOPRIGHT', 0, 0)
+    v.cerrar = cerrar
 
     v.barra = CreateFrame('StatusBar', nil, v)
     v.barra:SetStatusBarTexture('Interface\\TargetingFrame\\UI-StatusBar')

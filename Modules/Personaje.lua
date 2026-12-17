@@ -1348,7 +1348,7 @@ local function CrearVentana()
     local bv = CreateFrame('Button', nil, v.arriba)
     v.botonVista = bv
     bv:SetWidth(22); bv:SetHeight(22)
-    bv:SetPoint('TOPRIGHT', DF.Contraida and -54 or -30, -4)
+    bv:SetPoint('TOPRIGHT', (DF.Contraida and -54 or -30) - (DF.Orden and 24 or 0), -4)
     bv.icono = bv:CreateTexture(nil, 'ARTWORK')
     bv.icono:SetAllPoints()
     bv.icono:SetTexture('Interface\\Icons\\INV_Chest_Plate04')

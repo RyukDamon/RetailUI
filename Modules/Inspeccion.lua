@@ -189,6 +189,8 @@ end
 local HUECO = 8 -- separación entre tus ventanas y esta
 
 local function Colocar(v)
+    -- Con el orden de ventanas (OrdenVentanas.lua), el lugar lo pone él
+    if DF.Orden and DF.Orden.Activo() then DF.Orden.Ordenar() return end
     if not Ajustes() then return end
     local P = DF.Poderes
     local e = v:GetEffectiveScale()
@@ -221,6 +223,7 @@ end
 
 -- La arrastraste: se queda ahí (y las tuyas, donde estén)
 local function Guardar(v)
+    if DF.Orden and DF.Orden.Activo() then return end
     local x, y = v:GetLeft(), v:GetTop()
     if not (x and y and Ajustes()) then return end
     local e = v:GetEffectiveScale()
