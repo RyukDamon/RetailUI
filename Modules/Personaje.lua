@@ -117,6 +117,8 @@ function Personaje.CrearMarco(nombre, titulo)
     v.subtitulo:SetPoint('TOP', 0, -32)
     local cerrar = CreateFrame('Button', nil, v.arriba, 'UIPanelCloseButton')
     cerrar:SetPoint('TOPRIGHT', 2, 2)
+    -- La X del juego esconde el marco que la lleva, y aquí es la capa de arriba: se cierra la ventana
+    cerrar:SetScript('OnClick', function() v:Hide() end)
     v:SetPoint('CENTER', 0, 20)
     v:Hide()
     return v

@@ -186,18 +186,25 @@ local function Pieza(f, capa, nombre)
     return t
 end
 
--- Dibuja el borde en el propio marco f. tipo: 'retrato', 'metal' o 'interior'
-function H.Borde9(f, tipo)
+-- Dibuja el borde en el propio marco f. tipo: 'retrato', 'metal' o 'interior'.
+-- ventana: marco donde va la franja del título, detrás de su contenido (es opaca y tapaba
+-- los títulos y los botones de la cabecera); el resto del borde queda en f, por encima
+function H.Borde9(f, tipo, ventana)
     local d = DISPOSICION[tipo] or DISPOSICION.metal
     local capa = d.capa
-    local tl, tr, bl, br = Pieza(f, capa, d.TL), Pieza(f, capa, d.TR), Pieza(f, capa, d.BL), Pieza(f, capa, d.BR)
+    local techo, capaTecho = ventana or f, ventana and 'BORDER' or capa
+    -- La esquina del retrato sí va por encima: es el aro que lo rodea
+    local enTecho = d.TL ~= 'retratoTL'
+    local tl = Pieza(enTecho and techo or f, enTecho and capaTecho or capa, d.TL)
+    local tr = Pieza(techo, capaTecho, d.TR)
+    local bl, br = Pieza(f, capa, d.BL), Pieza(f, capa, d.BR)
     local esqA = d.esquina or d.arriba
     local esqB = d.esquina or d.abajo
     tl:SetWidth(esqA); tl:SetHeight(esqA); tl:SetPoint('TOPLEFT', f, 'TOPLEFT', d.xi, d.ya)
     tr:SetWidth(esqA); tr:SetHeight(esqA); tr:SetPoint('TOPRIGHT', f, 'TOPRIGHT', d.xd, d.ya)
     bl:SetWidth(esqB); bl:SetHeight(esqB); bl:SetPoint('BOTTOMLEFT', f, 'BOTTOMLEFT', d.xi, d.yb)
     br:SetWidth(esqB); br:SetHeight(esqB); br:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', d.xd, d.yb)
-    local t, b, l, r = Pieza(f, capa, d.T), Pieza(f, capa, d.B), Pieza(f, capa, d.L), Pieza(f, capa, d.R)
+    local t, b, l, r = Pieza(techo, capaTecho, d.T), Pieza(f, capa, d.B), Pieza(f, capa, d.L), Pieza(f, capa, d.R)
     t:SetHeight(d.arriba); t:SetPoint('TOPLEFT', tl, 'TOPRIGHT'); t:SetPoint('TOPRIGHT', tr, 'TOPLEFT')
     b:SetHeight(d.abajo); b:SetPoint('BOTTOMLEFT', bl, 'BOTTOMRIGHT'); b:SetPoint('BOTTOMRIGHT', br, 'BOTTOMLEFT')
     l:SetWidth(d.lado); l:SetPoint('TOPLEFT', tl, 'BOTTOMLEFT'); l:SetPoint('BOTTOMLEFT', bl, 'TOPLEFT')
@@ -205,19 +212,20 @@ function H.Borde9(f, tipo)
     return { tl, tr, bl, br, t, b, l, r }
 end
 
-local function Borde(f, disposicion, nivel)
+-- ventana: como en H.Borde9. Devuelve el marco y las piezas de arriba (izquierda, derecha y centro)
+local function Borde(f, disposicion, nivel, ventana)
     local b = CreateFrame('Frame', nil, f)
     b:SetAllPoints()
     b:SetFrameLevel((f:GetFrameLevel() or 1) + (nivel or 0))
-    H.Borde9(b, NOMBRES[disposicion] or disposicion)
-    return b
+    local p = H.Borde9(b, NOMBRES[disposicion] or disposicion, ventana)
+    return b, p[1], p[2], p[5]
 end
 
 -- Ventana principal. Con conRetrato devuelve la textura del retrato redondo (o nil)
 function H.Material(f, conRetrato)
     local m = materiales[f]
     if not m then m = {}; materiales[f] = m end
-    for _, k in ipairs({ 'dorado', 'fondo', 'titulo', 'borde', 'retrato' }) do
+    for _, k in ipairs({ 'dorado', 'fondo', 'titulo', 'borde', 'techoI', 'techoD', 'techo', 'retrato' }) do
         if m[k] then m[k]:Hide() end
     end
     local piel = Piel()
@@ -231,7 +239,7 @@ function H.Material(f, conRetrato)
             m.fondo:SetPoint('BOTTOMRIGHT', -2, 2)
             -- La franja oscura del título ya viene dibujada en el borde de metal.
             -- El borde de metal va por encima del contenido, como en las ventanas del juego
-            m.borde = Borde(f, conRetrato and 'PortraitFrameTemplate' or 'ButtonFrameTemplateNoPortrait', 8)
+            m.borde, m.techoI, m.techoD, m.techo = Borde(f, conRetrato and 'PortraitFrameTemplate' or 'ButtonFrameTemplateNoPortrait', 8, f)
             if conRetrato then
                 m.retrato = m.borde:CreateTexture(nil, 'ARTWORK')
                 m.retrato:SetWidth(61)
@@ -239,7 +247,7 @@ function H.Material(f, conRetrato)
                 m.retrato:SetPoint('TOPLEFT', -6, 8)
             end
         end
-        for _, k in ipairs({ 'fondo', 'titulo', 'borde', 'retrato' }) do
+        for _, k in ipairs({ 'fondo', 'titulo', 'borde', 'techoI', 'techoD', 'techo', 'retrato' }) do
             if m[k] then m[k]:Show() end
         end
         return m.retrato

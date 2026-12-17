@@ -1099,9 +1099,17 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
     end)
     v.buscar = buscar
 
-    v.ordenar = BotonIcono(v, 'Interface\\Icons\\INV_Misc_Bag_10', 'Ordenar', function()
+    -- La escobita de Retail: en la textura, a la izquierda normal y a la derecha pulsada
+    v.ordenar = BotonIcono(v, 'Interface\\AddOns\\RetailUI\\Textures\\Bolsas\\Ordenar', 'Ordenar', function()
         Mochila.Ordenar(v.lista)
     end)
+    local function Escoba(pulsada)
+        v.ordenar.icono:SetTexCoord(pulsada and 65 / 128 or 1 / 128, pulsada and 127 / 128 or 63 / 128, 1 / 64, 63 / 64)
+    end
+    Escoba(false)
+    v.ordenar:SetWidth(24); v.ordenar:SetHeight(24)
+    v.ordenar:SetScript('OnMouseDown', function() Escoba(true) end)
+    v.ordenar:SetScript('OnMouseUp', function() Escoba(false) end)
     v.ordenar:SetPoint('LEFT', buscar, 'RIGHT', 6, 0)
 
     -- Pie: ranuras libres, monedas y oro
