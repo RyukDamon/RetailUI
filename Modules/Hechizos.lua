@@ -344,6 +344,30 @@ local function Dibujar()
 end
 Hechizos.Dibujar = Dibujar
 
+-- El buscador ocupa lo que dejan las pestañas de arriba (contraído y con mascota queda poco).
+-- Si con el nombre de la clase no cabe, la pestaña dice «Clase»
+local BUSCAR, BUSCAR_MIN = 190, 100
+local PESTANA_X, PASIVAS_X = 62, 110 -- dónde empiezan las pestañas, y la casilla desde la derecha
+local function PonerNombre(b, texto)
+    b:SetText(texto)
+    if PanelTemplates_TabResize then PanelTemplates_TabResize(b, 0) end
+end
+local function AjustarBuscador()
+    local p = ventana.pestanas
+    local porVista = PorVista()
+    local hasta = 2 * LADO + porVista * ANCHO_PAG + (porVista - 1) * LOMO - PASIVAS_X - 24 - 14
+    local function Libre()
+        local x = PESTANA_X
+        for _, clave in ipairs({ 'clase', 'general', 'mascota' }) do
+            if clave ~= 'mascota' or NumMascota() > 0 then x = x + (tonumber((p[clave]:GetWidth())) or 70) end
+        end
+        return hasta - x - 14
+    end
+    PonerNombre(p.clase, (UnitClass('player')))
+    if Libre() < BUSCAR_MIN then PonerNombre(p.clase, 'Clase') end
+    ventana.buscar:SetWidth(math.max(60, math.min(BUSCAR, Libre())))
+end
+
 -- Tamaño de la ventana según tenga una o dos hojas
 local hojasPuestas
 local function Medidas()
@@ -370,6 +394,7 @@ local function Medidas()
     local icono = Contraido() and 'Interface\\Buttons\\UI-Panel-BiggerButton' or 'Interface\\Buttons\\UI-Panel-SmallerButton'
     ventana.contraer:SetNormalTexture(icono .. '-Up')
     ventana.contraer:SetPushedTexture(icono .. '-Down')
+    AjustarBuscador()
 end
 
 -- Cosas que cambian botones seguros: fuera de combate
@@ -394,6 +419,7 @@ local function Pestanas()
             PanelTemplates_DeselectTab(b)
         end
     end
+    AjustarBuscador()
 end
 
 function Hechizos.Pestana(clave)
@@ -483,9 +509,8 @@ local function CrearVentana()
     local anterior
     local function Pestana(clave, texto)
         local b = CreateFrame('Button', 'DFLibroPestana' .. clave, v, 'TabButtonTemplate')
-        b:SetText(texto)
-        if PanelTemplates_TabResize then PanelTemplates_TabResize(b, 0) end
-        if anterior then b:SetPoint('LEFT', anterior, 'RIGHT', 0, 0) else b:SetPoint('TOPLEFT', 62, -32) end
+        PonerNombre(b, texto)
+        if anterior then b:SetPoint('LEFT', anterior, 'RIGHT', 0, 0) else b:SetPoint('TOPLEFT', PESTANA_X, -32) end
         b:SetScript('OnClick', function() Hechizos.Pestana(clave) end)
         v.pestanas[clave] = b
         anterior = b
@@ -499,7 +524,7 @@ local function CrearVentana()
     local pasivas = CreateFrame('CheckButton', 'DFLibroPasivas', v, 'UICheckButtonTemplate')
     pasivas:SetWidth(24)
     pasivas:SetHeight(24)
-    pasivas:SetPoint('TOPRIGHT', -110, -32)
+    pasivas:SetPoint('TOPRIGHT', -PASIVAS_X, -32)
     local textoPasivas = _G['DFLibroPasivasText']
     if textoPasivas then textoPasivas:SetText('Ocultar pasivas') end
     pasivas:SetChecked(db.ocultarPasivas)
@@ -522,7 +547,7 @@ local function CrearVentana()
     v.pasivas = pasivas
 
     local buscar = CreateFrame('EditBox', 'DFLibroBuscar', v, 'InputBoxTemplate')
-    buscar:SetWidth(190)
+    buscar:SetWidth(BUSCAR)
     buscar:SetHeight(20)
     buscar:SetAutoFocus(false)
     buscar:SetPoint('RIGHT', pasivas, 'LEFT', -14, 0)
