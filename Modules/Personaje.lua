@@ -352,6 +352,24 @@ function Personaje.ColocarHueco(b, fila, s)
     b:SetScale(escala)
 end
 
+-- Las flechas de girar del juego: debajo del personaje, encima del GearScore y el nivel; en la
+-- contraída, en las esquinas de abajo
+function Personaje.ColocarFlechas()
+    local modelo = _G.CharacterModelFrame
+    local izq, der = _G.CharacterModelFrameRotateLeftButton, _G.CharacterModelFrameRotateRightButton
+    if not (tomados and modelo and izq and der) then return end
+    Guardar(izq); Guardar(der)
+    izq:ClearAllPoints(); der:ClearAllPoints()
+    if DF.PersonajeContraida and DF.Contraida and DF.Contraida.Activa() then
+        izq:SetPoint('BOTTOMLEFT', modelo, 'BOTTOMLEFT', 0, 22)
+        der:SetPoint('BOTTOMRIGHT', modelo, 'BOTTOMRIGHT', 0, 22)
+    else
+        izq:SetPoint('BOTTOMRIGHT', modelo, 'BOTTOM', -2, 70)
+        der:SetPoint('LEFT', izq, 'RIGHT', 4, 0)
+    end
+    izq:SetFrameLevel(modelo:GetFrameLevel() + 4); der:SetFrameLevel(modelo:GetFrameLevel() + 4)
+end
+
 local function Tomar()
     if tomados or not ventana then return end
     tomados = true
@@ -369,14 +387,7 @@ local function Tomar()
         Llevar(modelo, c, 'TOPLEFT', c, 'TOPLEFT', 4, -4)
         modelo:SetPoint('BOTTOMRIGHT', c, 'BOTTOMRIGHT', -4, 4)
         modelo:SetFrameLevel(c:GetFrameLevel() + 2)
-        -- Las flechas de girar del juego, debajo del personaje (encima del GearScore y el nivel)
-        local izq, der = _G.CharacterModelFrameRotateLeftButton, _G.CharacterModelFrameRotateRightButton
-        if izq and der then
-            Guardar(izq); Guardar(der)
-            izq:ClearAllPoints(); izq:SetPoint('BOTTOMRIGHT', modelo, 'BOTTOM', -2, 70)
-            der:ClearAllPoints(); der:SetPoint('LEFT', izq, 'RIGHT', 4, 0)
-            izq:SetFrameLevel(modelo:GetFrameLevel() + 4); der:SetFrameLevel(modelo:GetFrameLevel() + 4)
-        end
+        Personaje.ColocarFlechas()
     end
     -- La lista para elegir pieza (Alt sobre un hueco) va con los huecos
     local lista = _G.PaperDollFrameItemFlyout
@@ -771,6 +782,7 @@ function Personaje.DibujarEquipo()
         local medio, gs = N.Calcular('player')
         c.nivel.valor:SetText(medio and medio > 0 and string.format('%.1f', medio) or '-')
         c.gs.valor:SetText(gs and gs > 0 and gs or '-')
+        if vistaActual == 4 then DF.PersonajeContraida.Flotante(c, true) end
     end
 end
 
@@ -1402,11 +1414,12 @@ function Personaje.AplicarVista()
         f:SetHeight(ALTO_FILA)
     end
     -- Los conjuntos (si está su módulo) suben encima de las estadísticas
+    Personaje.ColocarFlechas()
     estadArriba, estadAlto, conjuntosEnEstad = nil, nil, nil
     st.titulo:SetText('ESTADÍSTICAS'); st.titulo2:Hide(); st.raya2:Hide()
     Avisar('AlVista', v, vista)
     if vista == 4 then
-        estadArriba, estadAlto = Corta.Estadisticas(v, conjuntosEnEstad, AltoColumna())
+        estadArriba, estadAlto = Corta.Estadisticas(AltoColumna())
     elseif vista >= 2 and conjuntosEnEstad then
         st.titulo:SetText('CONJUNTOS DE EQUIPO'); st.titulo2:Show(); st.raya2:Show()
         estadArriba = -90

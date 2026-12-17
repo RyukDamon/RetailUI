@@ -10,7 +10,8 @@
 --   ficha    la normal
 --   angosta  la misma, con la letra más chica (ventana contraída)
 --   mitad    dos en el ancho de una: anillos y abalorios
---   baja     dos en el alto de una: anillos y abalorios de la contraída, y la lista de la vista 1
+--   cuarto   la mitad de una angosta (anillos y abalorios de la contraída): el texto va debajo del icono
+--   baja     para filas bajas: la lista de la vista 1
 -- Aparte, «icono» es solo el icono (camisa y tabardo en Inspección). Para una nueva:
 --   DF.Fichas.Modelo('mia', 'ficha', { lado = 40 })
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -65,7 +66,7 @@ local function Medir(t, texto)
 end
 
 -- Medidas a partir de las que la ficha cambia de versión
-local ALTO_BAJA, ANCHO_MITAD, ANCHO_ANGOSTA = 50, 165, 230
+local ALTO_BAJA, ANCHO_CUARTO, ANCHO_MITAD, ANCHO_ANGOSTA = 50, 110, 165, 230
 
 -- Lo común a todas las versiones
 Base.lado = 50            -- icono
@@ -82,7 +83,7 @@ Base.anchoNivel, Base.altoNivel = 36, 15
 -- Qué versión toca con esa medida (las fichas propias, con «fija», no cambian)
 function Base:Version(f)
     if self.fija then return self end
-    local clave = f.altoFicha < ALTO_BAJA and 'baja' or f.anchoFicha < ANCHO_MITAD and 'mitad'
+    local clave = f.altoFicha < ALTO_BAJA and 'baja' or f.anchoFicha < ANCHO_CUARTO and 'cuarto' or f.anchoFicha < ANCHO_MITAD and 'mitad'
         or f.anchoFicha < ANCHO_ANGOSTA and 'angosta'
     return clave and MODELOS[clave] or self
 end
@@ -126,11 +127,13 @@ function Base:Textos(f)
     return textos
 end
 
--- Coloca todo dentro de la ficha según su medida. El nombre baja a una segunda línea si es
--- largo y hay sitio, y la letra crece con el espacio
+-- Coloca todo dentro de la ficha según su medida. El nombre va siempre en una sola línea (se
+-- corta donde quede; entero, con el ratón encima), así queda sitio para encantamientos y gemas
 function Base:Acomodar(f)
     local alto, ancho = f.altoFicha, f.anchoFicha
-    local x = self:Icono(f) + self.margen
+    local lado = self:Icono(f)
+    local x, tope = lado + self.margen, self.tope
+    if self.debajo then x, tope = 6, lado + 8 end -- el texto, a todo el ancho debajo del icono
     local libre = ancho - x - 6
     f.objeto:Show()
     self:Nivel(f)
@@ -144,11 +147,10 @@ function Base:Acomodar(f)
     f.usadas = math.min(maximo, #textos)
     local n = math.max(1, f.usadas)
     TamLetra(f.objeto, self.letraNombre)
-    local util = alto - self.tope - 4
-    local dos = Medir(f.objeto, f.nombre) > libre and util - 2 * self.renglon >= f.usadas * 10
-    local altoNombre = dos and 2 * self.renglon or self.renglon
+    local util = alto - tope - 4
+    local altoNombre = self.renglon
     f.objeto:SetJustifyV('TOP')
-    f.objeto:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -self.tope)
+    f.objeto:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -tope)
     f.objeto:SetWidth(libre)
     f.objeto:SetHeight(altoNombre)
     -- Si no caben todas, las últimas van juntas en la última línea
@@ -156,11 +158,12 @@ function Base:Acomodar(f)
     local paso = math.min(self.pasoMax, (util - altoNombre) / n)
     for k, l in ipairs(f.lineas) do
         l:ClearAllPoints()
-        l:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -(self.tope + 1) - altoNombre - (k - 1) * paso)
-        l:SetWidth(libre)
+        l:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -(tope + 1) - altoNombre - (k - 1) * paso)
         l:SetHeight(paso)
         TamLetra(l, self:Letra(paso))
         local texto = textos[k] or ''
+        -- Si cabe, sin límite de ancho: con el brillo letra a letra el juego mide de más y la cortaba
+        l:SetWidth(Medir(l, texto) <= libre and 0 or libre)
         l:SetText(DF.Gemas and DF.Gemas.Pintar(texto) or texto) -- las meta, con brillo
         if k <= f.usadas then l:Show() else l:Hide() end
     end
@@ -176,7 +179,7 @@ Fichas.Modelo('ficha')
 
 -- «mitad»: para sitios estrechos, como dos anillos en el espacio de una pieza. Icono y letra
 -- pequeños, y cada dato en su línea («+12 hechizo y +10 espíritu» son dos)
-local Mitad = Fichas.Modelo('mitad', 'ficha', { lado = 34, margen = 10, letraNombre = 10,
+local Mitad = Fichas.Modelo('mitad', 'ficha', { lado = 40, margen = 8, letraNombre = 10,
     renglon = 11, pasoMax = 11 })
 function Mitad:Letra() return 10 end
 function Mitad:Textos(f)
@@ -190,9 +193,19 @@ function Mitad:Textos(f)
     return sueltas
 end
 
+-- «cuarto»: dos en el ancho de una angosta. El nivel va al lado del icono, y debajo, a todo el
+-- ancho, el nombre y sus líneas
+local Cuarto = Fichas.Modelo('cuarto', 'mitad', { lado = 34, debajo = true, pasoMax = 10, lineas = 2 })
+function Cuarto:Icono() return self.lado, 'TOPLEFT', 6, -6 end
+function Cuarto:Letra() return 9 end
+function Cuarto:Nivel(f)
+    f.marco:SetWidth(self.anchoNivel); f.marco:SetHeight(self.altoNivel)
+    f.marco:SetPoint('LEFT', f, 'TOPLEFT', 6 + self.lado + (f.anchoFicha - 12 - self.lado - self.anchoNivel) / 2, -6 - self.lado / 2)
+end
+
 -- «angosta»: la ficha de la ventana contraída. «+12 hechizo y +10 espíritu» pierde la «y», y
 -- lo que aun así no cabe se parte en dos líneas mientras quede sitio
-local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 38, margen = 9, letraNombre = 10,
+local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 48, margen = 12, letraNombre = 10,
     renglon = 11, pasoMax = 12, lineas = 5 })
 function Angosta:Letra(paso) return paso >= 10 and 10 or 9 end
 function Angosta:Textos(f, libre)
@@ -362,21 +375,15 @@ local ARRIBA = 16 -- el retrato de la ventana asoma en esa esquina
 
 -- Pone una ficha (o las dos de 'Anillos' y 'Abalorios') en su sitio. fichas: por hueco
 function Fichas.Colocar(padre, fichas, clave, x, y, ancho, alto)
-    local function Una(hueco, px, an, py, al)
+    local function Una(hueco, px, an)
         local f = fichas[hueco]
         f:ClearAllPoints()
-        f:SetPoint('TOPLEFT', padre, 'TOPLEFT', px, py or y)
-        f:Medidas(an, al or alto)
+        f:SetPoint('TOPLEFT', padre, 'TOPLEFT', px, y)
+        f:Medidas(an, alto)
         f:Show()
     end
     local doble = DOBLES[clave]
     if not doble then return Una(clave, x, ancho) end
-    -- En la contraída no hay ancho para dos: van una encima de otra
-    if ancho < ANCHO_ANGOSTA then
-        local medio = math.floor((alto - 1) / 2)
-        Una(doble[1], x, ancho, y, medio)
-        return Una(doble[2], x, ancho, y - medio - 1, medio)
-    end
     local mitad = math.floor((ancho - 2) / 2)
     Una(doble[1], x, mitad)
     Una(doble[2], x + mitad + 2, ancho - mitad - 2)

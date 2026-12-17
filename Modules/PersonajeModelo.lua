@@ -16,6 +16,19 @@ local enganchados = {}
 local girando, desde   -- modelo que se gira y posición del ratón
 local moviendo, desdeX, desdeY -- modelo que se mueve y posición del ratón
 
+-- En la ventana contraída tu modelo empieza más cerca, y se recuerda cómo lo dejes
+local CERCA = 0.2
+local function Recordado(m)
+    if m ~= _G.CharacterModelFrame or not (DF.Contraida and DF.PersonajeContraida and DF.Contraida.Activa()) then return end
+    local db = Personaje.Ajustes()
+    if db and not db.modelo then db.modelo = { CERCA, 0, 0 } end
+    return db and db.modelo
+end
+local function Recordar(m)
+    local r, d = Recordado(m), mov[m] or { 0, 0 }
+    if r then r[1], r[2], r[3] = zoom[m] or 0, d[1], d[2] end
+end
+
 local function Colocar(m)
     local d = mov[m] or { 0, 0 }
     if m.SetPosition then m:SetPosition(zoom[m] or 0, d[1], d[2]) end
@@ -62,7 +75,10 @@ function Modelo.Enganchar(m)
             desdeX, desdeY = GetCursorPosition()
         end
     end)
-    m:SetScript('OnMouseUp', function() girando, desde, moviendo = nil, nil, nil end)
+    m:SetScript('OnMouseUp', function(self)
+        if moviendo then Recordar(self) end
+        girando, desde, moviendo = nil, nil, nil
+    end)
     m:HookScript('OnUpdate', function(self)
         if girando == self and desde then
             local x = GetCursorPosition()
@@ -78,11 +94,20 @@ function Modelo.Enganchar(m)
             desdeX, desdeY = x, y
         end
     end)
-    m:SetScript('OnMouseWheel', function(self, d) Modelo.Zoom(self, (zoom[self] or 0) + d * 0.25) end)
+    m:SetScript('OnMouseWheel', function(self, d) Modelo.Zoom(self, (zoom[self] or 0) + d * 0.1); Recordar(self) end)
+end
+
+-- En grande, sin acercar ni mover cada vez que se abre; contraída, como lo dejaste
+local function Empezar()
+    local m = _G.CharacterModelFrame
+    if not m then return end
+    local r = Recordado(m)
+    mov[m] = r and { r[2], r[3] } or { 0, 0 }
+    Modelo.Zoom(m, r and r[1] or 0)
 end
 
 Personaje.Enganchar({
     AlCrear = function() Modelo.Enganchar(_G.CharacterModelFrame) end,
-    -- Cada vez que se abre: sin acercar ni mover
-    AlMostrar = function() mov[_G.CharacterModelFrame or 1] = { 0, 0 }; Modelo.Zoom(_G.CharacterModelFrame, 0) end,
+    AlMostrar = Empezar,
+    AlVista = Empezar,
 })

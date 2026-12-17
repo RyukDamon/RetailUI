@@ -93,7 +93,7 @@ end
 -- Quita los códigos de color que el juego mete dentro del texto (las gemas vienen en blanco
 -- así, y ese blanco tapaba el color de la ficha)
 function Detalles.Liso(texto)
-    return (texto:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''))
+    return (texto:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('%s+', ' '):gsub('^ ', ''):gsub(' $', ''))
 end
 
 local lector

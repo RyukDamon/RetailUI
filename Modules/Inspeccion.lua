@@ -257,6 +257,7 @@ function Inspeccion.Dibujar()
     if w > 0 and not corta then c.cabeza:SetWidth(w + 30) end
     c.nivel.valor:SetText(memo.medio and string.format('%.1f', memo.medio) or '-')
     c.gs.valor:SetText(memo.gs or '-')
+    if corta then corta.Flotante(c, true) end
     ventana.titulo:SetText(memo.corto or '')
     if Vivo() and ventana.retrato and SetPortraitTexture then SetPortraitTexture(ventana.retrato, unidad) end
     -- Lejos: se ve lo guardado y no se insiste
@@ -276,9 +277,8 @@ local function Disponer()
     c:SetPoint('TOPLEFT', e, 'TOPLEFT', lado, -6)
     c:SetPoint('BOTTOMRIGHT', e, 'BOTTOMRIGHT', -lado, Fichas.AltoArmas(alto - ARRIBA - 12))
     if DF.PersonajeContraida then DF.PersonajeContraida.Letras(c, corta and true or false) end
-    if corta then
-        corta.Recuadros(c)
-    else
+    if DF.PersonajeContraida then DF.PersonajeContraida.Flotante(c, corta and true or false) end
+    if not corta then
         for k, r in ipairs({ c.gs, c.nivel }) do
             r:ClearAllPoints()
             r:SetWidth(150)
@@ -287,11 +287,11 @@ local function Disponer()
         c.cabeza:SetHeight(62)
         for _, t in ipairs({ c.nombre, c.clase, c.hermandad }) do t:SetWidth(0) end
     end
-    -- Camisa y tabardo: en las esquinas; en lo estrecho, encima de los recuadros
+    -- Camisa y tabardo: en las esquinas; en lo estrecho, encima del GearScore
     for s, esquina in pairs(SUELTAS) do
         local f = v.fichas[s]
         f:ClearAllPoints()
-        f:SetPoint(esquina, esquina == 'BOTTOMLEFT' and (corta and 6 or 10) or (corta and -6 or -10), corta and 54 or 12)
+        f:SetPoint(esquina, esquina == 'BOTTOMLEFT' and (corta and 6 or 10) or (corta and -6 or -10), corta and 26 or 12)
         f:Medidas(corta and 36 or LADO_SUELTA, corta and 36 or LADO_SUELTA)
     end
     Inspeccion.Dibujar()

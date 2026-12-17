@@ -1,6 +1,6 @@
 -- Personaje contraído: la misma ventana con el ancho del libro de una página. Las fichas van
--- como en la vista 2 pero más angostas (los anillos y los abalorios, uno encima de otro), y en
--- el centro se elige qué ver: el modelo en 3D o los conjuntos con las estadísticas.
+-- como en la vista 2 pero más angostas, y en el centro se elige qué ver: el modelo en 3D (con el
+-- GearScore y el nivel flotando encima) o las estadísticas. Debajo, siempre, el conjunto de equipo.
 -- Lo usa Personaje.lua (AplicarVista) con el botón de Contraida.lua.
 -- Se puede quitar: la ventana queda siempre en grande.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -41,7 +41,7 @@ local function CrearModos(v)
     local a = Boton('modelo', 'Personaje', 'Ver tu personaje en 3D')
     a:SetPoint('TOPLEFT', v.equipo, 'TOPLEFT', LADO, -6)
     a:SetWidth(medio)
-    local b = Boton('atributos', 'Atributos', 'Ver los conjuntos de equipo y las estadísticas')
+    local b = Boton('atributos', 'Atributos', 'Ver tus estadísticas')
     b:SetPoint('LEFT', a, 'RIGHT', 0, 0)
     b:SetWidth(medio)
     return m
@@ -59,13 +59,40 @@ function Corta.Letras(c, si)
     c.gs.valor:SetTextColor(1, 0.82, 0); c.nivel.valor:SetTextColor(0.64, 0.21, 0.93)
 end
 
--- GearScore y nivel, uno al lado del otro en lo estrecho del centro
-function Corta.Recuadros(c)
-    for k, r in ipairs({ c.gs, c.nivel }) do
-        r:ClearAllPoints()
-        r:SetWidth(76)
-        r:SetPoint('BOTTOM', k == 1 and -39 or 39, 8)
+-- GearScore y nivel medio en una línea que flota sobre los pies del modelo, sin recuadros
+function Corta.Flotante(c, si)
+    local f = rawget(c, 'flotante')
+    if not f then
+        if not si then return end
+        f = CreateFrame('Frame', nil, c)
+        f:SetHeight(18)
+        f:SetPoint('BOTTOMLEFT', 2, 5); f:SetPoint('BOTTOMRIGHT', -2, 5)
+        f.texto = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+        f.texto:SetPoint('CENTER')
+        f.texto:SetShadowOffset(1, -1)
+        c.flotante = f
     end
+    if not si then f:Hide(); c.gs:Show(); c.nivel:Show() return end
+    c.gs:Hide(); c.nivel:Hide()
+    f:SetFrameLevel(c:GetFrameLevel() + 6)
+    f.texto:SetText('GS ' .. (c.gs.valor:GetText() or '-') .. '   |cffa335ee' .. (c.nivel.valor:GetText() or '-') .. '|r')
+    f:Show()
+end
+
+-- Sitio del conjunto de equipo, entre el centro y las armas
+local ALTO_PIE = 34
+local function AltoPie() return DF.PersonajeConjuntos and ALTO_PIE or 0 end
+local function Pie(v, altoColumna)
+    local p = rawget(v, 'pie')
+    if not p then
+        p = CreateFrame('Frame', nil, v.equipo)
+        v.pie = p
+    end
+    p:ClearAllPoints()
+    p:SetPoint('BOTTOMLEFT', v.equipo, 'BOTTOMLEFT', LADO, Fichas.AltoArmas(altoColumna))
+    p:SetPoint('BOTTOMRIGHT', v.equipo, 'BOTTOMRIGHT', -LADO, Fichas.AltoArmas(altoColumna))
+    p:SetHeight(ALTO_PIE - 4)
+    p:SetFrameLevel(v.equipo:GetFrameLevel() + 2)
 end
 
 -- Muestra u oculta lo propio de la contraída y cambia las letras del centro
@@ -85,6 +112,7 @@ function Corta.Preparar(v, si)
     if si and not atributos then st:Hide() else st:Show() end
     if v.botonVista then if si then v.botonVista:Hide() else v.botonVista:Show() end end
     Corta.Letras(c, si)
+    Corta.Flotante(c, si)
     if not si then
         c.nombre:SetWidth(0); c.clase:SetWidth(0)
         c.boton:SetHeight(24); c.cabeza:SetHeight(48)
@@ -100,10 +128,10 @@ function Corta.Columnas(v, _, altoColumna)
     for _, f in ipairs({ c, st }) do
         f:ClearAllPoints()
         f:SetPoint('TOPLEFT', e, 'TOPLEFT', LADO, -6 - ALTO_MODOS)
-        f:SetPoint('BOTTOMRIGHT', e, 'BOTTOMRIGHT', -LADO, Fichas.AltoArmas(altoColumna))
+        f:SetPoint('BOTTOMRIGHT', e, 'BOTTOMRIGHT', -LADO, Fichas.AltoArmas(altoColumna) + AltoPie())
         f:SetFrameLevel(e:GetFrameLevel() + 1)
     end
-    Corta.Recuadros(c)
+    Pie(v, altoColumna)
 end
 
 function Corta.Ordenar(v, sinSecundaria, Desplegables)
@@ -132,6 +160,6 @@ end
 if DF.Contraida then DF.Contraida.Enganchar(Personaje.AplicarVista) end
 
 -- Dónde empiezan las estadísticas y hasta dónde llegan
-function Corta.Estadisticas(_, conConjuntos, altoColumna)
-    return conConjuntos and -66 or -6, altoColumna - 6 - ALTO_MODOS - Fichas.AltoArmas(altoColumna)
+function Corta.Estadisticas(altoColumna)
+    return -6, altoColumna - 6 - ALTO_MODOS - Fichas.AltoArmas(altoColumna) - AltoPie()
 end

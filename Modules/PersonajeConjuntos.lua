@@ -199,18 +199,36 @@ local function BotonIcono(p, textura, ayuda, fn)
     return b
 end
 
--- Pone el selector y sus botones arriba de esa columna (equipo o estadísticas)
+-- Pone el selector y sus botones arriba de esa columna (equipo o estadísticas). estrecha: en la
+-- ventana contraída van en una sola fila, debajo del personaje
+local enFila = false
 local function Colocar(p, estrecha)
     selector:SetParent(p)
     selector:ClearAllPoints()
-    -- En la ventana contraída los botones van debajo del selector
-    local y = estrecha and -6 or -28
-    selector:SetPoint('TOPLEFT', p, 'TOPLEFT', 6, y)
-    selector:SetPoint('TOPRIGHT', p, 'TOPRIGHT', estrecha and -6 or -90, y)
+    enFila = estrecha and true or false
+    local lado, entre = estrecha and 20 or 24, estrecha and -1 or -4
+    if estrecha then
+        selector:SetPoint('LEFT', p, 'LEFT', 0, 0)
+        selector:SetPoint('RIGHT', p, 'RIGHT', -64, 0)
+    else
+        selector:SetPoint('TOPLEFT', p, 'TOPLEFT', 6, -28)
+        selector:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -90, -28)
+    end
+    -- El nombre, cortado a lo que cabe
+    selector.nombre:SetFontObject(estrecha and GameFontHighlightSmall or GameFontHighlight)
+    selector.nombre:SetJustifyH('LEFT')
+    selector.nombre:SetWidth(estrecha and 76 or 0)
+    selector.nombre:SetHeight(estrecha and 12 or 0)
     selector:SetFrameLevel(p:GetFrameLevel() + 2)
-    for _, x in pairs(botones) do x:SetParent(p); x:SetFrameLevel(p:GetFrameLevel() + 2) end
+    for _, x in pairs(botones) do x:SetWidth(lado); x:SetHeight(lado); x:SetParent(p); x:SetFrameLevel(p:GetFrameLevel() + 2) end
     botones.borrar:ClearAllPoints()
-    botones.borrar:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -6, estrecha and -37 or -30)
+    if estrecha then
+        botones.borrar:SetPoint('RIGHT', p, 'RIGHT', 0, 0)
+    else
+        botones.borrar:SetPoint('TOPRIGHT', p, 'TOPRIGHT', -6, -30)
+    end
+    botones.guardar:ClearAllPoints(); botones.guardar:SetPoint('RIGHT', botones.borrar, 'LEFT', entre, 0)
+    botones.nuevo:ClearAllPoints(); botones.nuevo:SetPoint('RIGHT', botones.guardar, 'LEFT', entre, 0)
     if menu then menu:Hide() end
 end
 
@@ -239,7 +257,8 @@ local function Crear(e)
         menu:Alternar(self, Conjuntos.Items())
         if menu:IsShown() then
             menu:ClearAllPoints()
-            menu:SetPoint('TOPLEFT', self, 'BOTTOMLEFT', 0, -2)
+            if enFila then menu:SetPoint('BOTTOMLEFT', self, 'TOPLEFT', 0, 2)
+            else menu:SetPoint('TOPLEFT', self, 'BOTTOMLEFT', 0, -2) end
         end
     end)
     b:SetScript('OnEnter', function(self)
@@ -288,15 +307,17 @@ local function Crear(e)
     for _, x in pairs(botones) do x:SetFrameLevel(e:GetFrameLevel() + 2) end
 end
 
-function Conjuntos.Dibujar()
+local function DibujarSelector()
     if selector then
         local nombre, icono, puestas, total = Conjuntos.Activo()
         if nombre then
             selector.icono:SetTexture(icono)
-            selector.nombre:SetText(nombre .. ' (' .. puestas .. '/' .. total .. ')')
+            selector.etiqueta:SetText(enFila and ('Conjunto ' .. puestas .. '/' .. total) or 'CONJUNTO ACTIVO:')
+            selector.nombre:SetText(enFila and nombre or nombre .. ' (' .. puestas .. '/' .. total .. ')')
         else
+            selector.etiqueta:SetText(enFila and 'Conjunto' or 'CONJUNTO ACTIVO:')
             selector.icono:SetTexture('Interface\\Icons\\INV_Misc_QuestionMark')
-            selector.nombre:SetText(Cuantos() == 0 and 'Ninguno (pulsa «+»)' or 'Ninguno puesto')
+            selector.nombre:SetText(Cuantos() == 0 and (enFila and 'Crear: «+»' or 'Ninguno (pulsa «+»)') or 'Ninguno puesto')
         end
         local hay = nombre ~= nil
         for clave, x in pairs(botones) do
@@ -304,6 +325,10 @@ function Conjuntos.Dibujar()
         end
         if menu:IsShown() then menu.items = Conjuntos.Items(); menu:Dibujar() end
     end
+end
+
+function Conjuntos.Dibujar()
+    DibujarSelector()
     if Personaje.DibujarEquipo then Personaje.DibujarEquipo() end
 end
 
@@ -318,7 +343,8 @@ Personaje.Enganchar({
     AlVista = function(v, vista)
         if not selector then return end
         -- Vistas 2 y 3: encima de las estadísticas
-        Colocar(vista >= 2 and v.estad or v.equipo, vista == 4)
+        Colocar(vista == 4 and v.pie or vista >= 2 and v.estad or v.equipo, vista == 4)
+        DibujarSelector()
         Personaje.ConjuntosEnEstadisticas(vista >= 2 or nil)
     end,
     AlMostrar = function() Conjuntos.Dibujar() end,
