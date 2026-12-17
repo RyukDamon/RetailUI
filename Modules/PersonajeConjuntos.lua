@@ -176,7 +176,7 @@ function Conjuntos.Items()
         }
     end
     if #items == 0 then
-        items[1] = { texto = 'No tienes conjuntos: pulsa «+» para crear uno', alClic = function() end }
+        items[1] = { texto = enFila and 'Pulsa «+» para crear uno' or 'No tienes conjuntos: pulsa «+» para crear uno', alClic = function() end }
     end
     return items
 end
@@ -256,6 +256,10 @@ local function Crear(e)
     b:SetScript('OnClick', function(self)
         menu:Alternar(self, Conjuntos.Items())
         if menu:IsShown() then
+            -- Del ancho de toda la sección: el selector y sus botones
+            local ancho = enFila and DF.PersonajeContraida.AnchoCentro()
+                or (tonumber((self:GetParent():GetWidth())) or 332) - 12
+            menu:SetWidth(math.max(200, ancho))
             menu:ClearAllPoints()
             if enFila then menu:SetPoint('BOTTOMLEFT', self, 'TOPLEFT', 0, 2)
             else menu:SetPoint('TOPLEFT', self, 'BOTTOMLEFT', 0, -2) end

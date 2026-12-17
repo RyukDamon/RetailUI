@@ -146,6 +146,10 @@ function Personaje.CrearMenu(padre, ancho, maxFilas)
     m:SetBackdrop(FONDO_MENU)
     m:SetBackdropColor(0.04, 0.04, 0.05, 0.97)
     m:SetBackdropBorderColor(0.8, 0.65, 0.2, 1)
+    -- Tapa del todo lo que queda detrás
+    local tapa = m:CreateTexture(nil, 'BACKGROUND')
+    tapa:SetTexture(0.04, 0.04, 0.05, 1)
+    tapa:SetPoint('TOPLEFT', 4, -4); tapa:SetPoint('BOTTOMRIGHT', -4, 4)
     m.filas, m.items, m.desde, m.maxFilas = {}, {}, 0, maxFilas
     m.mas = m:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
     m.mas:SetPoint('BOTTOM', 0, 6)
@@ -161,6 +165,7 @@ function Personaje.CrearMenu(padre, ancho, maxFilas)
         b.icono:SetPoint('LEFT', 2, 0)
         b.texto = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
         b.texto:SetJustifyH('LEFT')
+        b.texto:SetHeight(14) -- una sola línea: lo que no cabe se corta
         b.derecha = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
         b.derecha:SetPoint('RIGHT', -4, 0)
         b:SetScript('OnClick', function(self)
