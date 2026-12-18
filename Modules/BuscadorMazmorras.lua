@@ -112,6 +112,116 @@ local function Textos()
     end
 end
 
+-----------------------------------
+-- Espera: «Desertor» (no deja usar el buscador) o la espera de la mazmorra aleatoria (no deja
+-- apuntarse a otra aleatoria; a las específicas sí). Lo pone el servidor al salir de la cola o
+-- abandonar el grupo. Junto al botón sale un reloj con lo que falta, y el botón se apaga
+-- mientras no se puede (salir de la cola sigue funcionando).
+
+local function Espera()
+    local ahora = GetTime()
+    local d = GetLFGDeserterExpiration and GetLFGDeserterExpiration()
+    if d and d > ahora then return 'desertor', d - ahora end
+    local c = GetLFGRandomCooldownExpiration and GetLFGRandomCooldownExpiration()
+    if c and c > ahora then return 'aleatoria', c - ahora end
+end
+
+-- 754 -> «12:34»; 4000 -> «1:06:40»
+local function Reloj(s)
+    s = math.ceil(s)
+    local h, m = math.floor(s / 3600), math.floor(s % 3600 / 60)
+    if h > 0 then return string.format('%d:%02d:%02d', h, m, s % 60) end
+    return string.format('%d:%02d', m, s % 60)
+end
+B.Reloj = Reloj
+
+-- ¿La espera impide lo que está elegido? (Q.type es un número en las aleatorias)
+local function Bloqueado()
+    local tipo = Espera()
+    return tipo == 'desertor' or (tipo == 'aleatoria' and type(Q.type) == 'number'), tipo
+end
+
+local function EnCola()
+    local modo = GetLFGMode and GetLFGMode()
+    return modo == 'queued' or modo == 'rolecheck' or modo == 'proposal'
+end
+
+local function AjustarBoton()
+    local b = LFDQueueFrameFindGroupButton
+    if b and not EnCola() and Bloqueado() then b:Disable() end
+end
+
+local function CrearEspera(boton)
+    local e = CreateFrame('Frame', nil, Q)
+    e:SetHeight(22); e:SetWidth(84)
+    e:SetPoint('LEFT', boton, 'RIGHT', 6, 0)
+    e:EnableMouse(true)
+    e.icono = e:CreateTexture(nil, 'ARTWORK')
+    e.icono:SetWidth(18); e.icono:SetHeight(18)
+    e.icono:SetPoint('LEFT')
+    e.icono:SetTexture('Interface\\Icons\\INV_Misc_PocketWatch_01')
+    e.icono:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    e.texto = e:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+    e.texto:SetPoint('LEFT', e.icono, 'RIGHT', 4, 0)
+    e.texto:SetTextColor(1, 0.25, 0.25)
+    e:Hide()
+    e:SetScript('OnEnter', function(self)
+        local tipo, falta = Espera()
+        if not tipo then return end
+        GameTooltip:SetOwner(self, 'ANCHOR_TOP')
+        if tipo == 'desertor' then
+            GameTooltip:SetText('Desertor', 1, 0.1, 0.1)
+            GameTooltip:AddLine('No puedes usar el buscador de mazmorras hasta que pase.', 1, 1, 1, true)
+        else
+            GameTooltip:SetText('Espera de mazmorra aleatoria', 1, 0.82, 0)
+            GameTooltip:AddLine('No puedes apuntarte a otra mazmorra aleatoria hasta que pase. A las mazmorras específicas sí.', 1, 1, 1, true)
+        end
+        GameTooltip:AddLine('Falta: ' .. Reloj(falta), 1, 0.25, 0.25)
+        GameTooltip:Show()
+    end)
+    e:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    Q.dfEspera = e
+    -- Cada medio segundo: el reloj, y el botón se vuelve a encender justo al terminar
+    local paso, antes = 1, nil
+    local vigia = CreateFrame('Frame', nil, Q)
+    vigia:SetScript('OnUpdate', function(_, dt)
+        paso = paso + (dt or 0)
+        if paso < 0.5 then return end
+        paso = 0
+        local tipo, falta = Espera()
+        if tipo then
+            e.texto:SetText(Reloj(falta))
+            if tipo == 'desertor' then e.texto:SetTextColor(1, 0.25, 0.25) else e.texto:SetTextColor(1, 0.6, 0.1) end
+            e:Show()
+        else
+            e:Hide()
+        end
+        local ahora = Bloqueado() and true or false
+        if ahora ~= antes then
+            antes = ahora
+            if LFDQueueFrameFindGroupButton_Update then pcall(LFDQueueFrameFindGroupButton_Update) end
+            AjustarBoton()
+        end
+    end)
+    if hooksecurefunc and LFDQueueFrameFindGroupButton_Update then
+        hooksecurefunc('LFDQueueFrameFindGroupButton_Update', AjustarBoton)
+    end
+    -- Al cambiar de tipo (aleatoria / específicas) cambia si la espera bloquea
+    if hooksecurefunc and LFDQueueFrame_SetType then
+        hooksecurefunc('LFDQueueFrame_SetType', function() antes = nil; paso = 1 end)
+    end
+    boton:HookScript('OnEnter', function(self)
+        local bloqueado, tipo = Bloqueado()
+        if not bloqueado or EnCola() then return end
+        GameTooltip:SetOwner(self, 'ANCHOR_TOP')
+        GameTooltip:SetText(tipo == 'desertor' and 'Eres desertor' or 'Espera de mazmorra aleatoria', 1, 0.1, 0.1)
+        local _, falta = Espera()
+        GameTooltip:AddLine('Podrás apuntarte en ' .. Reloj(falta) .. '.', 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    boton:HookScript('OnLeave', function() GameTooltip:Hide() end)
+end
+
 local function Crear(panel)
     -- Fondo azul de los roles (UI-LFG-BlueBG, 512 de ancho: se ven 336)
     local azul = panel:CreateTexture(nil, 'BACKGROUND')
@@ -172,15 +282,24 @@ local function Crear(panel)
         LFDQueueFrameSpecificListButton1:ClearAllPoints()
         LFDQueueFrameSpecificListButton1:SetPoint('TOPLEFT', Q, 'TOPLEFT', CAJA[1] + 8, CAJA[2] - 8)
     end
-    -- Los avisos (desertor, espera, seguir con el grupo) tapan el recuadro
+    -- Los avisos (desertor, espera, seguir con el grupo) tapan el recuadro. El juego les vuelve a
+    -- poner su nivel (11) cada vez que los actualiza, y quedaban debajo del borde del recuadro:
+    -- se suben otra vez al mostrarse y tras cada actualización
+    local function Subir(c)
+        if c then c:SetFrameLevel(caja:GetFrameLevel() + 3) end
+    end
     for _, n in ipairs({ 'LFDQueueFrameCooldownFrame', 'LFDQueueFramePartyBackfill', 'LFDQueueFrameNoLFDWhileLFR' }) do
         local c = _G[n]
         if c then
             c:ClearAllPoints()
-            c:SetPoint('TOPLEFT', caja, 'TOPLEFT', 2, -2)
-            c:SetPoint('BOTTOMRIGHT', caja, 'BOTTOMRIGHT', -2, 2)
-            c:SetFrameLevel(caja:GetFrameLevel() + 2)
+            c:SetPoint('TOPLEFT', caja, 'TOPLEFT', 4, -4)
+            c:SetPoint('BOTTOMRIGHT', caja, 'BOTTOMRIGHT', -4, 4)
+            Subir(c)
+            c:HookScript('OnShow', Subir)
         end
+    end
+    if hooksecurefunc and LFDQueueFrameRandomCooldownFrame_Update then
+        hooksecurefunc('LFDQueueFrameRandomCooldownFrame_Update', function() Subir(LFDQueueFrameCooldownFrame) end)
     end
     -- Abajo solo el botón rojo «Buscar grupo» (la X ya cierra)
     local cancelar = LFDQueueFrameCancelButton
@@ -194,6 +313,7 @@ local function Crear(panel)
         buscar:SetPoint('BOTTOM', Q, 'BOTTOM', 0, 4)
         buscar:SetWidth(135)
         B.VestirRojo(buscar)
+        CrearEspera(buscar)
     end
 end
 
