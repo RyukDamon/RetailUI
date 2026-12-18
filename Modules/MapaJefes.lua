@@ -695,17 +695,38 @@ local function CrearFicha(f, hijo)
             self.girando = x
             self:SetFacing(self.facing)
         end
-        -- Un momento después de pedirlo se sabe si el juego tenía el modelo
+        -- Un momento después de pedirlo se sabe si el juego tenía el modelo; si no, el siguiente
+        -- intento (la primera vez el juego aún puede estar preguntándole al servidor)
         if self.esperar then
             self.esperar = self.esperar - dt
             if self.esperar <= 0 then
                 self.esperar = nil
                 local m = self:GetModel()
-                local hay = type(m) == 'string' and m ~= ''
-                if hay then self:Show(); d.retrato:Hide() else self:Hide(); d.retrato:Show() end
+                if type(m) == 'string' and m ~= '' then
+                    self:SetAlpha(1); d.retrato:Hide()
+                else
+                    self:Cargar(self.intento + 1)
+                end
             end
         end
     end)
+    -- Intentos para el modelo: la criatura (dos veces, con un segundo entre medias) y el
+    -- archivo de modelo de DBM si lo trae. Si ninguno funciona, se queda el busto
+    function d.modelo:Cargar(k)
+        self.intento = k
+        local i = self.intentos[k]
+        if not i then
+            self:Hide(); d.retrato:Show()
+            return
+        end
+        -- Mientras carga no se ve (el busto queda detrás)
+        self:Show(); self:SetAlpha(0)
+        if self.ClearModel then self:ClearModel() end
+        if i[1] == 'criatura' then self:SetCreature(i[2]) else self:SetModel(i[2]) end
+        self:SetPosition(self.zoom or 0, 0, 0)
+        self:SetFacing(self.facing or 0)
+        self.esperar = i[3]
+    end
     d.ayudaModelo = Mapa.Texto(d.caja, 'GameFontDisableSmall', 9)
     d.ayudaModelo:SetPoint('BOTTOM', 0, 5)
 
@@ -825,21 +846,20 @@ local function CrearFicha(f, hijo)
         if self.retrato:GetWidth() < 50 then self.retrato:SetWidth(64); self.retrato:SetHeight(64)
         else self.retrato:SetWidth(200); self.retrato:SetHeight(100) end
         local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
+        local archivo = datos and datos.modelo
         if cambio then
             self.modelo.zoom, self.modelo.facing = 0, 0
-            if npc and self.modelo.SetCreature then
-                self.modelo:Show()
-                if self.modelo.ClearModel then self.modelo:ClearModel() end
-                self.modelo:SetCreature(npc)
-                self.modelo:SetPosition(0, 0, 0)
-                self.modelo:SetFacing(0)
-                self.modelo.esperar = 0.3
-                self.retrato:Hide()
-            else
-                self.modelo:Hide(); self.retrato:Show()
+            local intentos = {}
+            if npc then
+                intentos[1] = { 'criatura', npc, 0.4 }
+                intentos[2] = { 'criatura', npc, 1 }
             end
+            if archivo then intentos[#intentos + 1] = { 'archivo', archivo, 0.6 } end
+            self.modelo.intentos = intentos
+            self.retrato:Show()
+            self.modelo:Cargar(1)
         end
-        self.ayudaModelo:SetText(npc and 'Arrastra para girar · rueda para acercar' or '')
+        self.ayudaModelo:SetText((npc or archivo) and 'Arrastra para girar · rueda para acercar' or '')
         y = y - 158
         -- Pestañas
         local db = Mapa.Ajustes and Mapa.Ajustes()

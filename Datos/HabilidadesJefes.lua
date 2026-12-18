@@ -1,6 +1,7 @@
 -- Habilidades de cada jefe, sacadas de Deadly Boss Mods (DBM): el hechizo y el tipo de aviso
 -- que da DBM (provocar, disipar, interrumpir, salir del suelo...). Lo genera
--- gen/dbm_jefes.py; no editar a mano. [i] = { fases, { hechizo, tipo }... }; por[NPC] = i
+-- gen/dbm_jefes.py; no editar a mano. [i] = { fases, { hechizo, tipo }..., modelo = archivo
+-- de modelo con el que DBM enseña al jefe }; por[NPC] = i
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local H = {}
 DF.HabilidadesJefes = H
@@ -62,11 +63,11 @@ H.lista = {
     { 0, { 31972, "habilidad" }, { 32014, "aviso" }, { 31970, "habilidad" } }, -- DBM-Hyjal/Archimonde.lua
     { 0, { 31344, "habilidad" }, { 31347, "aviso" }, { 31340, "apartarse" } }, -- DBM-Hyjal/Azgalor.lua
     { 0, { 31447, "habilidad" }, { 31480, "habilidad" } }, -- DBM-Hyjal/Kazrogal.lua
-    { 0, { 31249, "aviso" }, { 31258, "suelo" } }, -- DBM-Hyjal/RageWinterchill.lua
+    { 0, { 31249, "aviso" }, { 31258, "suelo" }, modelo = "creature\\lich\\lich.m2" }, -- DBM-Hyjal/RageWinterchill.lua
     { 1, { 69766, "acumulaciones" }, { 70106, "acumulaciones" }, { 70126, "apartarse" }, { 69649, "habilidad" }, { 69762, "aviso" }, { 70123, "correr" }, { 110, "habilidad" }, { 71077, "habilidad" }, { 70128, "acumulaciones" } }, -- DBM-Icecrown/FrostwingHalls/Sindragosa.lua
     { 0, { 70751, "habilidad" }, { 70633, "defensivo" }, { 71179, "suelo" }, { 70588, "habilidad" }, { 72483, "habilidad" }, { 69325, "aviso" }, { 70935, "aviso" }, { 70873, "habilidad" }, { 70922, "habilidad" } }, -- DBM-Icecrown/FrostwingHalls/Valithria.lua
     { 0, { 72999, "acumulaciones" }, { 72053, "aviso" }, { 72037, "apartarse" }, { 72039, "apartarse" }, { 71718, "habilidad" }, { 72040, "correr" }, { 71807, "habilidad" }, { 71943, "habilidad" } }, -- DBM-Icecrown/TheCrimsonHall/BPCouncil.lua
-    { 0, { 71340, "aviso" }, { 71510, "habilidad" }, { 71266, "suelo" }, { 73070, "habilidad" }, { 70946, "habilidad" }, { 70877, "aviso" }, { 70867, "aviso" }, { 71772, "aviso" }, { 70923, "aviso" } }, -- DBM-Icecrown/TheCrimsonHall/Lanathel.lua
+    { 0, { 71340, "aviso" }, { 71510, "habilidad" }, { 71266, "suelo" }, { 73070, "habilidad" }, { 70946, "habilidad" }, { 70877, "aviso" }, { 70867, "aviso" }, { 71772, "aviso" }, { 70923, "aviso" }, modelo = "creature\\bloodqueen\\bloodqueen.m2" }, -- DBM-Icecrown/TheCrimsonHall/Lanathel.lua
     { 2, { 70372, "habilidad" }, { 70358, "habilidad" }, { 72143, "aviso" }, { 70337, "apartarse" }, { 70541, "aviso" }, { 73539, "apartarse" }, { 28747, "aviso" }, { 72762, "apartarse" }, { 69409, "provocar" }, { 69037, "habilidad" }, { 70498, "habilidad" }, { 68980, "aviso" }, { 73650, "habilidad" }, { 73654, "aviso" }, { 162, "habilidad" }, { 68981, "habilidad" }, { 72262, "habilidad" }, { 69200, "aviso" }, { 69103, "apartarse" }, { 68983, "suelo" }, { 69242, "habilidad" } }, -- DBM-Icecrown/TheFrozenThrone/LichKing.lua
     { 0, { 72737, "habilidad" }, { 72378, "habilidad" }, { 72293, "habilidad" }, { 72385, "habilidad" }, { 72410, "provocar" }, { 72444, "aviso" }, { 72173, "habilidad" }, { 72769, "aviso" } }, -- DBM-Icecrown/TheLowerSpire/Deathbringer.lua
     { 1, { 70900, "habilidad" }, { 70901, "habilidad" }, { 70674, "disipar" }, { 71236, "correr" }, { 71289, "habilidad" }, { 71001, "suelo" }, { 71426, "correr" }, { 71204, "acumulaciones" }, { 71237, "aviso" }, { 72007, "interrumpir" }, { 72905, "habilidad" } }, -- DBM-Icecrown/TheLowerSpire/Deathwhisper.lua
@@ -105,7 +106,7 @@ H.lista = {
     { 0, { 19451, "disipar" }, { 28374, "habilidad" } }, -- DBM-Naxx/ConstructQuarter/Gluth.lua
     { 0, { 28169, "aviso" }, { 28240, "habilidad" }, { 54364, "habilidad" } }, -- DBM-Naxx/ConstructQuarter/Grobbulus.lua
     { 0, { 28089, "habilidad" }, { 28338, "habilidad" } }, -- DBM-Naxx/ConstructQuarter/Thaddius.lua
-    { 2, { 27808, "aviso" }, { 27810, "apartarse" }, { 27819, "apartarse" }, { 28410, "habilidad" }, { 29897, "esbirros" }, { 228, "habilidad" } }, -- DBM-Naxx/FrostwyrmLair/Kel'Thuzad.lua
+    { 2, { 27808, "aviso" }, { 27810, "apartarse" }, { 27819, "apartarse" }, { 28410, "habilidad" }, { 29897, "esbirros" }, { 228, "habilidad" }, modelo = "creature\\lich\\lich.m2" }, -- DBM-Naxx/FrostwyrmLair/Kel'Thuzad.lua
     { 0, { 28542, "habilidad" }, { 28560, "habilidad" }, { 28547, "suelo" }, { 28522, "habilidad" }, { 28524, "aviso" } }, -- DBM-Naxx/FrostwyrmLair/Sapphiron.lua
     { 1, { 277, "habilidad" }, { 155, "habilidad" } }, -- DBM-Naxx/MilitaryQuarter/Gothik.lua
     { 0, { 57467, "habilidad" }, { 28863, "aviso" }, { 28883, "habilidad" }, { 29061, "habilidad" } }, -- DBM-Naxx/MilitaryQuarter/Horsemen.lua
@@ -398,7 +399,7 @@ H.lista = {
     { 0, { 19451, "disipar" }, { 28375, "habilidad" }, { 29685, "habilidad" } }, -- DBM-VanillaNaxx/ConstructQuarter/Gluth.lua
     { 0, { 28169, "aviso" }, { 28240, "habilidad" }, { 54364, "habilidad" } }, -- DBM-VanillaNaxx/ConstructQuarter/Grobbulus.lua
     { 0, { 28089, "habilidad" }, { 28338, "habilidad" } }, -- DBM-VanillaNaxx/ConstructQuarter/Thaddius.lua
-    { 2, { 27808, "aviso" }, { 27810, "apartarse" }, { 27819, "apartarse" }, { 28410, "habilidad" }, { 29897, "esbirros" }, { 246, "habilidad" } }, -- DBM-VanillaNaxx/FrostwyrmLair/Kel'Thuzad.lua
+    { 2, { 27808, "aviso" }, { 27810, "apartarse" }, { 27819, "apartarse" }, { 28410, "habilidad" }, { 29897, "esbirros" }, { 246, "habilidad" }, modelo = "creature\\lich\\lich.m2" }, -- DBM-VanillaNaxx/FrostwyrmLair/Kel'Thuzad.lua
     { 0, { 28542, "habilidad" }, { 28560, "habilidad" }, { 28547, "suelo" }, { 28522, "habilidad" }, { 28524, "aviso" } }, -- DBM-VanillaNaxx/FrostwyrmLair/Sapphiron.lua
     { 1, { 275, "habilidad" }, { 235, "habilidad" } }, -- DBM-VanillaNaxx/MilitaryQuarter/Gothik.lua
     { 0, { 57467, "habilidad" }, { 28863, "aviso" }, { 28883, "habilidad" }, { 29061, "habilidad" } }, -- DBM-VanillaNaxx/MilitaryQuarter/Horsemen.lua
