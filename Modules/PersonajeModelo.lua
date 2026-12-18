@@ -129,13 +129,17 @@ end
 local OSCURO = { BLOODELF = 0.8, NIGHTELF = 0.6, SCOURGE = 0.3, TROLL = 0.6, ORC = 0.6 }
 local MISMO = { GNOME = 'Dwarf', TROLL = 'Orc' } -- sin fondo propio en 3.3.5
 local PIEZAS = { { 0, 0, 256, 256 }, { 256, 0, 64, 256 }, { 0, 256, 256, 128 }, { 256, 256, 64, 128 } }
+-- Parte con dibujo: las piezas de abajo son negras por debajo de los 78 primeros píxeles, y el
+-- borde izquierdo y el de arriba son oscuros (Retail recorta 44 a la izquierda y 10 arriba)
+local ARTE = { 44, 10, 275, 334 } -- izquierda, arriba, derecha, abajo
 
 local function Ajustar(f)
     local W, H = f:GetWidth() or 0, f:GetHeight() or 0
     if W <= 0 or H <= 0 then return end
-    local s = math.max(W / 320, H / 384)
+    local aw, ah = ARTE[3] - ARTE[1], ARTE[4] - ARTE[2]
+    local s = math.max(W / aw, H / ah)
     local vw, vh = W / s, H / s
-    local L, T = (320 - vw) / 2, (384 - vh) / 2
+    local L, T = ARTE[1] + (aw - vw) / 2, ARTE[2] + (ah - vh) / 2
     for i, p in ipairs(PIEZAS) do
         local t, x0, y0, w, h = f.piezas[i], p[1], p[2], p[3], p[4]
         local a, b = math.max(L, x0), math.min(L + vw, x0 + w)

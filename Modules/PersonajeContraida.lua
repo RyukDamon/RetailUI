@@ -78,6 +78,11 @@ function Corta.Flotante(c, si)
         f:SetPoint('BOTTOMLEFT', 2, 5); f:SetPoint('BOTTOMRIGHT', -2, 5)
         f.texto = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
         f.texto:SetPoint('CENTER')
+        -- Fondo negro detrás del texto, encima del fondo y del modelo
+        f.negro = f:CreateTexture(nil, 'BACKGROUND')
+        f.negro:SetTexture(0, 0, 0, 0.75)
+        f.negro:SetPoint('TOPLEFT', f.texto, 'TOPLEFT', -10, 3)
+        f.negro:SetPoint('BOTTOMRIGHT', f.texto, 'BOTTOMRIGHT', 10, -3)
         f.texto:SetShadowOffset(1, -1)
         c.flotante = f
     end
