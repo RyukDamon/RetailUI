@@ -36,13 +36,17 @@ local function Recordar() end
 -- Mientras el juego carga el modelo, sin acercar ni mover: lo encuadra según dónde esté, y si
 -- ya está acercado lo deja chico, flotando o cortado. Pasado ese rato se pone donde toca
 local ESPERA = 0.25
+local BAJAR = 0.2
 local function Colocar(m)
     if rawget(m, 'esperar') then
         if m.SetPosition then m:SetPosition(0, 0, 0) end
         return
     end
     local d = mov[m] or { 0, 0 }
-    if m.SetPosition then m:SetPosition(zoom[m] or 0, d[1], d[2]) end
+    -- Con fondo, un poco más abajo para que pise el suelo del dibujo (al fondo se le quitó la
+    -- parte negra de abajo y su suelo bajó)
+    local bajar = rawget(m, 'fondoRaza') and BAJAR or 0
+    if m.SetPosition then m:SetPosition(zoom[m] or 0, d[1], d[2] - bajar) end
 end
 
 function Modelo.Zoom(m, valor)
