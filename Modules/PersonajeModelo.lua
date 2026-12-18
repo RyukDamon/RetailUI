@@ -117,6 +117,7 @@ function Modelo.Enganchar(m)
         local original = m.SetUnit
         m.SetUnit = function(self, ...)
             self.esperar = ESPERA
+            self:SetAlpha(0) -- invisible mientras carga: no se ve el salto de tamaño
             if self.SetPosition then self:SetPosition(0, 0, 0) end
             original(self, ...)
         end
@@ -124,6 +125,7 @@ function Modelo.Enganchar(m)
     m:HookScript('OnHide', function(self) if self.SetPosition then self:SetPosition(0, 0, 0) end end)
     m:HookScript('OnShow', function(self)
         self.esperar = ESPERA
+        self:SetAlpha(0)
         if self.SetPosition then self:SetPosition(0, 0, 0) end
     end)
     m:HookScript('OnUpdate', function(self, dt)
@@ -133,6 +135,7 @@ function Modelo.Enganchar(m)
             if r > 0 then self.esperar = r return end
             self.esperar = nil
             Colocar(self)
+            self:SetAlpha(1)
             return
         end
         -- Si el juego lo devuelve a su sitio por su cuenta, se vuelve a poner como estaba
