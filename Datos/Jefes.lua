@@ -5,9 +5,9 @@
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 -- Tamaño de los iconos del mapa que trae el addon (lo escribe «Unir jefes.bat»):
 -- jefes, entradas y pasos dentro de mazmorras; puntos del mundo (entradas, bandas, transportes)
-DF.TamanosMapa = { jefes = 2.8, puntos = 1.3 }
+DF.TamanosMapa = { jefes = 2.1, puntos = 1.3 }
 -- Hora de la última unión de lo editado en el juego (lo escribe «Unir jefes.bat»)
-DF.JefesUnidos = 1797180828
+DF.JefesUnidos = 1797620528
 DF.Jefes = {
     [522] = { "5", "71-78", { -- Ahnkahet
         { n = 1, nombre = "Ancestro Nadox", npc = 29309, x = 0.694, y = 0.274, piso = 1 },
@@ -100,7 +100,7 @@ DF.Jefes = {
         { n = 1, nombre = "Tenebron", npc = 30452, x = 0.417, y = 0.480, piso = 0, icono = "Interface\\Icons\\INV_Misc_Head_Dragon_01" },
         { n = 2, nombre = "Shadron", npc = 30451, x = 0.521, y = 0.331, piso = 0, icono = "Interface\\Icons\\INV_Misc_Head_Dragon_Red" },
         { n = 3, nombre = "Vesperon", npc = 30449, x = 0.531, y = 0.621, piso = 0, icono = "Interface\\Icons\\INV_Misc_Head_Dragon_Black" },
-        { n = 4, nombre = "Sartharion <El Guardíán Onyx>", npc = 28860, x = 0.505, y = 0.477, piso = 0 },
+        { n = 4, nombre = "Sartharion <El Guardíán Onyx>", npc = 28860, x = 0.505, y = 0.477, piso = 0, icono = "Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Jefes\\1385765.blp" },
     }, { { 0.639, 0.478, 0 } } },
     [609] = { "10/25", "80", { -- TheRubySanctum
         { n = 1, nombre = "Baltharus el Batallante", npc = 39751, x = 0.656, y = 0.541, piso = 0, icono = "Interface\\Icons\\Achievement_Boss_InfiniteCorruptor" },
@@ -258,7 +258,7 @@ DF.Jefes = {
         { n = 4, nombre = "Bazil Thredd", npc = 1716, x = 0.855, y = 0.515, piso = 1 },
         { n = 5, nombre = "Dextren Ward", npc = 1663, x = 0.143, y = 0.205, piso = 1 },
         { n = 6, nombre = "Bruegal Nudoferro (Raro)", npc = 1720, x = 0.300, y = 0.400, piso = 1 },
-    } },
+    }, { { 0.501, 0.668, 1 } } },
     [691] = { "10", "24-32", { -- Gnomeregan
         { n = 1, nombre = "Maestro Destructor Emi Plomocorto", npc = 7998, x = 0.772, y = 0.665, piso = 1, miembros = { { "Grubbis", 7361 }, { "Mastic", 6215 } } },
         { n = 2, nombre = "Habitación limpia", x = 0.340, y = 0.640, piso = 1, miembros = { { "Tink Silbadentado <Suministros de ingeniería>", 9676 } } },
