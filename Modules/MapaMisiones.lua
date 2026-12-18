@@ -774,5 +774,10 @@ function Mapa.CrearPanel(nivel)
             end
         end)
     end
+    -- Al cerrar el mapa se cierra el detalle: al volver a abrirlo sale la lista de tu zona
+    WorldMapFrame:HookScript('OnHide', function()
+        Mapa.detalleId = nil
+        p.irArriba = true
+    end)
     return p
 end
