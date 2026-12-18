@@ -21,8 +21,8 @@ local moviendo, desdeX, desdeY -- modelo que se mueve y posición del ratón
 -- (el centro contraído es angosto y sin acercar el modelo se ve chico)
 local CERCA = 0.8
 Modelo.CERCA = CERCA
--- Las razas anchas el juego ya las encuadra más cerca: con 0,8 salían cortadas (enano)
-local CERCA_RAZA = { DWARF = 0.3, TAUREN = 0.5 }
+-- Las razas anchas o bajas el juego ya las encuadra más cerca: con 0,8 salían cortadas o enormes
+local CERCA_RAZA = { DWARF = 0.3, TAUREN = 0.5, GNOME = 0 } -- gnomo: sin acercar (lo pidió el usuario)
 function Modelo.Cerca(unidad)
     local _, archivo = UnitRace(unidad or 'player')
     return archivo and CERCA_RAZA[archivo:upper()] or CERCA
