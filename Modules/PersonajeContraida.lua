@@ -10,7 +10,7 @@ if not (Personaje and Fichas) then return end
 local Corta = {}
 DF.PersonajeContraida = Corta
 
-local ANCHO_FICHA = 142
+local ANCHO_FICHA = 166 -- 24 más que antes por lado, sacados del centro (sobraba entre nombre y valor)
 local ANCHO_DESPLEGADA = 190   -- camisa y tabardo, al abrir su lista
 local LADO = ANCHO_FICHA + 12 -- dónde empieza el centro
 Corta.ANCHO_FICHA, Corta.LADO = ANCHO_FICHA, LADO
