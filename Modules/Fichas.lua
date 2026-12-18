@@ -363,7 +363,7 @@ function Municion:Acomodar(f)
     Icono.Acomodar(self, f)
     f.marco:ClearAllPoints()
     -- Más ancho que el icono (caben hasta 10000) y hacia la izquierda, que es donde hay sitio
-    f.marco:SetWidth(math.max(f.anchoFicha, 42)); f.marco:SetHeight(12)
+    f.marco:SetWidth(math.max(f.anchoFicha, 50)); f.marco:SetHeight(14)
     f.marco:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', 0, 1)
     f.marco:SetFrameLevel(f:GetFrameLevel() + 6)
     f.marco:Show()
@@ -511,7 +511,7 @@ local ARRIBA = 16 -- el retrato de la ventana asoma en esa esquina
 -- de los pies, los anillos y los abalorios uno encima de otro hasta abajo del todo; las armas
 -- llenan lo que queda a su izquierda, con la munición en una casilla a su derecha
 local SUELTOS = { 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' }
-local ANCHO_MUNICION = 30 -- la casilla de la munición, dentro de la del arma a distancia
+local ANCHO_MUNICION = 40 -- la casilla de la munición, dentro de la del arma a distancia
 
 -- Pone una ficha (o las dos de 'Anillos' y 'Abalorios') en su sitio. fichas: por hueco
 function Fichas.Colocar(padre, fichas, clave, x, y, ancho, alto)
