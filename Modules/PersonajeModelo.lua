@@ -21,9 +21,15 @@ local moviendo, desdeX, desdeY -- modelo que se mueve y posición del ratón
 -- (el centro contraído es angosto y sin acercar el modelo se ve chico)
 local CERCA = 0.8
 Modelo.CERCA = CERCA
+-- Las razas anchas el juego ya las encuadra más cerca: con 0,8 salían cortadas (enano)
+local CERCA_RAZA = { DWARF = 0.3, TAUREN = 0.5 }
+function Modelo.Cerca(unidad)
+    local _, archivo = UnitRace(unidad or 'player')
+    return archivo and CERCA_RAZA[archivo:upper()] or CERCA
+end
 local function Recordado(m)
     if m ~= _G.CharacterModelFrame or not (DF.Contraida and DF.PersonajeContraida and DF.Contraida.Activa()) then return end
-    return { CERCA, 0, 0 }
+    return { Modelo.Cerca('player'), 0, 0 }
 end
 local function Recordar() end
 
