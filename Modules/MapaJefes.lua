@@ -619,23 +619,30 @@ local function Boton(padre, nombre, texto, ancho)
     return b
 end
 
--- Filtro del botín elegido: clase (nil = la tuya, 'todos') y rol (nil = el tuyo, 'todos')
-local function FiltroBotin()
+-- Mapas cuyos jefes sueltan objetos de todas las clases: ahí el filtro deja elegir otra clase
+-- (Cámara de Archavon). En los demás, solo tu clase o todos los objetos
+local OTRAS_CLASES = { [532] = true }
+
+-- Filtro del botín elegido: tu clase (con tu rol o el elegido), todos ('todos') u otra clase
+-- (solo donde OTRAS_CLASES)
+local function FiltroBotin(id)
     local F = DF.BotinFiltro
     if not F then return end
     local db = Mapa.Ajustes and Mapa.Ajustes() or {}
     local tuClase, tuRol = F.Tuyo()
-    local clase = db.filtroClase or tuClase
-    if clase == 'todos' then return nil end
+    if db.filtroClase == 'todos' then return nil end
+    if OTRAS_CLASES[id] and db.filtroOtraClase and db.filtroOtraClase ~= tuClase then
+        return db.filtroOtraClase, nil
+    end
     local rol = db.filtroRol
-    if rol == nil and clase == tuClase then rol = tuRol end
+    if rol == nil then rol = tuRol end
     if rol == 'todos' then rol = nil end
-    return clase, rol
+    return tuClase, rol
 end
 
-local function TextoFiltro()
+local function TextoFiltro(id)
     local F = DF.BotinFiltro
-    local clase, rol = FiltroBotin()
+    local clase, rol = FiltroBotin(id)
     if not clase then return 'Todos los objetos' end
     return F.NombreClase(clase) .. (rol and ('  ·  ' .. ROL_TEXTO[rol]) or '')
 end
@@ -773,20 +780,29 @@ local function CrearFicha(f, hijo)
         local function Poner(clase, rol)
             return function() db.filtroClase, db.filtroRol = clase, rol; f:Refrescar() end
         end
-        local clase, rol = FiltroBotin()
+        local clase, rol = FiltroBotin(d.id)
         local tuClase = F.Tuyo()
-        local o = { { texto = 'Todos los objetos', marcado = clase == nil, ir = Poner('todos', nil) },
-            { texto = 'Clase', titulo = true } }
-        for _, c in ipairs(F.CLASES) do
-            o[#o + 1] = { texto = F.NombreClase(c) .. (c == tuClase and ' (tu clase)' or ''), marcado = clase == c,
-                ir = Poner(c ~= tuClase and c or nil, 'todos') }
+        local function Poner(todos, otra, r)
+            return function()
+                db.filtroClase, db.filtroOtraClase = todos and 'todos' or nil, otra
+                if r then db.filtroRol = r end
+                f:Refrescar()
+            end
         end
-        if clase then
-            o[#o + 1] = { texto = 'Rol', titulo = true }
-            o[#o + 1] = { texto = 'Todos los roles', marcado = rol == nil, ir = Poner(db.filtroClase, 'todos') }
-            for _, r in ipairs({ 'tanque', 'dps', 'sanador' }) do
-                if F.ROLES[clase][r] then
-                    o[#o + 1] = { texto = ROL_TEXTO[r], marcado = rol == r, ir = Poner(db.filtroClase, r) }
+        local o = { { texto = 'Todos los objetos', marcado = clase == nil, ir = Poner(true) },
+            { texto = 'Tu clase', titulo = true },
+            { texto = F.NombreClase(tuClase) .. ' (todos tus roles)', marcado = clase == tuClase and rol == nil, ir = Poner(false, nil, 'todos') } }
+        for _, r in ipairs({ 'tanque', 'dps', 'sanador' }) do
+            if F.ROLES[tuClase] and F.ROLES[tuClase][r] then
+                o[#o + 1] = { texto = F.NombreClase(tuClase) .. ' · ' .. ROL_TEXTO[r], marcado = clase == tuClase and rol == r, ir = Poner(false, nil, r) }
+            end
+        end
+        -- Otras clases, solo donde sus jefes sueltan objetos para todas
+        if OTRAS_CLASES[d.id] then
+            o[#o + 1] = { texto = 'Otras clases', titulo = true }
+            for _, c in ipairs(F.CLASES) do
+                if c ~= tuClase then
+                    o[#o + 1] = { texto = F.NombreClase(c), marcado = clase == c, ir = Poner(false, c) }
                 end
             end
         end
@@ -903,9 +919,9 @@ local function CrearFicha(f, hijo)
                 self.dificultad:SetText(self.elegida[1])
                 self.dificultad:ClearAllPoints(); self.dificultad:SetPoint('TOPLEFT', 8, y)
                 self.dificultad:Show()
-                if DF.BotinFiltro then self.filtro:SetText(TextoFiltro()); self.filtro:Show() end
+                if DF.BotinFiltro then self.filtro:SetText(TextoFiltro(id)); self.filtro:Show() end
                 y = y - 26
-                local clase, rol = FiltroBotin()
+                local clase, rol = FiltroBotin(id)
                 local n = 0
                 for _, objeto in ipairs(Objetos(self.elegida)) do
                     local sirve = not clase or DF.BotinFiltro.Sirve(objeto, clase, rol)
