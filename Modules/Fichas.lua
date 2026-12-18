@@ -362,8 +362,9 @@ function Municion:Icono(f) return (f.anchoFicha or 30) - 4, 'TOP', 0, -2 end
 function Municion:Acomodar(f)
     Icono.Acomodar(self, f)
     f.marco:ClearAllPoints()
-    f.marco:SetWidth(f.anchoFicha); f.marco:SetHeight(12)
-    f.marco:SetPoint('BOTTOM', f, 'BOTTOM', 0, 1)
+    -- Más ancho que el icono (caben hasta 10000) y hacia la izquierda, que es donde hay sitio
+    f.marco:SetWidth(math.max(f.anchoFicha, 42)); f.marco:SetHeight(12)
+    f.marco:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', 0, 1)
     f.marco:SetFrameLevel(f:GetFrameLevel() + 6)
     f.marco:Show()
 end
