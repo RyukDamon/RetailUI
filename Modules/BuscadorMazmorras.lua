@@ -129,12 +129,19 @@ local function Crear(panel)
     -- Tipo: el desplegable del juego con el aspecto de Retail
     local dd = LFDQueueFrameTypeDropDown
     if dd then
+        -- Como en Retail: recuadro de 180 que empieza en x 131 y baja hasta 287 desde abajo
+        -- (el soporte queda 12 píxeles dentro del marco del desplegable)
+        if UIDropDownMenu_SetWidth then UIDropDownMenu_SetWidth(dd, 180, 24) end
         dd:ClearAllPoints()
-        dd:SetPoint('TOPLEFT', Q, 'TOPLEFT', 131 - 16, -110)
+        dd:SetPoint('TOPLEFT', Q, 'TOPLEFT', 131 - 12, -114)
         B.VestirDesplegable(dd)
-        if LFDQueueFrameTypeDropDownName then
-            LFDQueueFrameTypeDropDownName:SetText('Tipo:')
-            LFDQueueFrameTypeDropDownName:SetTextColor(1, 0.82, 0)
+        local nombre = LFDQueueFrameTypeDropDownName
+        if nombre then
+            nombre:SetText('Tipo:')
+            nombre:SetTextColor(1, 0.82, 0)
+            nombre:ClearAllPoints()
+            nombre:SetPoint('RIGHT', dd, 'LEFT', 12 - 10, 2)
+            nombre:SetJustifyH('RIGHT')
         end
     end
     -- Aleatoria: la descripción y las recompensas dentro del recuadro

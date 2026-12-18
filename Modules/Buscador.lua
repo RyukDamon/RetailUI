@@ -115,6 +115,8 @@ function B.BotonRojo(padre, texto, ancho, alClic)
 end
 
 -- Desplegable del juego (UIDropDownMenuTemplate) con el soporte y la flecha de Retail
+-- (common-dropdown-textholder y common-dropdown-a-button, de 2x: se dibujan a la mitad)
+local SOPORTE_ALTO, SOPORTE_BORDE = 41, 16 -- 82 y 32 píxeles del arte, a la mitad
 function B.VestirDesplegable(dd)
     local n = dd:GetName()
     if not n or dd.retail then return end
@@ -122,35 +124,39 @@ function B.VestirDesplegable(dd)
         local t = _G[n .. s]
         if t then t:SetAlpha(0) end
     end
-    local alto = 24
     local a = DF.BuscadorArte and DF.BuscadorArte.soporte
-    local borde = a and 18 / a[5] or 0.17 -- los bordes redondeados de la pieza (18 de 108)
-    local i = B.Pieza(dd, 'BACKGROUND', 'soporte', 18 * alto / 41, alto)
-    local d = B.Pieza(dd, 'BACKGROUND', 'soporte', 18 * alto / 41, alto)
-    local c = B.Pieza(dd, 'BACKGROUND', 'soporte', 10, alto)
+    local i = B.Pieza(dd, 'BACKGROUND', 'soporte', SOPORTE_BORDE, SOPORTE_ALTO)
+    local d = B.Pieza(dd, 'BACKGROUND', 'soporte', SOPORTE_BORDE, SOPORTE_ALTO)
+    local c = B.Pieza(dd, 'BACKGROUND', 'soporte', 10, SOPORTE_ALTO)
     if a then
-        i:SetTexCoord(a[1], a[1] + (a[2] - a[1]) * borde, a[3], a[4])
-        d:SetTexCoord(a[2] - (a[2] - a[1]) * borde, a[2], a[3], a[4])
-        c:SetTexCoord(a[1] + (a[2] - a[1]) * borde, a[2] - (a[2] - a[1]) * borde, a[3], a[4])
+        -- Tres partes: los bordes tal cual y el centro estirado
+        local corte = (a[2] - a[1]) * (SOPORTE_BORDE * 2 / a[5])
+        i:SetTexCoord(a[1], a[1] + corte, a[3], a[4])
+        d:SetTexCoord(a[2] - corte, a[2], a[3], a[4])
+        c:SetTexCoord(a[1] + corte, a[2] - corte, a[3], a[4])
     end
-    i:SetPoint('LEFT', dd, 'LEFT', 16, 2)
-    d:SetPoint('RIGHT', dd, 'RIGHT', -16, 2)
+    i:SetPoint('LEFT', dd, 'LEFT', 12, 2)
+    d:SetPoint('RIGHT', dd, 'RIGHT', -12, 2)
     c:SetPoint('TOPLEFT', i, 'TOPRIGHT'); c:SetPoint('BOTTOMRIGHT', d, 'BOTTOMLEFT')
     local boton = _G[n .. 'Button']
     if boton then
-        boton:SetWidth(20); boton:SetHeight(20)
+        -- La flecha va dentro del recuadro, a la derecha (54 del arte, a la mitad)
+        boton:SetWidth(27); boton:SetHeight(27)
         boton:ClearAllPoints()
-        boton:SetPoint('RIGHT', d, 'RIGHT', -2, 0)
+        boton:SetPoint('RIGHT', d, 'RIGHT', -3, 3)
         for estado, pieza in pairs({ Normal = 'flecha', Pushed = 'flechaPulsada', Disabled = 'flechaApagada', Highlight = 'flechaLuz' }) do
             local t = boton['Get' .. estado .. 'Texture'] and boton['Get' .. estado .. 'Texture'](boton)
-            if t then B.Poner(t, pieza); t:SetAllPoints() end
+            if t then B.Poner(t, pieza); t:ClearAllPoints(); t:SetAllPoints() end
         end
+        -- Como en Retail, toda la casilla abre la lista
+        local ancho = (dd:GetWidth() or 0) - 24 - 27
+        if ancho > 0 and boton.SetHitRectInsets then boton:SetHitRectInsets(-ancho, 0, 0, 0) end
     end
     local texto = _G[n .. 'Text']
     if texto then
         texto:ClearAllPoints()
-        texto:SetPoint('LEFT', i, 'LEFT', 8, 0)
-        texto:SetPoint('RIGHT', d, 'RIGHT', -24, 0)
+        texto:SetPoint('LEFT', i, 'LEFT', 10, 0)
+        if boton then texto:SetPoint('RIGHT', boton, 'LEFT', 0, -3) else texto:SetPoint('RIGHT', d, 'RIGHT', -10, 0) end
         texto:SetJustifyH('LEFT')
         if texto.SetTextColor then texto:SetTextColor(1, 1, 1) end
     end
