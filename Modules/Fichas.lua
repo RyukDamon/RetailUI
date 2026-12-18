@@ -64,6 +64,19 @@ local function Medir(t, texto)
     return tonumber((medidor:GetStringWidth())) or 0
 end
 
+-- Recorta un texto letra a letra (sin «...») hasta que mida «sitio» con la fuente de «t»;
+-- respeta el color que traiga
+local function Recortar(t, texto, sitio)
+    local liso, color = texto:match('^|c(%x%x%x%x%x%x%x%x)(.-)|r$')
+    if liso then liso, color = color, liso else liso = texto end
+    if Medir(t, liso) <= sitio then return texto end
+    while #liso > 0 and Medir(t, liso) > sitio do
+        liso = liso:gsub('[%z\1-\127\194-\244][\128-\191]*$', '')
+    end
+    liso = liso:gsub('%s+$', '')
+    return color and ('|c' .. color .. liso .. '|r') or liso
+end
+
 -- Medidas a partir de las que la ficha cambia de versión
 local ALTO_BAJA, ALTO_MITAD, ANCHO_ANGOSTA = 50, 66, 230
 
@@ -74,7 +87,7 @@ Base.borde = 6            -- del texto al borde derecho
 Base.tope = 5             -- del borde de arriba al nombre
 -- Tamaño de letra único de todas las fichas: nombre, encantamiento y gemas (así todas se ven
 -- iguales; lo que no cabe se corta)
-local LETRA = 12
+local LETRA = 11
 Base.letraNombre = 12
 Base.renglon = 13         -- alto de cada línea del nombre
 Base.pasoMax = 14         -- separación máxima entre encantamiento y gemas
@@ -234,18 +247,18 @@ function Base:Acomodar(f)
         end
         return a, b, sola
     end
-    -- La letra no baja nunca: si una fila no cabe, se corta (con el ratón encima se lee entera).
-    -- La segunda casilla empieza justo después de la primera columna, lo más juntas posible
+    -- La letra no baja nunca. Cada fila va pegada: la segunda casilla empieza justo después del
+    -- texto de la primera. Si no cabe, se recorta letra a letra, sin «...» (con el ratón encima se
+    -- lee entera); si las dos son largas, cada una se queda con la mitad
     local letra = LETRA
-    local a, b = Anchos(letra)
+    TamLetra(l1, letra)
     local media = math.floor((libre - SEPARACION) / 2)
-    -- Si ni con la mínima cabe, la primera columna cede hasta la mitad (lo largo se corta)
-    local col1 = math.ceil(math.min(a, math.max(media, libre - SEPARACION - b)))
     local function Poner(l, texto, sitio)
         TamLetra(l, letra)
-        -- Si cabe, sin límite de ancho: con el brillo letra a letra el juego mide de más y la cortaba
-        l:SetWidth(Medir(l, SinColor(texto)) <= sitio and 0 or sitio)
+        l:SetWidth(0)
+        texto = Recortar(l, texto, sitio)
         l:SetText(DF.Gemas and DF.Gemas.Pintar(texto) or texto) -- las meta, con brillo
+        return math.min(Medir(l, SinColor(texto)), sitio)
     end
     for k, l in ipairs(f.lineas) do
         local y = -(tope + 1) - altoNombre - (k - 1) * paso
@@ -253,13 +266,25 @@ function Base:Acomodar(f)
         local d = f.lineas2[k]
         l:ClearAllPoints(); d:ClearAllPoints()
         l:SetPoint('TOPLEFT', f, 'TOPLEFT', x, y)
-        d:SetPoint('TOPLEFT', f, 'TOPLEFT', x + col1 + SEPARACION, y)
         l:SetHeight(paso); d:SetHeight(paso)
         if fila then
-            Poner(l, fila[1], fila[2] and col1 or libre)
+            local sitio1 = libre
+            if fila[2] then
+                local w1, w2 = Medir(l1, SinColor(fila[1])), Medir(l1, SinColor(fila[2]))
+                if w1 + SEPARACION + w2 > libre then sitio1 = math.max(media, libre - SEPARACION - w2) end
+            end
+            local usado = Poner(l, fila[1], sitio1)
             l:Show()
-            if fila[2] then Poner(d, fila[2], libre - col1 - SEPARACION); d:Show() else d:SetText(''); d:Hide() end
+            if fila[2] then
+                local x2 = math.ceil(usado) + SEPARACION
+                d:SetPoint('TOPLEFT', f, 'TOPLEFT', x + x2, y)
+                Poner(d, fila[2], libre - x2); d:Show()
+            else
+                d:SetPoint('TOPLEFT', f, 'TOPLEFT', x, y)
+                d:SetText(''); d:Hide()
+            end
         else
+            d:SetPoint('TOPLEFT', f, 'TOPLEFT', x, y)
             l:SetText(''); d:SetText('')
             l:Hide(); d:Hide()
         end
