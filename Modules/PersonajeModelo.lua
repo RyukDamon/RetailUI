@@ -16,21 +16,16 @@ local enganchados = {}
 local girando, desde   -- modelo que se gira y posición del ratón
 local moviendo, desdeX, desdeY -- modelo que se mueve y posición del ratón
 
--- En la ventana contraída tu modelo empieza más cerca, y se recuerda cómo lo dejes
--- (el centro contraído es angosto y el modelo se veía chico; 0,2 era poco)
+-- En la ventana contraída tu modelo empieza siempre más cerca, como el del inspeccionado. No se
+-- recuerda lo que hagas con la rueda: antes sí, y si lo alejabas abría siempre chico
+-- (el centro contraído es angosto y sin acercar el modelo se ve chico)
 local CERCA = 0.8
 Modelo.CERCA = CERCA
 local function Recordado(m)
     if m ~= _G.CharacterModelFrame or not (DF.Contraida and DF.PersonajeContraida and DF.Contraida.Activa()) then return end
-    local db = Personaje.Ajustes()
-    -- modeloV 3: lo guardado con el acercamiento viejo vuelve a empezar con el nuevo
-    if db and (not db.modelo or db.modeloV ~= 3) then db.modelo = { CERCA, 0, 0 }; db.modeloV = 3 end
-    return db and db.modelo
+    return { CERCA, 0, 0 }
 end
-local function Recordar(m)
-    local r, d = Recordado(m), mov[m] or { 0, 0 }
-    if r then r[1], r[2], r[3] = zoom[m] or 0, d[1], d[2] end
-end
+local function Recordar() end
 
 local function Colocar(m)
     local d = mov[m] or { 0, 0 }
