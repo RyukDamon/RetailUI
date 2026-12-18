@@ -22,7 +22,7 @@ local moviendo, desdeX, desdeY -- modelo que se mueve y posición del ratón
 -- Posición: siempre un poco más abajo, para que pise el suelo del fondo (al fondo se le quitó la
 -- parte negra de abajo y su suelo bajó). Es la misma siempre, también mientras el juego lo carga,
 -- así nunca salta
-local BAJAR = 0.2
+local BAJAR = 0.4
 local function Colocar(m)
     local d = mov[m] or { 0, 0 }
     if m.SetPosition then m:SetPosition(zoom[m] or 0, d[1], d[2] - BAJAR) end
