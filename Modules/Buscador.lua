@@ -143,10 +143,16 @@ function B.VestirDesplegable(dd)
         -- La flecha va dentro del recuadro, a la derecha (54 del arte, a la mitad)
         boton:SetWidth(27); boton:SetHeight(27)
         boton:ClearAllPoints()
-        boton:SetPoint('RIGHT', d, 'RIGHT', -3, 3)
+        -- El dibujo de la flecha está 3 píxeles por encima del centro de su cuadro y el del
+        -- soporte, 1 por encima del suyo: bajándola 2,5 quedan los dos centrados
+        boton:SetPoint('RIGHT', d, 'RIGHT', -4, -2.5)
         for estado, pieza in pairs({ Normal = 'flecha', Pushed = 'flechaPulsada', Disabled = 'flechaApagada', Highlight = 'flechaLuz' }) do
             local t = boton['Get' .. estado .. 'Texture'] and boton['Get' .. estado .. 'Texture'](boton)
-            if t then B.Poner(t, pieza); t:ClearAllPoints(); t:SetAllPoints() end
+            if t then
+                B.Poner(t, pieza); t:ClearAllPoints(); t:SetAllPoints()
+                -- La de encima del ratón es la flecha entera iluminada: la reemplaza, no se suma
+                if estado == 'Highlight' then t:SetBlendMode('BLEND') end
+            end
         end
         -- Como en Retail, toda la casilla abre la lista
         local ancho = (dd:GetWidth() or 0) - 24 - 27
@@ -155,7 +161,7 @@ function B.VestirDesplegable(dd)
     local texto = _G[n .. 'Text']
     if texto then
         texto:ClearAllPoints()
-        texto:SetPoint('LEFT', i, 'LEFT', 10, 0)
+        texto:SetPoint('LEFT', i, 'LEFT', 14, 0)
         if boton then texto:SetPoint('RIGHT', boton, 'LEFT', 0, -3) else texto:SetPoint('RIGHT', d, 'RIGHT', -10, 0) end
         texto:SetJustifyH('LEFT')
         if texto.SetTextColor then texto:SetTextColor(1, 1, 1) end
