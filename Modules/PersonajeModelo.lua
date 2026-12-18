@@ -19,10 +19,28 @@ local moviendo, desdeX, desdeY -- modelo que se mueve y posición del ratón
 -- Tamaño: el que pone el juego, igual para todas las razas y en todas las ventanas (antes había
 -- acercamientos propios y al cargar se veían dos tamaños). Solo la rueda acerca o aleja, y al
 -- cerrar o recargar el modelo vuelve al del juego.
--- Posición: siempre un poco más abajo, para que pise el suelo del fondo (al fondo se le quitó la
--- parte negra de abajo y su suelo bajó). Es la misma siempre, también mientras el juego lo carga,
--- así nunca salta
-local BAJAR = 0.4
+-- Posición: para que pise el suelo del fondo (al fondo se le quitó la parte negra de abajo y su
+-- suelo bajó) se baja el recuadro del modelo BAJAR_PX píxeles, con el mismo tamaño, y el fondo se
+-- queda en su sitio. Bajarlo dentro del recuadro (SetPosition) no sirve: el juego lo encuadra al
+-- cargarlo contando esa posición y la cámara lo sigue
+local BAJAR = 0
+local BAJAR_PX = 50
+Modelo.BAJAR_PX = BAJAR_PX
+
+-- Pone el modelo en su caja (margen 4), bajado; lo que sale por debajo no toma el ratón
+function Modelo.Anclar(m, caja)
+    m:ClearAllPoints()
+    m:SetPoint('TOPLEFT', caja, 'TOPLEFT', 4, -4 - BAJAR_PX)
+    m:SetPoint('BOTTOMRIGHT', caja, 'BOTTOMRIGHT', -4, 4 - BAJAR_PX)
+    if m.SetHitRectInsets then m:SetHitRectInsets(0, 0, -BAJAR_PX, BAJAR_PX) end
+    m.bajadoPx = BAJAR_PX
+    local f = rawget(m, 'fondoRaza')
+    if f then
+        f:ClearAllPoints()
+        f:SetPoint('TOPLEFT', m, 'TOPLEFT', 0, BAJAR_PX)
+        f:SetPoint('BOTTOMRIGHT', m, 'BOTTOMRIGHT', 0, BAJAR_PX)
+    end
+end
 local function Colocar(m)
     local d = mov[m] or { 0, 0 }
     if m.SetPosition then m:SetPosition(zoom[m] or 0, d[1], d[2] - BAJAR) end
@@ -154,7 +172,9 @@ function Modelo.Fondo(m, unidad)
     local f = rawget(m, 'fondoRaza')
     if not f then
         f = CreateFrame('Frame', nil, m:GetParent())
-        f:SetAllPoints(m)
+        local px = rawget(m, 'bajadoPx') or 0 -- el fondo, en la caja; el modelo, bajado
+        f:SetPoint('TOPLEFT', m, 'TOPLEFT', 0, px)
+        f:SetPoint('BOTTOMRIGHT', m, 'BOTTOMRIGHT', 0, px)
         f.piezas = {}
         for i = 1, 4 do f.piezas[i] = f:CreateTexture(nil, 'BACKGROUND') end
         f.sombra = f:CreateTexture(nil, 'BORDER')
@@ -163,7 +183,7 @@ function Modelo.Fondo(m, unidad)
         f:SetScript('OnSizeChanged', Ajustar)
         m.fondoRaza = f
     end
-    if f:GetParent() ~= m:GetParent() then f:SetParent(m:GetParent()); f:SetAllPoints(m) end
+    if f:GetParent() ~= m:GetParent() then f:SetParent(m:GetParent()) end
     f:SetFrameLevel(math.max(0, m:GetFrameLevel() - 1))
     local _, archivo = UnitRace(unidad or 'player')
     if not archivo then f:Hide() return end

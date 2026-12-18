@@ -362,6 +362,7 @@ local function Crear()
     c.modelo:SetPoint('BOTTOMRIGHT', -4, 4)
     c.modelo:SetFrameLevel(c:GetFrameLevel() + 2)
     if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(c.modelo) end
+    if DF.PersonajeModelo and DF.PersonajeModelo.Anclar then DF.PersonajeModelo.Anclar(c.modelo, c) end
     c.gs = Personaje.Recuadro(c, 'GearScore', -80, 1, 0.82, 0)
     c.nivel = Personaje.Recuadro(c, 'Nivel de objeto', 80, 0.64, 0.21, 0.93)
 

@@ -389,10 +389,11 @@ function Personaje.ColocarFlechas()
     Guardar(izq); Guardar(der)
     izq:ClearAllPoints(); der:ClearAllPoints()
     if DF.PersonajeContraida and DF.Contraida and DF.Contraida.Activa() then
-        izq:SetPoint('BOTTOMLEFT', modelo, 'BOTTOMLEFT', 0, 22)
-        der:SetPoint('BOTTOMRIGHT', modelo, 'BOTTOMRIGHT', 0, 22)
+        local px = rawget(modelo, 'bajadoPx') or 0 -- el modelo va bajado: las flechas, en la caja
+        izq:SetPoint('BOTTOMLEFT', modelo, 'BOTTOMLEFT', 0, 22 + px)
+        der:SetPoint('BOTTOMRIGHT', modelo, 'BOTTOMRIGHT', 0, 22 + px)
     else
-        izq:SetPoint('BOTTOMRIGHT', modelo, 'BOTTOM', -2, 70)
+        izq:SetPoint('BOTTOMRIGHT', modelo, 'BOTTOM', -2, 70 + (rawget(modelo, 'bajadoPx') or 0))
         der:SetPoint('LEFT', izq, 'RIGHT', 4, 0)
     end
     izq:SetFrameLevel(modelo:GetFrameLevel() + 4); der:SetFrameLevel(modelo:GetFrameLevel() + 4)
@@ -414,6 +415,8 @@ local function Tomar()
         -- Ocupa todo el recuadro: el nombre, el GearScore y el nivel van encima, como descripciones
         Llevar(modelo, c, 'TOPLEFT', c, 'TOPLEFT', 4, -4)
         modelo:SetPoint('BOTTOMRIGHT', c, 'BOTTOMRIGHT', -4, 4)
+        -- Un poco más abajo, para que pise el suelo de su fondo (PersonajeModelo.lua)
+        if DF.PersonajeModelo and DF.PersonajeModelo.Anclar then DF.PersonajeModelo.Anclar(modelo, c) end
         modelo:SetFrameLevel(c:GetFrameLevel() + 2)
         Personaje.ColocarFlechas()
     end
