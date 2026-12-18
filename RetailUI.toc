@@ -96,6 +96,8 @@ Modules\MapaJefes.lua
 Modules\MapaPropio.lua
 # Flecha estimada del jugador en esos mapas (recorrido y jefes); se puede quitar
 Modules\MapaPropioFlecha.lua
+# Lee el ping del minimapa para saber tu movimiento real (la flecha no atraviesa paredes); se puede quitar
+Modules\MapaPropioMinimapa.lua
 # Herramienta para armar los datos del mapa; se puede quitar sin romper nada
 Modules\MapaJefesEditar.lua
 # Editor: ventana para elegir el icono de un jefe; se puede quitar

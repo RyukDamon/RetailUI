@@ -3,7 +3,8 @@
 -- dónde miras (GetPlayerFacing) y las teclas de movimiento. Se corrige sola al entrar (la
 -- entrada de la mazmorra), al pelear con un jefe o matarlo, al estar cerca de un jefe que tienes
 -- seleccionado y al cambiar de subzona (lo aprende). También se puede arrastrar a mano.
--- Es una ayuda aproximada: chocar con paredes, caídas o saltos la descolocan.
+-- Es una ayuda aproximada: chocar con paredes, caídas o saltos la descolocan (salvo si se
+-- sigue un ping del minimapa: MapaPropioMinimapa.lua).
 -- Se puede quitar: sin este archivo, los mapas propios se ven sin flecha.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local Mapa = DF.Mapa
@@ -112,6 +113,14 @@ Flecha.teclas = teclas
 function Flecha.Avanzar(dt)
     if not est or not GetUnitSpeed or not GetPlayerFacing then return end
     local v = GetUnitSpeed('player') or 0
+    -- Con un ping en el minimapa se sabe lo que te moviste de verdad (MapaPropioMinimapa.lua)
+    local norte, oeste
+    if Flecha.Ping then norte, oeste = Flecha.Ping.Medir(dt, v) end
+    if norte then
+        est.wx, est.wy = est.wx + norte, est.wy + oeste
+        Flecha.frenada = 0
+        return
+    end
     if v <= 0 then return end
     local angulo = (GetPlayerFacing() or 0) + Rumbo(v)
     -- Mirando al norte (0) se avanza hacia +X del mundo; girando a la izquierda, hacia +Y (oeste)
@@ -333,6 +342,11 @@ local function Crear()
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
         GameTooltip:SetText('Tu posición (estimada)', 1, 0.82, 0)
         GameTooltip:AddLine('El juego no da la posición en esta mazmorra: se calcula con tu recorrido y se corrige al pelear con los jefes.', 1, 1, 1, true)
+        if Flecha.Ping and Flecha.Ping.Activo() then
+            GameTooltip:AddLine('Siguiendo el ping del minimapa: tu movimiento es el real.', 0.4, 0.8, 1, true)
+        elseif Flecha.Ping then
+            GameTooltip:AddLine('Sin ping en el minimapa: haz clic en él para que siga tu movimiento real.', 0.6, 0.6, 0.6, true)
+        end
         GameTooltip:AddLine('Arrástrala si no está donde estás.', 0, 1, 0)
         GameTooltip:Show()
     end)
