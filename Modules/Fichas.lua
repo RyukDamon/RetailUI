@@ -68,8 +68,8 @@ end
 local ALTO_BAJA, ALTO_MITAD, ANCHO_ANGOSTA = 50, 66, 230
 
 -- Lo común a todas las versiones
-Base.lado = 50            -- icono
-Base.margen = 12          -- del icono al texto
+Base.lado = 80            -- icono (como mucho; si no, todo el alto de la ficha)
+Base.margen = 8           -- del borde izquierdo de la ficha al texto, sin contar el icono
 Base.borde = 6            -- del texto al borde derecho
 Base.tope = 5             -- del borde de arriba al nombre
 Base.letraNombre = 12
@@ -88,15 +88,25 @@ function Base:Version(f)
     return clave and MODELOS[clave] or self
 end
 
--- Dónde va el icono: lado, punto y posición dentro de la ficha
+-- Dónde va el icono: lado, punto y posición dentro de la ficha. Pegado a los bordes y de todo
+-- el alto (idea del usuario)
 function Base:Icono(f)
-    return math.min(self.lado, (f.altoFicha or 77) - self.altoNivel - 12), 'TOPLEFT', 5, -6
+    return math.min(self.lado, (f.altoFicha or 77) - 6), 'TOPLEFT', 3, -3
 end
 
--- El nivel de objeto, en su marquito debajo del icono
+-- El nivel de objeto, en su marquito encima de la parte de abajo del icono
 function Base:Nivel(f)
     local lado, _, x, y = self:Icono(f)
     f.marco:SetWidth(self.anchoNivel); f.marco:SetHeight(self.altoNivel)
+    f.marco:SetFrameLevel(f:GetFrameLevel() + 6) -- por encima del hueco del juego
+    f.marco:SetPoint('TOPLEFT', f, 'TOPLEFT', x + (lado - self.anchoNivel) / 2, y - lado + self.altoNivel + 3)
+end
+
+-- El nivel debajo del icono (fichas bajas)
+local function NivelDebajo(self, f)
+    local lado, _, x, y = self:Icono(f)
+    f.marco:SetWidth(self.anchoNivel); f.marco:SetHeight(self.altoNivel)
+    f.marco:SetFrameLevel(f:GetFrameLevel() + 6)
     f.marco:SetPoint('TOPLEFT', f, 'TOPLEFT', x + (lado - self.anchoNivel) / 2, y - lado - (self.bajoIcono or 3))
 end
 
@@ -258,11 +268,18 @@ Fichas.Modelo('ficha')
 
 -- «angosta»: la ficha de la ventana contraída. Icono más chico para dejar sitio a las dos
 -- casillas de cada fila; lo que falta, en corto si no cabe
-local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 36, margen = 5, borde = 3, letraNombre = 10,
+local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 38, margen = 7, borde = 3, letraNombre = 10,
     renglon = 11, pasoMax = 12, lineas = 5, anchoNivel = 36 })
+-- Icono cuadrado pegado arriba a la izquierda y el nivel abajo del todo, pegado al borde
 function Angosta:Icono(f)
-    local lado, punto, x, y = Base.Icono(self, f)
-    return f.anchoFicha < 125 and math.min(lado, 32) or lado, punto, x, y
+    local lado = math.min(self.lado, (f.altoFicha or 64) - 6 - self.altoNivel - 2)
+    return f.anchoFicha < 125 and math.min(lado, 32) or lado, 'TOPLEFT', 3, -3
+end
+function Angosta:Nivel(f)
+    local lado, _, x = self:Icono(f)
+    f.marco:SetWidth(self.anchoNivel); f.marco:SetHeight(self.altoNivel)
+    f.marco:SetFrameLevel(f:GetFrameLevel() + 6)
+    f.marco:SetPoint('TOPLEFT', f, 'TOPLEFT', x + (lado - self.anchoNivel) / 2, -((f.altoFicha or 64) - 3 - self.altoNivel))
 end
 function Angosta:Letra(paso) return paso >= 10 and 10 or 9 end
 function Angosta:Textos(f, libre)
@@ -284,6 +301,7 @@ local Baja = Fichas.Modelo('baja', 'angosta', { lado = 26, margen = 13, tope = 3
 function Baja:Icono(f)
     return math.min(self.lado, (f.altoFicha or 37) - self.altoNivel - 4), 'TOPLEFT', 6, -3
 end
+Baja.Nivel = NivelDebajo
 
 -- «mitad»: entre la angosta y la baja. Mismo orden, con el icono y el nivel algo más chicos
 Fichas.Modelo('mitad', 'baja', { lado = 38, lineas = 3 })
