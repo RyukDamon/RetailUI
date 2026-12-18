@@ -95,6 +95,17 @@ function Modelo.Enganchar(m)
     m:SetScript('OnMouseWheel', function(self, d) Modelo.Zoom(self, (zoom[self] or 0) + d * 0.1); Recordar(self) end)
     -- El juego vuelve a cargar el modelo (al abrir, al cambiar de equipo) y lo deja sin acercar:
     -- si pasa, se vuelve a poner como estaba
+    -- Si el juego recarga el modelo estando acercado, al encuadrarlo cuenta ese acercamiento y aleja
+    -- la cámara: se vuelve a 0 antes de cada recarga y se acerca de nuevo después
+    if m.SetUnit then
+        local original = m.SetUnit
+        m.SetUnit = function(self, ...)
+            if self.SetPosition then self:SetPosition(0, 0, 0) end
+            original(self, ...)
+            self.reponer = 0.5
+        end
+    end
+    m:HookScript('OnHide', function(self) if self.SetPosition then self:SetPosition(0, 0, 0) end end)
     -- Al mostrarse, durante medio segundo se vuelve a poner siempre (el modelo tarda en cargar)
     m:HookScript('OnShow', function(self) self.reponer = 0.5 end)
     m:HookScript('OnUpdate', function(self, dt)
