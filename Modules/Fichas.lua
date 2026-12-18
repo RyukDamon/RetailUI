@@ -557,7 +557,12 @@ function Fichas.Contraida(padre, fichas, ancho, alto, anchoFicha, sinSecundaria,
     if sinSecundaria then fichas.SecondaryHand:Hide() end
     local cada = math.floor((hasta - x - (#armas - 1) * 3) / #armas)
     for k, s in ipairs(armas) do Fichas.Colocar(padre, fichas, s, x + (k - 1) * (cada + 3), y, cada, paso - 3) end
-    -- La munición, dentro de la ficha del arma a distancia (si es arco, ballesta o arma de fuego)
+    Fichas.PonerMunicion(fichas, conMunicion)
+end
+
+-- La munición, dentro de la ficha del arma a distancia (si es arco, ballesta o arma de fuego), en
+-- su esquina de abajo a la derecha. Vale para la contraída y las vistas 2 y 3
+function Fichas.PonerMunicion(fichas, conMunicion)
     local m, r = fichas.Ammo, fichas.Ranged
     if not (m and r) then return end -- la del inspeccionado no tiene munición
     if conMunicion and Fichas.UsaMunicion(r.datos and r.datos.enlace) then

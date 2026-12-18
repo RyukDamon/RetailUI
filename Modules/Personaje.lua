@@ -656,8 +656,8 @@ local function Desplegables(ancho, alto)
     end
     for base, lista in pairs(DESPLEGABLES) do
         local d = v.desplegables[base]
-        -- En la contraída la munición tiene su casilla, sin flecha
-        if vistaActual >= 2 and not (vistaActual == 4 and base == 'Ranged') then
+        -- La munición va dentro de la ficha del arma a distancia (Fichas.PonerMunicion), sin lista
+        if vistaActual >= 2 and base ~= 'Ranged' then
             d.flecha:Show()
             d:ClearAllPoints()
             -- La pieza a distancia está abajo del todo: se abre hacia arriba
@@ -714,11 +714,17 @@ local function PuedeDosGrandes()
 end
 local function SinSecundaria() return Fichas.SobraSecundaria(ventana.porHueco, PuedeDosGrandes()) end
 
+-- La casilla de la munición: el cazador siempre; guerrero y pícaro, si llevan
+local function ConMunicion()
+    return select(2, UnitClass('player')) == 'HUNTER' or ventana.porHueco.Ammo.datos.enlace ~= nil
+end
+
 -- Vista 2: dos columnas a los lados del modelo y las armas abajo
 local function OrdenarVista2()
     Limpiar()
     Fichas.ComoElJuego(ventana.equipo, ventana.porHueco, ANCHO_VISTA2, AltoColumna(), ANCHO_FICHA2, SinSecundaria())
     Desplegables(ANCHO_FICHA2, 60)
+    Fichas.PonerMunicion(ventana.porHueco, ConMunicion())
 end
 
 -- Vista 3: dos columnas de fichas a la derecha del modelo
@@ -737,6 +743,7 @@ local function OrdenarVista3()
         end
     end
     Desplegables(ancho, 60)
+    Fichas.PonerMunicion(ventana.porHueco, ConMunicion())
 end
 
 function Personaje.OrdenarEquipo()
