@@ -1392,7 +1392,7 @@ function Personaje.AplicarVista()
     local e, c, st = v.equipo, v.centro, v.estad
     if Corta then
         local ancho, alto = Personaje.Medida()
-        if vista == 4 then ancho, alto = DF.Contraida.Medida() end
+        if vista == 4 then ancho, alto = (Corta.Medida or DF.Contraida.Medida)() end
         if rawget(v, 'anchoPuesto') ~= ancho then
             v.anchoPuesto = ancho
             DF.Contraida.Medir(v, ancho, alto)

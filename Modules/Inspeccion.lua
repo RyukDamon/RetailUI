@@ -165,7 +165,8 @@ local function Corta()
     return C and DF.PersonajeContraida and C.Activa('inspeccion') and DF.PersonajeContraida
 end
 local function Medida()
-    if Corta() then return DF.Contraida.Medida() end
+    local corta = Corta()
+    if corta then return (corta.Medida or DF.Contraida.Medida)() end
     return Personaje.Medida()
 end
 
@@ -205,7 +206,8 @@ local function Colocar(v)
         if P and P.Sitio then suX, suY, suE = P.Sitio() end
         if suX then
             local C = DF.Contraida
-            local suAncho = (C and C.Activa() and C.Medida() or Personaje.Medida()) * suE
+            local PC = DF.PersonajeContraida
+            local suAncho = (C and C.Activa() and (PC and PC.Medida or C.Medida)() or Personaje.Medida()) * suE
             y = suY
             if suX + suAncho + HUECO <= x then
                 x = suX + suAncho + HUECO

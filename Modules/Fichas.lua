@@ -111,7 +111,8 @@ local function NivelDebajo(self, f)
 end
 
 -- Letra de las líneas según el sitio que tengan
-function Base:Letra(paso) return paso >= 13 and 12 or paso >= 11 and 11 or 10 end
+-- (13 en la ventana a escala 0,9 es lo que mide la letra 12 de la descripción de los objetos)
+function Base:Letra(paso) return paso >= 14 and 13 or paso >= 13 and 12 or paso >= 11 and 11 or 10 end
 
 -- ¿El enlace trae encantamiento o alguna gema?
 function Fichas.ConMejoras(enlace)
@@ -268,8 +269,8 @@ Fichas.Modelo('ficha')
 
 -- «angosta»: la ficha de la ventana contraída. Icono más chico para dejar sitio a las dos
 -- casillas de cada fila; lo que falta, en corto si no cabe
-local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 38, margen = 7, borde = 3, letraNombre = 10,
-    renglon = 11, pasoMax = 12, lineas = 5, anchoNivel = 36 })
+local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 38, margen = 7, borde = 3, letraNombre = 12,
+    renglon = 13, pasoMax = 14, lineas = 5, anchoNivel = 36 })
 -- Icono cuadrado pegado arriba a la izquierda y el nivel abajo del todo, pegado al borde
 function Angosta:Icono(f)
     local lado = math.min(self.lado, (f.altoFicha or 64) - 6 - self.altoNivel - 2)
@@ -281,7 +282,7 @@ function Angosta:Nivel(f)
     f.marco:SetFrameLevel(f:GetFrameLevel() + 6)
     f.marco:SetPoint('TOPLEFT', f, 'TOPLEFT', x + (lado - self.anchoNivel) / 2, -((f.altoFicha or 64) - 3 - self.altoNivel))
 end
-function Angosta:Letra(paso) return paso >= 10 and 10 or 9 end
+function Angosta:Letra(paso) return paso >= 14 and 13 or paso >= 13 and 12 or paso >= 12 and 11 or paso >= 10 and 10 or 9 end
 function Angosta:Textos(f, libre)
     local r = {}
     TamLetra(f.lineas[1], 10)
@@ -296,7 +297,7 @@ function Angosta:Textos(f, libre)
 end
 
 -- «baja»: media ficha de alto. El nombre en una línea y debajo el encantamiento y las gemas
-local Baja = Fichas.Modelo('baja', 'angosta', { lado = 26, margen = 13, tope = 3, pasoMax = 11,
+local Baja = Fichas.Modelo('baja', 'angosta', { lado = 26, margen = 13, tope = 3, pasoMax = 11, letraNombre = 10, renglon = 11,
     lineas = 2, anchoNivel = 30, altoNivel = 12, bajoIcono = 0, letraNivel = 'GameFontHighlightSmall' })
 function Baja:Icono(f)
     return math.min(self.lado, (f.altoFicha or 37) - self.altoNivel - 4), 'TOPLEFT', 6, -3

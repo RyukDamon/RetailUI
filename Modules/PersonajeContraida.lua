@@ -10,7 +10,10 @@ if not (Personaje and Fichas) then return end
 local Corta = {}
 DF.PersonajeContraida = Corta
 
-local ANCHO_FICHA = 166 -- 24 más que antes por lado, sacados del centro (sobraba entre nombre y valor)
+-- Fichas anchas para que los bonos salgan con la letra de la descripción de los objetos: la
+-- pestaña Personaje contraída es EXTRA más ancha que la página del libro (las demás, no)
+local ANCHO_FICHA = 186
+local EXTRA = 48
 local ANCHO_DESPLEGADA = 190   -- camisa y tabardo, al abrir su lista
 local LADO = ANCHO_FICHA + 12 -- dónde empieza el centro
 Corta.ANCHO_FICHA, Corta.LADO = ANCHO_FICHA, LADO
@@ -25,7 +28,11 @@ local CORTO = {
 }
 function Corta.Corto(texto) return CORTO[texto] or texto:match('^(.-) /') or texto end
 
-local function Ancho() return (DF.Contraida.Medida()) - 24 end
+function Corta.Medida()
+    local ancho, alto = DF.Contraida.Medida()
+    return ancho + EXTRA, alto
+end
+local function Ancho() return (Corta.Medida()) - 24 end
 function Corta.AnchoCentro() return Ancho() - 2 * LADO end
 
 -- Botones de arriba del centro
