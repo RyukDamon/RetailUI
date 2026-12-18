@@ -154,13 +154,28 @@ local LETRAS = {
     SHAMAN = { sanador = 'j', dps = 'k' }, DRUID = { tanque = 'l', sanador = 'm', dps = 'n' },
     PRIEST = { sanador = 'o', dps = 'p' }, MAGE = { dps = 'q' }, WARLOCK = { dps = 'r' },
 }
--- Según la lista: true o false si el objeto está en ella; nil si no está (se decide por sus datos).
--- Solo cuenta lo principal (letra en mayúscula, 5 estrellas): lo secundario queda en «Todos los objetos»
-function Filtro.SegunLista(objeto, clase, rol)
+-- Letras del objeto en la lista (nil si no está)
+local function LetrasDe(objeto)
     local lista = DF.BotinClases
     local id = tonumber(objeto) or tonumber(tostring(objeto):match('item:(%d+)'))
-    local letras = lista and id and lista[id]
+    return lista and id and lista[id]
+end
+
+-- Según la lista: true o false si el objeto está en ella; nil si no está (se decide por sus datos).
+-- La lista ya tiene en cuenta armadura, armas y clases (en minúscula sirve, en mayúscula es BiS)
+function Filtro.SegunLista(objeto, clase, rol)
+    local letras = LetrasDe(objeto)
     if not (letras and LETRAS[clase]) then return nil end
+    for r, letra in pairs(LETRAS[clase]) do
+        if (not rol or r == rol) and (letras:find(letra, 1, true) or letras:find(letra:upper(), 1, true)) then return true end
+    end
+    return false
+end
+
+-- ¿Es BiS para esa clase (y rol, si se da)? Según los equipos de WoWSims
+function Filtro.EsBis(objeto, clase, rol)
+    local letras = LetrasDe(objeto)
+    if not (letras and LETRAS[clase]) then return false end
     for r, letra in pairs(LETRAS[clase]) do
         if (not rol or r == rol) and letras:find(letra:upper(), 1, true) then return true end
     end
@@ -170,10 +185,10 @@ end
 -- ¿El objeto le sirve a esa clase (y rol, si se da)? nil si aún no se sabe (sin datos)
 function Filtro.Sirve(objeto, clase, rol)
     if not clase then return true end
-    -- Lista de ClassLoot: decide el rol, pero después de mirar armadura y armas (la lista da
-    -- piezas de otra armadura como «secundarias», malla al DK por ejemplo)
+    -- Lista de Datos\BotinClases.lua: si el objeto está, decide ella (incluye las piezas BiS de
+    -- otra armadura, como los guantes de cuero de los guerreros en ICC)
     local segun = Filtro.SegunLista(objeto, clase, rol)
-    if segun == false then return false end
+    if segun ~= nil then return segun end
     local _, enlace, _, _, _, tipo, subtipo, _, ranura = GetItemInfo(objeto)
     if not enlace then return nil end
     -- Línea «Clases:» del objeto
@@ -199,7 +214,6 @@ function Filtro.Sirve(objeto, clase, rol)
         -- No se equipa (fichas, monturas, patrones): solo cuenta la línea «Clases:»
         return true
     end
-    if segun ~= nil then return segun end
     local perfil = Filtro.Perfil(enlace)
     if rol then return SirvePerfil(perfil, clase, rol) and true or false end
     for r in pairs(ROLES[clase]) do

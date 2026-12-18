@@ -497,6 +497,16 @@ local function NuevoObjeto(hijo)
     b.ranura = Mapa.Texto(b, 'GameFontHighlightSmall', 10)
     b.ranura:SetPoint('BOTTOMLEFT', 42, 4)
     b.ranura:SetTextColor(0.92, 0.88, 0.78)
+    -- Marca «BiS» arriba a la derecha (lo mejor para tu rama según WoWSims)
+    b.bis = Mapa.Texto(b, 'GameFontNormalSmall', 10)
+    b.bis:SetPoint('TOPRIGHT', -8, -4)
+    b.bis:SetText('BiS')
+    b.bis:SetTextColor(1, 0.5, 0)
+    b.bis:Hide()
+    function b:MarcarBis(si)
+        if si then self.bis:Show() else self.bis:Hide() end
+        self.texto:SetWidth(FILA - 14 - 48 - (si and 26 or 0))
+    end
     b.tipo = Mapa.Texto(b, 'GameFontHighlightSmall', 10)
     b.tipo:SetPoint('BOTTOMRIGHT', -8, 4)
     b.tipo:SetJustifyH('RIGHT')
@@ -991,6 +1001,9 @@ local function CrearFicha(f, hijo)
                 if DF.BotinFiltro then self.filtro:SetText(TextoFiltro(id)); self.filtro:Show() end
                 y = y - 26
                 local clase, rol = FiltroBotin(id)
+                -- La marca BiS es para la clase del filtro o, con «Todos», para la tuya y tu rol
+                local claseBis, rolBis = clase, rol
+                if not claseBis and DF.BotinFiltro then claseBis, rolBis = DF.BotinFiltro.Tuyo() end
                 local n = 0
                 for _, objeto in ipairs(Objetos(self.elegida)) do
                     local sirve = not clase or DF.BotinFiltro.Sirve(objeto, clase, rol)
@@ -1001,6 +1014,7 @@ local function CrearFicha(f, hijo)
                         b:ClearAllPoints(); b:SetPoint('TOPLEFT', 8, y)
                         b.pedido = nil
                         if not b:Poner(objeto) then faltan[#faltan + 1] = b; self.filtrando = clase ~= nil end
+                        b:MarcarBis(claseBis and DF.BotinFiltro.EsBis and DF.BotinFiltro.EsBis(objeto, claseBis, rolBis))
                         b:Show()
                         y = y - ALTO_OBJETO
                     end
