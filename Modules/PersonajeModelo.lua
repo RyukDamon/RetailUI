@@ -18,13 +18,13 @@ local moviendo, desdeX, desdeY -- modelo que se mueve y posición del ratón
 
 -- En la ventana contraída tu modelo empieza más cerca, y se recuerda cómo lo dejes
 -- (el centro contraído es angosto y el modelo se veía chico; 0,2 era poco)
-local CERCA = 0.6
+local CERCA = 0.8
 Modelo.CERCA = CERCA
 local function Recordado(m)
     if m ~= _G.CharacterModelFrame or not (DF.Contraida and DF.PersonajeContraida and DF.Contraida.Activa()) then return end
     local db = Personaje.Ajustes()
-    -- modeloV 2: lo guardado con el acercamiento viejo vuelve a empezar con el nuevo
-    if db and (not db.modelo or db.modeloV ~= 2) then db.modelo = { CERCA, 0, 0 }; db.modeloV = 2 end
+    -- modeloV 3: lo guardado con el acercamiento viejo vuelve a empezar con el nuevo
+    if db and (not db.modelo or db.modeloV ~= 3) then db.modelo = { CERCA, 0, 0 }; db.modeloV = 3 end
     return db and db.modelo
 end
 local function Recordar(m)
@@ -100,9 +100,16 @@ function Modelo.Enganchar(m)
     m:SetScript('OnMouseWheel', function(self, d) Modelo.Zoom(self, (zoom[self] or 0) + d * 0.1); Recordar(self) end)
     -- El juego vuelve a cargar el modelo (al abrir, al cambiar de equipo) y lo deja sin acercar:
     -- si pasa, se vuelve a poner como estaba
-    m:HookScript('OnUpdate', function(self)
+    -- Al mostrarse, durante medio segundo se vuelve a poner siempre (el modelo tarda en cargar)
+    m:HookScript('OnShow', function(self) self.reponer = 0.5 end)
+    m:HookScript('OnUpdate', function(self, dt)
         local z = zoom[self]
-        if z and z ~= 0 and self.GetPosition then
+        local r = rawget(self, 'reponer')
+        if r then
+            r = r - (dt or 0)
+            self.reponer = r > 0 and r or nil
+            Colocar(self)
+        elseif z and z ~= 0 and self.GetPosition then
             local x = self:GetPosition()
             if x and math.abs(x - z) > 0.001 then Colocar(self) end
         end
@@ -161,7 +168,7 @@ function Modelo.Fondo(m, unidad)
     local nombre = MISMO[raza] or archivo
     local ruta = 'Interface\\DressUpFrame\\DressUpBackground-' .. nombre
     for i = 1, 4 do f.piezas[i]:SetTexture(ruta .. i) end
-    f.sombra:SetAlpha(OSCURO[raza] or 0.7)
+    f.sombra:SetAlpha(0) -- sin capa oscura (antes: OSCURO[raza] or 0.7, como Retail)
     Ajustar(f)
     f:Show()
 end
