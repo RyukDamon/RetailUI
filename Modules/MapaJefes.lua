@@ -647,6 +647,11 @@ local function TextoFiltro(id)
     return F.NombreClase(clase) .. (rol and ('  ·  ' .. ROL_TEXTO[rol]) or '')
 end
 
+-- Pestañas de la página del jefe, en orden
+local PESTANAS_JEFE_ORDEN = { 'botin', 'habilidades', 'modelo' }
+local PESTANAS_JEFE = { botin = 'Botín', habilidades = 'Habilidades', modelo = 'Modelo' }
+local ALTO_MODELO = 260
+
 local function CrearFicha(f, hijo)
     local d = CreateFrame('Frame', nil, hijo)
     d:SetPoint('TOPLEFT'); d:SetWidth(FILA); d:SetHeight(10)
@@ -677,7 +682,8 @@ local function CrearFicha(f, hijo)
     -- Modelo 3D: arrastrar para girar, rueda para acercar. Si el juego no conoce a la
     -- criatura (nunca la viste), se ve su busto
     d.caja = CreateFrame('Frame', nil, d)
-    d.caja:SetWidth(FILA - 16); d.caja:SetHeight(150)
+    d.caja:SetWidth(FILA - 16); d.caja:SetHeight(ALTO_MODELO)
+    d.caja:Hide()
     d.caja:SetBackdrop({ bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background', edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
         tile = true, tileSize = 16, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
     d.caja:SetBackdropColor(0.08, 0.07, 0.09, 1)
@@ -744,17 +750,17 @@ local function CrearFicha(f, hijo)
 
     -- Pestañas
     d.pestanas = {}
-    for k, texto in ipairs({ 'Habilidades', 'Botín' }) do
-        local p = Boton(d, 'RetailUIJefePestana' .. k, texto, k == 1 and 100 or 70)
+    for k, nombre in ipairs(PESTANAS_JEFE_ORDEN) do
+        local p = Boton(d, 'RetailUIJefePestana' .. k, PESTANAS_JEFE[nombre], nombre == 'habilidades' and 100 or 70)
         p:SetScript('OnClick', function()
             local db = Mapa.Ajustes and Mapa.Ajustes()
-            if db then db.pestanaJefe = k end
-            d.pestana = k
+            if db then db.pestanaJefe = nombre end
+            d.pestana = nombre
             f:Refrescar()
         end)
+        if k > 1 then p:SetPoint('LEFT', d.pestanas[k - 1], 'RIGHT', 4, 0) end
         d.pestanas[k] = p
     end
-    d.pestanas[2]:SetPoint('LEFT', d.pestanas[1], 'RIGHT', 4, 0)
 
     -- Botín: dificultad y filtro
     d.dificultad = Boton(d, 'RetailUIJefeDificultad', '', 112)
@@ -868,42 +874,51 @@ local function CrearFicha(f, hijo)
         self.datos:SetText(table.concat(partes, '  ·  ') .. (#nombres > 0 and ('\n' .. table.concat(nombres, ', ')) or ''))
         if Posicion(id, e) then self.verMapa:Show() else self.verMapa:Hide() end
         local y = -50 - (#nombres > 0 and 26 or 12)
-        -- Modelo (solo se pide otra vez al cambiar de jefe)
-        self.caja:ClearAllPoints(); self.caja:SetPoint('TOPLEFT', 8, y)
-        PonerRetrato(self.retrato, id, e)
-        self.retrato:ClearAllPoints(); self.retrato:SetPoint('CENTER')
-        if self.retrato:GetWidth() < 50 then self.retrato:SetWidth(64); self.retrato:SetHeight(64)
-        else self.retrato:SetWidth(200); self.retrato:SetHeight(100) end
-        local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
-        local archivo = datos and datos.modelo
-        if cambio then
-            self.modelo.zoom, self.modelo.facing = 0, 0
-            local intentos = {}
-            if npc then
-                intentos[1] = { 'criatura', npc, 0.4 }
-                intentos[2] = { 'criatura', npc, 1 }
-            end
-            if archivo then intentos[#intentos + 1] = { 'archivo', archivo, 0.6 } end
-            self.modelo.intentos = intentos
-            self.retrato:Show()
-            self.modelo:Cargar(1)
-        end
-        self.ayudaModelo:SetText((npc or archivo) and 'Arrastra para girar · rueda para acercar' or '')
-        y = y - 158
-        -- Pestañas
+        -- Pestañas (la última que se usó)
         local db = Mapa.Ajustes and Mapa.Ajustes()
-        self.pestana = self.pestana or (db and db.pestanaJefe) or 1
+        local guardada = db and db.pestanaJefe
+        if not PESTANAS_JEFE[guardada] then guardada = nil end
+        self.pestana = self.pestana or guardada or 'botin'
         self.pestanas[1]:ClearAllPoints(); self.pestanas[1]:SetPoint('TOPLEFT', 8, y)
         for k, p in ipairs(self.pestanas) do
-            if k == self.pestana then p:LockHighlight() else p:UnlockHighlight() end
+            if PESTANAS_JEFE_ORDEN[k] == self.pestana then p:LockHighlight() else p:UnlockHighlight() end
         end
         y = y - 28
+        -- Modelo: solo en su pestaña; se pide cada vez que se abre
+        local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
+        local archivo = datos and datos.modelo
+        if self.pestana == 'modelo' then
+            self.caja:ClearAllPoints(); self.caja:SetPoint('TOPLEFT', 8, y); self.caja:Show()
+            PonerRetrato(self.retrato, id, e)
+            self.retrato:ClearAllPoints(); self.retrato:SetPoint('CENTER')
+            if self.retrato:GetWidth() < 50 then self.retrato:SetWidth(64); self.retrato:SetHeight(64)
+            else self.retrato:SetWidth(200); self.retrato:SetHeight(100) end
+            if self.modeloDe ~= e then
+                self.modeloDe = e
+                self.modelo.zoom, self.modelo.facing = 0, 0
+                local intentos = {}
+                if npc then
+                    intentos[1] = { 'criatura', npc, 0.4 }
+                    intentos[2] = { 'criatura', npc, 1 }
+                end
+                if archivo then intentos[#intentos + 1] = { 'archivo', archivo, 0.6 } end
+                self.modelo.intentos = intentos
+                self.retrato:Show()
+                self.modelo:Cargar(1)
+            end
+            self.ayudaModelo:SetText((npc or archivo) and 'Arrastra para girar · rueda para acercar' or 'No se conoce el NPC de este jefe.')
+            y = y - ALTO_MODELO - 8
+        else
+            self.caja:Hide()
+            self.modelo:Hide(); self.modelo.esperar = nil; self.modelo.cargado = false
+            self.modeloDe = nil
+        end
         for _, b in ipairs(self.filas) do b:Hide() end
         for _, b in ipairs(self.habs) do b:Hide() end
         faltan = {}
         self.vacio:Hide(); self.ayuda:Hide(); self.dificultad:Hide(); self.filtro:Hide()
         self.filtrando = false
-        if self.pestana == 1 then
+        if self.pestana == 'habilidades' then
             local tuRol
             if DF.BotinFiltro then tuRol = select(2, DF.BotinFiltro.Tuyo()) end
             local lista = Habilidades(e, tuRol)
@@ -921,7 +936,7 @@ local function CrearFicha(f, hijo)
                 end
             end
             self.ayuda:SetText('Lo de tu rol va primero · habilidades sacadas de DBM')
-        else
+        elseif self.pestana == 'botin' then
             self.botin = Mapa.BotinDe(id, e)
             if not self.botin then
                 self.vacio:SetText('No hay botín conocido para este jefe.')
@@ -957,8 +972,10 @@ local function CrearFicha(f, hijo)
                 self.ayuda:SetText('Mayús + clic: enlazar  ·  Ctrl + clic: probador')
             end
         end
-        self.ayuda:ClearAllPoints(); self.ayuda:SetPoint('TOPLEFT', 10, y - 2); self.ayuda:Show()
-        y = y - 20
+        if self.pestana ~= 'modelo' then
+            self.ayuda:ClearAllPoints(); self.ayuda:SetPoint('TOPLEFT', 10, y - 2); self.ayuda:Show()
+            y = y - 20
+        end
         self:SetHeight(-y)
         return -y
     end
@@ -966,7 +983,7 @@ local function CrearFicha(f, hijo)
     -- página se vuelve a pedir
     d:SetScript('OnHide', function()
         d.modelo:Hide(); d.modelo.esperar = nil; d.modelo.cargado = false
-        d.e = nil
+        d.e, d.modeloDe = nil, nil
     end)
     d:Hide()
     return d
