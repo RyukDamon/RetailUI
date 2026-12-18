@@ -305,7 +305,8 @@ local function Guardar(f)
     local puntos = {}
     for i = 1, (f.GetNumPoints and f:GetNumPoints() or 0) do puntos[i] = { f:GetPoint(i) } end
     originales[f] = { padre = f:GetParent(), puntos = puntos, nivel = f:GetFrameLevel(),
-        escala = f.GetScale and f:GetScale() or 1 }
+        escala = f.GetScale and f:GetScale() or 1,
+        ancho = f.GetWidth and f:GetWidth(), alto = f.GetHeight and f:GetHeight() }
 end
 Personaje.GuardarMarco = Guardar
 
@@ -373,10 +374,24 @@ end
 
 -- El hueco del juego en su ficha, donde y del tamaño que diga el modelo
 function Personaje.ColocarHueco(b, fila, s)
-    local lado, punto, x, y = fila.modelo:Icono(fila)
-    local escala = lado / (LADO_JUEGO[s] or 37)
+    local lado, punto, x, y, alto = fila.modelo:Icono(fila)
+    alto = alto or lado
+    local base = LADO_JUEGO[s] or 37
+    local escala = lado / base
     Llevar(b, fila, punto, fila, punto, x / escala, y / escala)
     b:SetScale(escala)
+    -- Icono alto (ficha angosta): el hueco se estira hacia abajo y su dibujo se recorta de los lados
+    b:SetWidth(base); b:SetHeight(base * alto / lado)
+    local icono = _G[(b:GetName() or '') .. 'IconTexture']
+    if icono and icono.SetTexCoord then icono:SetTexCoord(Fichas.Recorte(lado, alto)) end
+    -- Su borde (64 x 64 centrado en el original) se estira con él
+    local borde = b.GetNormalTexture and b:GetNormalTexture()
+    if borde then
+        local m = base * 27 / 74
+        borde:ClearAllPoints()
+        borde:SetPoint('TOPLEFT', b, 'TOPLEFT', -m, m - 1)
+        borde:SetPoint('BOTTOMRIGHT', b, 'BOTTOMRIGHT', m, -m - 1)
+    end
     if s == 'Ammo' then QuitarAdorno(b) end
 end
 
@@ -440,6 +455,14 @@ local function Devolver()
         for _, p in ipairs(o.puntos) do f:SetPoint(unpack(p)) end
         if o.nivel then f:SetFrameLevel(o.nivel) end
         if o.escala and f.SetScale then f:SetScale(o.escala) end
+        if o.ancho and o.alto and f.SetWidth then f:SetWidth(o.ancho); f:SetHeight(o.alto) end
+        local icono = f.GetName and f:GetName() and _G[f:GetName() .. 'IconTexture']
+        if icono and icono.SetTexCoord then icono:SetTexCoord(0, 1, 0, 1) end
+        local borde = icono and f.GetNormalTexture and f:GetNormalTexture()
+        if borde then
+            borde:ClearAllPoints(); borde:SetWidth(64); borde:SetHeight(64)
+            borde:SetPoint('CENTER', f, 'CENTER', 0, -1)
+        end
     end
     Vertical()
     PonerAdorno()

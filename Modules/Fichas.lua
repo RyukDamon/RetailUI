@@ -297,10 +297,22 @@ Fichas.Modelo('ficha')
 -- casillas de cada fila; lo que falta, en corto si no cabe
 local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 38, margen = 7, borde = 3, letraNombre = 12,
     renglon = 13, pasoMax = 14, lineas = 5, anchoNivel = 36 })
--- Icono cuadrado pegado arriba a la izquierda y el nivel abajo del todo, pegado al borde
+-- Icono pegado arriba a la izquierda y el nivel abajo del todo, pegado al borde. El icono es alto:
+-- baja hasta tocar el nivel (quinto valor: su alto), recortado de los lados para no deformarse
 function Angosta:Icono(f)
-    local lado = math.min(self.lado, (f.altoFicha or 64) - 6 - self.altoNivel - 2)
-    return f.anchoFicha < 125 and math.min(lado, 32) or lado, 'TOPLEFT', 3, -3
+    local alto = (f.altoFicha or 64) - 6 - self.altoNivel
+    local lado = math.min(self.lado, alto - 2)
+    if f.anchoFicha < 125 then lado = math.min(lado, 32) end
+    return lado, 'TOPLEFT', 3, -3, math.max(lado, alto)
+end
+
+-- Coordenadas para un icono de ancho x alto sin deformarlo: se recortan los lados. «borde»: lo que
+-- se quita de cada orilla del dibujo (0,07 quita el marco de los iconos del juego)
+function Fichas.Recorte(ancho, alto, borde)
+    borde = borde or 0
+    local visible = (1 - 2 * borde) * math.min(1, ancho / alto)
+    local l = 0.5 - visible / 2
+    return l, 1 - l, borde, 1 - borde
 end
 function Angosta:Nivel(f)
     local lado, _, x = self:Icono(f)
@@ -361,15 +373,18 @@ function Metodos:Acomodar()
     m:Acomodar(self)
     local c = self.color
     self.objeto:SetTextColor(c[1], c[2], c[3])
-    local lado, punto, x, y = m:Icono(self)
-    self.ladoIcono = lado
+    local lado, punto, x, y, altoI = m:Icono(self)
+    altoI = altoI or lado
+    local altoAntes = rawget(self, 'altoIcono')
+    self.ladoIcono, self.altoIcono = lado, altoI
     if self.conIcono then
         self.icono:ClearAllPoints()
-        self.icono:SetWidth(lado); self.icono:SetHeight(lado)
+        self.icono:SetWidth(lado); self.icono:SetHeight(altoI)
+        self.icono:SetTexCoord(Fichas.Recorte(lado, altoI, 0.07))
         self.icono:SetPoint(punto, self, punto, x, y)
     end
     -- Quien pone el icono por su cuenta (el hueco del juego) lo recoloca aquí
-    if (antes ~= m or ladoAntes ~= lado) and self.alCambiar then self.alCambiar(self) end
+    if (antes ~= m or ladoAntes ~= lado or altoAntes ~= altoI) and self.alCambiar then self.alCambiar(self) end
 end
 
 function Metodos:UsarModelo(nombre)
