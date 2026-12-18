@@ -54,7 +54,8 @@ local SOSTENER = Lista('PALADIN', 'SHAMAN', 'DRUID', 'PRIEST', 'MAGE', 'WARLOCK'
 -- Nombres del juego (en el idioma del cliente) -> número de subclase
 local subclases
 local function Subclases()
-    if subclases then return subclases end
+    -- Se guardan solo si el juego ya dio los nombres (si no, se vuelven a pedir)
+    if subclases and subclases.arma then return subclases end
     subclases = { arma = nil, armadura = nil, armas = {}, armaduras = {} }
     if GetAuctionItemClasses then
         local clases = { GetAuctionItemClasses() }
@@ -168,9 +169,10 @@ end
 -- ¿El objeto le sirve a esa clase (y rol, si se da)? nil si aún no se sabe (sin datos)
 function Filtro.Sirve(objeto, clase, rol)
     if not clase then return true end
-    -- Los objetos de banda que trae la lista de ClassLoot: lo que dice la lista
+    -- Lista de ClassLoot: decide el rol, pero después de mirar armadura y armas (la lista da
+    -- piezas de otra armadura como «secundarias», malla al DK por ejemplo)
     local segun = Filtro.SegunLista(objeto, clase, rol)
-    if segun ~= nil then return segun end
+    if segun == false then return false end
     local _, enlace, _, _, _, tipo, subtipo, _, ranura = GetItemInfo(objeto)
     if not enlace then return nil end
     -- Línea «Clases:» del objeto
@@ -196,6 +198,7 @@ function Filtro.Sirve(objeto, clase, rol)
         -- No se equipa (fichas, monturas, patrones): solo cuenta la línea «Clases:»
         return true
     end
+    if segun ~= nil then return segun end
     local perfil = Filtro.Perfil(enlace)
     if rol then return SirvePerfil(perfil, clase, rol) and true or false end
     for r in pairs(ROLES[clase]) do
