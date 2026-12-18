@@ -38,6 +38,29 @@ function Mapa.RetratoJefe(id, e)
     return n and (RETRATOS .. n .. '.blp') or nil
 end
 
+-- Busto grande de la Guía de aventura (pestaña Modelo de la página del jefe)
+local GRANDES = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\JefesGrandes\\'
+function Mapa.BustoJefe(id, e)
+    local m = e and DF.RetratosJefes and DF.RetratosJefes[id]
+    local n = m and m[e.n]
+    return n and (GRANDES .. n .. '.blp') or nil
+end
+
+-- ¿El juego tiene la criatura en su caché? Un enlace «unit:» solo se muestra si la conoce
+-- (no le pregunta al servidor), como hace _NPCScan. Sin ella no se puede dibujar su modelo
+local lectorCache
+function Mapa.CriaturaEnCache(npc)
+    if not npc then return false end
+    if not lectorCache then
+        lectorCache = CreateFrame('GameTooltip', 'RetailUIJefesCache', nil, 'GameTooltipTemplate')
+    end
+    lectorCache:SetOwner(WorldFrame, 'ANCHOR_NONE')
+    lectorCache:SetHyperlink(('unit:0xF5300%05X000000'):format(npc))
+    local hay = lectorCache:IsShown() and true or false
+    lectorCache:Hide()
+    return hay
+end
+
 -- Pone un retrato en una textura (redondo si es un icono cuadrado del juego)
 function Mapa.PonerRetratoEn(t, ruta, cuadrado)
     t:SetTexCoord(0, 1, 0, 1)
@@ -874,30 +897,37 @@ local function CrearFicha(f, hijo)
         self.datos:SetText(table.concat(partes, '  ·  ') .. (#nombres > 0 and ('\n' .. table.concat(nombres, ', ')) or ''))
         if Posicion(id, e) then self.verMapa:Show() else self.verMapa:Hide() end
         local y = -50 - (#nombres > 0 and 26 or 12)
+        -- Modelo si el juego conoce la criatura (o DBM trae su archivo); si no, el busto de la
+        -- Guía; sin ninguno de los dos, la pestaña Modelo no sale
+        local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
+        local archivo = datos and datos.modelo
+        local enCache = Mapa.CriaturaEnCache(npc)
+        local busto = Mapa.BustoJefe(id, e)
+        local hayModelo = enCache or archivo ~= nil
+        if hayModelo or busto then self.pestanas[3]:Show() else self.pestanas[3]:Hide() end
         -- Pestañas (la última que se usó)
         local db = Mapa.Ajustes and Mapa.Ajustes()
         local guardada = db and db.pestanaJefe
         if not PESTANAS_JEFE[guardada] then guardada = nil end
         self.pestana = self.pestana or guardada or 'botin'
+        if self.pestana == 'modelo' and not (hayModelo or busto) then self.pestana = 'botin' end
         self.pestanas[1]:ClearAllPoints(); self.pestanas[1]:SetPoint('TOPLEFT', 8, y)
         for k, p in ipairs(self.pestanas) do
             if PESTANAS_JEFE_ORDEN[k] == self.pestana then p:LockHighlight() else p:UnlockHighlight() end
         end
         y = y - 28
-        -- Modelo: solo en su pestaña; se pide cada vez que se abre
-        local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
-        local archivo = datos and datos.modelo
+        -- Modelo: solo en su pestaña; se pide cada vez que se abre. Detrás, el busto
         if self.pestana == 'modelo' then
             self.caja:ClearAllPoints(); self.caja:SetPoint('TOPLEFT', 8, y); self.caja:Show()
-            PonerRetrato(self.retrato, id, e)
             self.retrato:ClearAllPoints(); self.retrato:SetPoint('CENTER')
-            if self.retrato:GetWidth() < 50 then self.retrato:SetWidth(64); self.retrato:SetHeight(64)
-            else self.retrato:SetWidth(200); self.retrato:SetHeight(100) end
+            self.retrato:SetWidth(FILA - 40); self.retrato:SetHeight((FILA - 40) / 2)
+            self.retrato:SetTexCoord(0, 1, 0, 1)
+            self.retrato:SetTexture(busto)
             if self.modeloDe ~= e then
                 self.modeloDe = e
                 self.modelo.zoom, self.modelo.facing = 0, 0
                 local intentos = {}
-                if npc then
+                if enCache then
                     intentos[1] = { 'criatura', npc, 0.4 }
                     intentos[2] = { 'criatura', npc, 1 }
                 end
@@ -906,7 +936,7 @@ local function CrearFicha(f, hijo)
                 self.retrato:Show()
                 self.modelo:Cargar(1)
             end
-            self.ayudaModelo:SetText((npc or archivo) and 'Arrastra para girar · rueda para acercar' or 'No se conoce el NPC de este jefe.')
+            self.ayudaModelo:SetText(hayModelo and 'Arrastra para girar · rueda para acercar' or 'Retrato de la Guía de aventura')
             y = y - ALTO_MODELO - 8
         else
             self.caja:Hide()
