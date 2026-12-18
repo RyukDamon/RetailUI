@@ -1525,6 +1525,9 @@ local function AbrirParaGlifo()
     if not ventana then CrearVentana() end
     grupoVisto = nil
     if not ventana:IsShown() then ventana:Show() else Refrescar() end
+    -- Contraída se ve una página a la vez: la de los glifos (al mostrarse vuelve a la rama)
+    ventana.elegida = 'glifos'
+    Refrescar()
 end
 
 local function Reemplazar(si)
