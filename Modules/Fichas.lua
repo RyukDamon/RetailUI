@@ -355,6 +355,19 @@ function Icono:Acomodar(f)
     for _, l in ipairs(f.lineas2) do l:Hide() end
 end
 
+-- «municion»: la casilla de la munición dentro de la ficha del arma a distancia, en su esquina de
+-- abajo a la derecha: el icono arriba y la cantidad debajo
+local Municion = Fichas.Modelo('municion', 'icono')
+function Municion:Icono(f) return (f.anchoFicha or 30) - 4, 'TOP', 0, -2 end
+function Municion:Acomodar(f)
+    Icono.Acomodar(self, f)
+    f.marco:ClearAllPoints()
+    f.marco:SetWidth(f.anchoFicha); f.marco:SetHeight(12)
+    f.marco:SetPoint('BOTTOM', f, 'BOTTOM', 0, 1)
+    f.marco:SetFrameLevel(f:GetFrameLevel() + 6)
+    f.marco:Show()
+end
+
 -----------------------------------
 -- La ficha: estos métodos los lleva cada una
 
@@ -497,7 +510,7 @@ local ARRIBA = 16 -- el retrato de la ventana asoma en esa esquina
 -- de los pies, los anillos y los abalorios uno encima de otro hasta abajo del todo; las armas
 -- llenan lo que queda a su izquierda, con la munición en una casilla a su derecha
 local SUELTOS = { 'Finger0', 'Finger1', 'Trinket0', 'Trinket1' }
-local LADO_MUNICION = 50
+local ANCHO_MUNICION = 30 -- la casilla de la munición, dentro de la del arma a distancia
 
 -- Pone una ficha (o las dos de 'Anillos' y 'Abalorios') en su sitio. fichas: por hueco
 function Fichas.Colocar(padre, fichas, clave, x, y, ancho, alto)
@@ -540,15 +553,34 @@ function Fichas.Contraida(padre, fichas, ancho, alto, anchoFicha, sinSecundaria,
     for k, s in ipairs(SUELTOS) do Fichas.Colocar(padre, fichas, s, derecha, y - (k - 1) * bajo, anchoFicha, bajo - 3) end
     y = -ARRIBA - #IZQUIERDA * paso
     local x, hasta = 6, derecha - 3
-    if conMunicion then
-        hasta = hasta - LADO_MUNICION - 3
-        fichas.Ammo:UsarModelo('icono')
-        Fichas.Colocar(padre, fichas, 'Ammo', hasta + 3, y - (paso - 3 - LADO_MUNICION) / 2, LADO_MUNICION, LADO_MUNICION)
-    end
     local armas = sinSecundaria and { 'MainHand', 'Ranged' } or ABAJO
     if sinSecundaria then fichas.SecondaryHand:Hide() end
     local cada = math.floor((hasta - x - (#armas - 1) * 3) / #armas)
     for k, s in ipairs(armas) do Fichas.Colocar(padre, fichas, s, x + (k - 1) * (cada + 3), y, cada, paso - 3) end
+    -- La munición, dentro de la ficha del arma a distancia (si es arco, ballesta o arma de fuego)
+    local m, r = fichas.Ammo, fichas.Ranged
+    if not (m and r) then return end -- la del inspeccionado no tiene munición
+    if conMunicion and Fichas.UsaMunicion(r.datos and r.datos.enlace) then
+        m:UsarModelo('municion')
+        m:ClearAllPoints()
+        m:SetPoint('BOTTOMRIGHT', r, 'BOTTOMRIGHT', -3, 3)
+        m:Medidas(ANCHO_MUNICION, ANCHO_MUNICION - 4 + 15)
+        m:SetFrameLevel(r:GetFrameLevel() + 8)
+        m:Show()
+    else
+        m:Hide()
+    end
+end
+
+-- ¿El arma a distancia gasta munición? Arcos, ballestas y armas de fuego (no varitas ni arrojadizas)
+local CON_MUNICION = { 'arco', 'ballesta', 'fuego', 'bow', 'gun' }
+function Fichas.UsaMunicion(enlace)
+    if not enlace then return false end
+    local _, _, _, _, _, _, subtipo, _, lugar = GetItemInfo(enlace)
+    if lugar == 'INVTYPE_RANGED' then return true end -- arcos
+    subtipo = (subtipo or ''):lower()
+    for _, p in ipairs(CON_MUNICION) do if subtipo:find(p, 1, true) then return true end end
+    return false
 end
 
 -- sinSecundaria: se esconde y las otras armas se reparten su sitio
