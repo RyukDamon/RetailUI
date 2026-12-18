@@ -11,7 +11,7 @@ Interfaz al estilo del WoW actual (Retail) para el cliente **3.3.5a (Wrath of th
 
 ## Instalación
 
-1. Descarga el archivo `RetailUI-vX.X.zip` desde la sección **Releases** del repositorio.
+1. Descarga el archivo `RetailUI-v1.1.zip` (o el de la versión más nueva) desde la sección **Releases** del repositorio.
 2. Descomprímelo **dentro de** `World of Warcraft\Interface\AddOns\`.
    Quedan dos carpetas, las dos hacen falta:
    - `Interface\AddOns\RetailUI\RetailUI.toc`
@@ -31,28 +31,33 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Barras de acción, minimapa, marcos de unidad, barra de lanzamiento, micromenú y bolsas** al estilo Retail.
 - **Marcos de grupo y banda** al estilo Retail, cada uno con su lugar, tamaño de ventana, tamaño de cuadros y opciones propias desde el modo edición.
 - **Mochila unificada** con buscador, monedas, llavero, brillo por calidad y nivel de objeto.
-- **Mapa en ventana** con la lista de misiones integrada.
+- **Mapa en ventana** como en Retail: lista de misiones integrada, buscador, filtros, zoom con la rueda, puntos de mazmorras, transportes, servicios y NPC de las capitales.
+- **Mapas de mazmorras y bandas** con los jefes numerados y sus retratos de la Guía de aventura (incluidas las 50 de Clásico y BC con sus pisos). Cada jefe tiene su página con **botín** por dificultad (filtrado por clase y rol, con marca BiS), **habilidades** por rol y **modelo 3D**.
 - **Seguimiento de misiones** al estilo Retail.
 - **Ventana de botín** moderna, **barras de tirada** y **historial de botín** por jefe (con base de datos de jefes y objetos).
 - **Medidor de combate** (daño, sanación, interrupciones y disipaciones), con combates guardados, total, detalle por hechizo y compartir en el chat.
-- **Personaje** (tecla **C**) en una ventana grande: equipo por categorías plegables, con gemas, encantamientos y nivel de cada pieza, y el conjunto activo en una lista desplegable (completo o cuántas piezas faltan); modelo con el título (clic para cambiarlo), GearScore y nivel de objeto; estadísticas en secciones plegables, con iconos, explicación al pasar el ratón y resistencias. Pestañas para el **libro de hechizos** (**P**), los **talentos** (**N**), las monedas, las habilidades y la reputación.
-- **Talentos** con los tres árboles juntos, glifos, doble especialización y **códigos para importar/exportar** (formato de la calculadora de Wowhead).
+- **Personaje** (tecla **C**): equipo en fichas con nombre, nivel, encantamiento y gemas en su color, en tres vistas (también una contraída, del ancho de una página); modelo 3D con el fondo de tu raza, el título (clic para cambiarlo), GearScore y nivel de objeto; munición dentro de la ficha del arma a distancia; estadísticas en secciones plegables, con iconos, explicación al pasar el ratón y resistencias; conjuntos de equipo. Pestañas para el **libro de hechizos** (**P**), los **talentos** (**N**), las monedas (repartidas entre los personajes de la cuenta), las habilidades y la reputación, como en Retail.
+- **Inspección** en su propia ventana, al lado de la tuya: equipo en fichas, modelo, hermandad, GearScore y sus talentos (con su código para copiarlos).
+- **Libro de hechizos** con el arte y el tamaño de Retail.
+- **Buscador de grupo** como en Retail: mazmorras y JcJ en una sola ventana, con el reloj de la espera y del desertor.
+- **Talentos** con los fondos de cada especialización, los tres árboles juntos, glifos (un glifo usado desde las bolsas abre esa página), doble especialización y **códigos para importar/exportar** (formato de la calculadora de Wowhead).
 - **Profesiones** con lista de recetas, búsqueda, filtros y materiales.
 - **Botón en el minimapa** con las **bandas guardadas de todos tus personajes** (como SavedInstances) y accesos rápidos.
 - **Modo edición** para mover las piezas de la interfaz y **escala** general.
-- Aspecto **negro** (usa los marcos de piedra del parche del cliente si lo tienes) o **dorado**.
+- Aspecto **negro** o **dorado**. Todo el arte va dentro del addon: no hace falta ningún parche del cliente (si tienes el de los marcos de piedra, el aspecto negro lo usa).
 
 ## Comandos
 
 | Comando | Qué hace |
 |---|---|
-| `/df` | Abre las opciones (cada sección es una pestaña desplegable, con su Activado y su Restablecer) |
-| `/editar` | Modo edición (mover piezas) |
+| `/df` o `/retailui` | Abre las opciones (cada sección es una pestaña desplegable, con su Activado y su Restablecer) |
+| `/editar` | Modo edición (mover piezas); también desde el menú del juego (**Esc → Modo edición**) |
 | `/escala` | Tamaño de la interfaz |
 | `/loot` o `/botin` | Historial de botín |
 | `/medidor` | Medidor de combate (`/medidor reiniciar` lo borra) |
 | `/personaje` | Ventana de personaje (también con la tecla **C**) |
 | `/talentos` | Ventana de talentos (también con la tecla **N**) |
+| `/hechizos` | Libro de hechizos (también con la tecla **P**) |
 | `/bandas` o `/rui` | Bandas guardadas de todos tus personajes y accesos |
 | `/mochila` | Activa o desactiva la mochila unificada |
 
@@ -110,5 +115,7 @@ Todo lo demás (ventana de botín, historial, medidor, talentos, profesiones, mo
 World of Warcraft y sus texturas son marcas y propiedad de Blizzard Entertainment. Este es un proyecto de fans, sin fines de lucro.
 
 ## Jefes colocados a mano: «Unir jefes.bat»
+
+> Esto es solo para quien edita los mapas: «Unir jefes.bat» y la carpeta `Herramientas` están en el repositorio, no en el zip de Releases. Los jefes ya colocados vienen dentro del addon.
 
 WoW guarda lo que se coloca en el mapa (jefes, entradas, salidas y pasos de piso) por cuenta, y un addon no puede leer las otras cuentas. Para que lo vean todas: salir del personaje o hacer `/reload`, doble clic en **Unir jefes.bat** (carpeta del addon) y `/reload` en el juego. Junta todas las cuentas en `Datos\Jefes.lua`; si dos cuentas colocaron lo mismo, gana la más reciente. Otras instalaciones del juego a unir van en `Herramientas\otras_carpetas.txt`. Necesita Python 3.
