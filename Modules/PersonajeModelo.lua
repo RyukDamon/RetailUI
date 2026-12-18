@@ -33,7 +33,14 @@ local function Recordado(m)
 end
 local function Recordar() end
 
+-- Mientras el juego carga el modelo, sin acercar ni mover: lo encuadra según dónde esté, y si
+-- ya está acercado lo deja chico, flotando o cortado. Pasado ese rato se pone donde toca
+local ESPERA = 0.25
 local function Colocar(m)
+    if rawget(m, 'esperar') then
+        if m.SetPosition then m:SetPosition(0, 0, 0) end
+        return
+    end
     local d = mov[m] or { 0, 0 }
     if m.SetPosition then m:SetPosition(zoom[m] or 0, d[1], d[2]) end
 end
@@ -101,27 +108,32 @@ function Modelo.Enganchar(m)
     m:SetScript('OnMouseWheel', function(self, d) Modelo.Zoom(self, (zoom[self] or 0) + d * 0.1); Recordar(self) end)
     -- El juego vuelve a cargar el modelo (al abrir, al cambiar de equipo) y lo deja sin acercar:
     -- si pasa, se vuelve a poner como estaba
-    -- Si el juego recarga el modelo estando acercado, al encuadrarlo cuenta ese acercamiento y aleja
-    -- la cámara: se vuelve a 0 antes de cada recarga y se acerca de nuevo después
+    -- Cada vez que el juego carga el modelo (SetUnit) o se muestra: un rato sin acercar
     if m.SetUnit then
         local original = m.SetUnit
         m.SetUnit = function(self, ...)
+            self.esperar = ESPERA
             if self.SetPosition then self:SetPosition(0, 0, 0) end
             original(self, ...)
-            self.reponer = 0.5
         end
     end
     m:HookScript('OnHide', function(self) if self.SetPosition then self:SetPosition(0, 0, 0) end end)
-    -- Al mostrarse, durante medio segundo se vuelve a poner siempre (el modelo tarda en cargar)
-    m:HookScript('OnShow', function(self) self.reponer = 0.5 end)
+    m:HookScript('OnShow', function(self)
+        self.esperar = ESPERA
+        if self.SetPosition then self:SetPosition(0, 0, 0) end
+    end)
     m:HookScript('OnUpdate', function(self, dt)
-        local z = zoom[self]
-        local r = rawget(self, 'reponer')
+        local r = rawget(self, 'esperar')
         if r then
             r = r - (dt or 0)
-            self.reponer = r > 0 and r or nil
+            if r > 0 then self.esperar = r return end
+            self.esperar = nil
             Colocar(self)
-        elseif z and z ~= 0 and self.GetPosition then
+            return
+        end
+        -- Si el juego lo devuelve a su sitio por su cuenta, se vuelve a poner como estaba
+        local z = zoom[self]
+        if z and z ~= 0 and self.GetPosition then
             local x = self:GetPosition()
             if x and math.abs(x - z) > 0.001 then Colocar(self) end
         end
