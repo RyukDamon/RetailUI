@@ -65,18 +65,38 @@ local function VestirRoles()
     end
 end
 
--- Fondo del recuadro: el de la mazmorra aleatoria oscura (como Retail) o el muro de la lista
-local function Fondo()
-    local t = LFDQueueFrameBackground
-    if not t then return end
-    if LFDQueueFrameRandom and LFDQueueFrameRandom:IsShown() then
-        t:SetTexture('Interface\\LFGFrame\\UI-LFG-BACKGROUND-RANDOMDUNGEON')
+-- Fondo del recuadro. El juego lo cambia desde varios sitios (al elegir el tipo, al llegar la
+-- información del servidor y al mostrarse la descripción, este último desde su XML, donde no se
+-- puede enganchar). En vez de pelearle cada cambio, su textura queda invisible y la nuestra copia
+-- la imagen que elige; el papel claro de la aleatoria normal se cambia por la oscura de Retail.
+local PAPEL = 'interface\\lfgframe\\ui-lfg-background-questpaper'
+local OSCURA = 'Interface\\LFGFrame\\UI-LFG-BACKGROUND-RANDOMDUNGEON'
+local fondo, rutaFondo
+
+local function Fondo(ruta)
+    if not fondo then return end
+    ruta = ruta or (LFDQueueFrameBackground and LFDQueueFrameBackground:GetTexture())
+    if type(ruta) ~= 'string' or ruta == '' then return end
+    local clave = ruta:lower():gsub('/', '\\'):gsub('%.blp$', '')
+    if clave == PAPEL then ruta = OSCURA end
+    if ruta ~= rutaFondo then
+        rutaFondo = ruta
+        fondo:SetTexture(ruta)
     end
-    t:ClearAllPoints()
-    t:SetPoint('TOPLEFT', Q, 'TOPLEFT', CAJA[1], CAJA[2])
-    t:SetPoint('BOTTOMRIGHT', Q, 'BOTTOMRIGHT', CAJA[3], CAJA[4])
+end
+
+local function CrearFondo()
+    local t = LFDQueueFrameBackground
+    if not t or fondo then return end
+    fondo = Q:CreateTexture(nil, 'BACKGROUND')
+    fondo:SetPoint('TOPLEFT', Q, 'TOPLEFT', CAJA[1], CAJA[2])
+    fondo:SetPoint('BOTTOMRIGHT', Q, 'BOTTOMRIGHT', CAJA[3], CAJA[4])
     -- 326 de ancho de una imagen de 512; el alto, entero
-    t:SetTexCoord(0, 326 / 512, 0, 1)
+    fondo:SetTexCoord(0, 326 / 512, 0, 1)
+    t:SetAlpha(0)
+    -- Cada vez que el juego cambia su fondo, venga de donde venga
+    if hooksecurefunc then hooksecurefunc(t, 'SetTexture', function(_, ruta) Fondo(ruta) end) end
+    Fondo()
 end
 
 -- Textos del recuadro en blanco y dorado sobre el fondo oscuro
@@ -118,13 +138,9 @@ local function Crear(panel)
     caja:SetPoint('BOTTOMRIGHT', Q, 'BOTTOMRIGHT', CAJA[3], CAJA[4])
     caja:SetFrameLevel(Q:GetFrameLevel() + 6)
     if DF.Herramientas.Borde9 then DF.Herramientas.Borde9(caja, 'interior') end
-    Fondo()
+    CrearFondo()
     Textos()
-    if hooksecurefunc then
-        for _, fn in ipairs({ 'LFDQueueFrame_SetTypeRandomDungeon', 'LFDQueueFrame_SetTypeSpecificDungeon', 'LFDQueueFrameRandom_UpdateFrame' }) do
-            if _G[fn] then hooksecurefunc(fn, function() Fondo(); Textos() end) end
-        end
-    end
+    if hooksecurefunc and LFDQueueFrameRandom_UpdateFrame then hooksecurefunc('LFDQueueFrameRandom_UpdateFrame', Textos) end
     VestirRoles()
     -- Tipo: el desplegable del juego con el aspecto de Retail
     local dd = LFDQueueFrameTypeDropDown
@@ -188,7 +204,6 @@ B.Registrar({
     Crear = Crear,
     AlMostrar = function()
         if not Q:IsShown() then Q:Show() end
-        Fondo()
         if LFDFrame_OnShow and LFDParentFrame then pcall(LFDFrame_OnShow, LFDParentFrame) end
         if LFDQueueFrame_Update then pcall(LFDQueueFrame_Update) end
     end,
