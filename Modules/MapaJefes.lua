@@ -685,8 +685,12 @@ local function CrearFicha(f, hijo)
     d.retrato = d.caja:CreateTexture(nil, 'ARTWORK')
     d.retrato:SetWidth(200); d.retrato:SetHeight(100)
     d.retrato:SetPoint('CENTER')
-    d.modelo = CreateFrame('PlayerModel', 'RetailUIJefeModelo', d.caja)
-    d.modelo:SetPoint('TOPLEFT', 4, -4); d.modelo:SetPoint('BOTTOMRIGHT', -4, 4)
+    -- El modelo va fuera de la zona con desplazamiento (dentro de un ScrollFrame el juego lo
+    -- dibuja más abajo y sin recortar) y se ancla encima de su recuadro
+    d.modelo = CreateFrame('PlayerModel', 'RetailUIJefeModelo', f)
+    d.modelo:SetPoint('TOPLEFT', d.caja, 'TOPLEFT', 4, -4); d.modelo:SetPoint('BOTTOMRIGHT', d.caja, 'BOTTOMRIGHT', -4, 4)
+    d.modelo:SetFrameLevel((f:GetFrameLevel() or 0) + 20)
+    d.modelo:Hide()
     d.modelo:EnableMouse(true)
     d.modelo:EnableMouseWheel(true)
     d.modelo:SetScript('OnMouseDown', function(self) self.girando = GetCursorPosition() end)
@@ -710,7 +714,7 @@ local function CrearFicha(f, hijo)
                 self.esperar = nil
                 local m = self:GetModel()
                 if type(m) == 'string' and m ~= '' then
-                    self:SetAlpha(1); d.retrato:Hide()
+                    self:SetAlpha(1); d.retrato:Hide(); self.cargado = true
                 else
                     self:Cargar(self.intento + 1)
                 end
@@ -722,6 +726,7 @@ local function CrearFicha(f, hijo)
     function d.modelo:Cargar(k)
         self.intento = k
         local i = self.intentos[k]
+        self.cargado = false
         if not i then
             self:Hide(); d.retrato:Show()
             return
@@ -816,6 +821,14 @@ local function CrearFicha(f, hijo)
     -- Nombres que todavía no llegaron: se piden de a uno y se vuelven a poner
     local espera, faltan = 0, {}
     d:SetScript('OnUpdate', function(_, dt)
+        -- El modelo no se recorta con el desplazamiento: se esconde si su recuadro no se ve entero
+        if d.modelo.cargado and f.desplazar and d.caja:GetTop() then
+            local arriba, abajo = f.desplazar:GetTop(), f.desplazar:GetBottom()
+            local dentro = not (arriba and abajo) or (d.caja:GetTop() <= arriba + 1 and d.caja:GetBottom() >= abajo - 1)
+            if dentro ~= (d.modelo:IsShown() and true or false) then
+                if dentro then d.modelo:Show() else d.modelo:Hide() end
+            end
+        end
         if d.brillo then
             d.brillo = d.brillo - dt
             if d.brillo <= 0 then d.brillo = nil; Resaltar(d.e, false) end
@@ -949,6 +962,12 @@ local function CrearFicha(f, hijo)
         self:SetHeight(-y)
         return -y
     end
+    -- Al volver a la lista se quita el modelo (no es hijo de la página); al abrir otra vez la
+    -- página se vuelve a pedir
+    d:SetScript('OnHide', function()
+        d.modelo:Hide(); d.modelo.esperar = nil; d.modelo.cargado = false
+        d.e = nil
+    end)
     d:Hide()
     return d
 end
