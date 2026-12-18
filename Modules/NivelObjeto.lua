@@ -117,14 +117,37 @@ local function BordeRanura(boton)
         else
             b:SetTexture('Interface\\Buttons\\UI-ActionButton-Border')
             b:SetBlendMode('ADD')
-            b:SetPoint('CENTER', boton, 'CENTER', 0, 0)
-            b:SetWidth(boton:GetWidth() * 1.8)
-            b:SetHeight(boton:GetHeight() * 1.8)
+            -- Pegado al botón (no con medida fija): si el botón cambia de tamaño, el brillo lo sigue
+            local w, h = (boton:GetWidth() or 37) * 0.4, (boton:GetHeight() or 37) * 0.4
+            b:SetPoint('TOPLEFT', boton, 'TOPLEFT', -w, h)
+            b:SetPoint('BOTTOMRIGHT', boton, 'BOTTOMRIGHT', w, -h)
         end
         b:Hide()
         boton.dfBorde = b
     end
     return boton.dfBorde
+end
+
+-- En la ventana de Personaje de Retail UI el icono va pegado a los bordes de la ficha y el brillo
+-- se saldría de ella: ahí va un marco fino del color de la calidad, justo en el contorno del icono
+-- (como el borde de calidad de Retail)
+local GROSOR = 1.5
+local function MarcoRanura(boton)
+    if not boton.dfMarco then
+        local m = CreateFrame('Frame', nil, boton)
+        m:SetAllPoints(boton)
+        m:SetFrameLevel((boton:GetFrameLevel() or 1) + 1)
+        m.lados = {}
+        for i = 1, 4 do m.lados[i] = m:CreateTexture(nil, 'OVERLAY'); m.lados[i]:SetTexture(1, 1, 1) end
+        local a, b, c, d = unpack(m.lados)
+        a:SetPoint('TOPLEFT'); a:SetPoint('TOPRIGHT'); a:SetHeight(GROSOR)
+        b:SetPoint('BOTTOMLEFT'); b:SetPoint('BOTTOMRIGHT'); b:SetHeight(GROSOR)
+        c:SetPoint('TOPLEFT'); c:SetPoint('BOTTOMLEFT'); c:SetWidth(GROSOR)
+        d:SetPoint('TOPRIGHT'); d:SetPoint('BOTTOMRIGHT'); d:SetWidth(GROSOR)
+        m:Hide()
+        boton.dfMarco = m
+    end
+    return boton.dfMarco
 end
 
 -- Texto de nivel en cada ranura: abajo al centro, con contorno para leerse sobre el icono
@@ -150,15 +173,20 @@ local function Pintar(prefijo, unidad, resumen)
             local calidad, nivel
             if enlace then _, _, calidad, nivel = GetItemInfo(enlace) end
             local c = DF.Herramientas.ColorCalidad(calidad)
-            if c and calidad >= 2 then -- grises y blancos sin marco, como en Retail
-                borde:SetVertexColor(c.r, c.g, c.b, INTENSIDAD)
-                borde:Show()
-            else
-                borde:Hide()
-            end
             -- En la ventana de Personaje de Retail UI el nivel va en el marco de la ficha, fuera del icono
             local P = DF.Personaje
             local fuera = prefijo == 'Character' and P and P.NivelFuera and P.NivelFuera()
+            local marco = MarcoRanura(boton)
+            borde:Hide(); marco:Hide()
+            if c and calidad >= 2 then -- grises y blancos sin marco, como en Retail
+                if fuera then
+                    for _, l in ipairs(marco.lados) do l:SetVertexColor(c.r, c.g, c.b, INTENSIDAD) end
+                    marco:Show()
+                else
+                    borde:SetVertexColor(c.r, c.g, c.b, INTENSIDAD)
+                    borde:Show()
+                end
+            end
             if fuera then
                 texto:SetText('')
             elseif nivel and nivel > 1 then
