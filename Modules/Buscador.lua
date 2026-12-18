@@ -562,9 +562,16 @@ function B.Iniciar()
         if PVPParentFrame and PVPParentFrame.justBG and PVPFrame_SetJustBG then PVPFrame_SetJustBG(false) end
         B.Alternar('rapida')
     end
-    -- Lo que abre las ventanas directamente (NPC, eventos)
-    Desviar(LFDParentFrame, 'mazmorras')
-    Desviar(PVPParentFrame, 'rapida')
+    -- Lo que abre las ventanas directamente (NPC, eventos). Además quedan invisibles y sin
+    -- ratón: si algo las abre, no se ven ni el instante que tardan en pasar a la nuestra
+    for _, par in ipairs({ { LFDParentFrame, 'mazmorras' }, { PVPParentFrame, 'rapida' } }) do
+        local marco = par[1]
+        if marco then
+            Desviar(marco, par[2])
+            marco:SetAlpha(0)
+            marco:EnableMouse(false)
+        end
+    end
     -- Botón pulsado del micromenú
     if hooksecurefunc and UpdateMicroButtons then
         hooksecurefunc('UpdateMicroButtons', function()
@@ -580,4 +587,25 @@ function B.Iniciar()
     end
 end
 
+-- Todo construido (y las piezas del juego ya en su sitio) al entrar al juego, escondido:
+-- la primera vez que se abre solo se muestra, sin armar nada en ese momento
+function B.Preparar()
+    CrearVentana()
+    for _, s in ipairs(secciones) do Panel(s) end
+    for _, e in pairs(extras) do
+        if e.marco == nil then
+            local ok, m = pcall(e.Crear, f)
+            e.marco = ok and m or false
+            if e.marco then e.marco:Hide() end
+        end
+    end
+end
+
 B.Iniciar()
+local preparar = CreateFrame('Frame')
+preparar:RegisterEvent('PLAYER_LOGIN')
+preparar:SetScript('OnEvent', function(self)
+    self:UnregisterAllEvents()
+    local ok, err = pcall(B.Preparar)
+    if not ok and H.Aviso then H.Aviso('Buscador: ' .. tostring(err)) end
+end)
