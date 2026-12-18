@@ -86,11 +86,15 @@ Datos\NPCsConocidos.lua
 Datos\NPCsCiudades.lua
 Datos\Jefes.lua
 Datos\BotinJefes.lua
+# Habilidades de cada jefe, sacadas de Deadly Boss Mods (las muestra la página del jefe)
+Datos\HabilidadesJefes.lua
 Datos\RetratosJefes.lua
 Modules\MapaPuntos.lua
 # Herramienta: aprende NPC jugando; se puede quitar sin romper nada
 Modules\MapaPuntosAprender.lua
 Modules\MapaZoom.lua
+# Filtro del botín por clase y rol (página del jefe); se puede quitar
+Modules\BotinFiltro.lua
 Modules\MapaJefes.lua
 # Mapas de las mazmorras de Vanilla y BC que el juego no trae (imágenes en Textures\Mazmorras)
 Modules\MapaPropio.lua

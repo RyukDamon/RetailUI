@@ -2,8 +2,9 @@
 --  * Iconos numerados en el mapa del juego, en su piso (Datos\Jefes.lua).
 --  * Entradas, salidas y pasos de piso (clic en un paso: muestra ese piso).
 --  * Pestaña «Jefes» en el panel de la derecha: la lista numerada con el estilo de la Guía
---    de aventura de Retail (barra con el busto de cada jefe); un clic en un jefe despliega
---    debajo su botín por dificultad.
+--    de aventura de Retail (barra con el busto de cada jefe). Un clic abre su página: modelo,
+--    habilidades (de DBM, Datos\HabilidadesJefes.lua) y botín por dificultad, filtrado por
+--    clase y rol si está BotinFiltro.lua.
 -- Este archivo solo MUESTRA. Todo lo que edita (colocar, mover, quitar, aprender
 -- al matar) está en MapaJefesEditar.lua, que se engancha con Mapa.RegistrarEditorJefes.
 -- Sin ese archivo el mapa funciona igual, solo que no se puede editar.
@@ -382,7 +383,7 @@ local function NuevaFila(hijo)
         for _, m in ipairs(self.entrada.miembros or {}) do GameTooltip:AddLine(m[1], 1, 1, 1) end
         if Editando() then editor.TooltipFila(self)
         else
-            GameTooltip:AddLine(self.abierta and 'Clic: cerrar su botín' or 'Clic: ver su botín', 0, 1, 0)
+            GameTooltip:AddLine('Clic: ver su página (habilidades y botín)', 0, 1, 0)
             if self.otroPiso then GameTooltip:AddLine('Está en otro piso del mapa: se muestra ese piso', 0.7, 0.7, 0.7, true) end
         end
         GameTooltip:Show()
@@ -393,12 +394,6 @@ local function NuevaFila(hijo)
         if Editando() and editor.ClicFila(self, boton) then return end
         if boton == 'RightButton' then return end
         if PlaySound then PlaySound('igMainMenuOptionCheckBoxOn') end
-        -- Otro clic en el abierto lo cierra
-        if self.abierta then
-            detalle = nil
-            if Mapa.panel then Mapa.panel:Refrescar() end
-            return
-        end
         if self.otroPiso and SetDungeonMapLevel then SetDungeonMapLevel(self.otroPiso) end
         Mapa.ElegirJefe(self.mapa, self.entrada)
     end)
@@ -459,7 +454,7 @@ end
 
 local function NuevoObjeto(hijo)
     local b = CreateFrame('Button', nil, hijo)
-    b:SetWidth(FILA - 26); b:SetHeight(ALTO_OBJETO - 2)
+    b:SetWidth(FILA - 14); b:SetHeight(ALTO_OBJETO - 2)
     b.fondo = b:CreateTexture(nil, 'BACKGROUND')
     b.fondo:SetAllPoints()
     b.fondo:SetTexture(GUIA)
@@ -468,9 +463,11 @@ local function NuevoObjeto(hijo)
     b.icono = b:CreateTexture(nil, 'ARTWORK')
     b.icono:SetWidth(28); b.icono:SetHeight(28)
     b.icono:SetPoint('LEFT', 5, 0)
+    -- Una sola línea: los nombres largos se cortan con «...» para no pisar la ranura
     b.texto = Mapa.Texto(b, 'GameFontHighlight', 12)
     b.texto:SetPoint('TOPLEFT', 42, -3)
-    b.texto:SetWidth(FILA - 26 - 48)
+    b.texto:SetWidth(FILA - 14 - 48)
+    b.texto:SetHeight(15)
     b.ranura = Mapa.Texto(b, 'GameFontHighlightSmall', 10)
     b.ranura:SetPoint('BOTTOMLEFT', 42, 4)
     b.ranura:SetTextColor(0.92, 0.88, 0.78)
@@ -502,12 +499,232 @@ local function NuevoObjeto(hijo)
     return b
 end
 
+-----------------------------------
+-- Habilidades del jefe (Datos\HabilidadesJefes.lua, sacadas de DBM)
+
+-- Qué hacer según el tipo de aviso de DBM: rol y consejo
+local CONSEJOS = {
+    provocar = { 'tanque', 'Cambiad de tanque cuando la lance.' },
+    defensivo = { 'tanque', 'Usa un defensivo cuando la lance.' },
+    acumulaciones = { 'tanque', 'Cuidado con sus acumulaciones: cambiad de tanque.' },
+    disipar = { 'sanador', 'Disípala de tus compañeros.' },
+    interrumpir = { 'dps', 'Interrúmpela.' },
+    cambiar = { 'dps', 'Cambia de objetivo cuando salga.' },
+    esbirros = { 'dps', 'Mata a los esbirros que trae.' },
+    reflejo = { 'dps', 'Deja de atacar mientras la tenga.' },
+    suelo = { 'todos', 'Sal de ella: hace daño en el suelo.' },
+    correr = { 'todos', 'Aléjate corriendo cuando la lance.' },
+    esquivar = { 'todos', 'Esquívala.' },
+    absorber = { 'todos', 'Poneos juntos para repartir el daño.' },
+    apartarse = { 'todos', 'Apártate de los demás si te toca.' },
+    quieto = { 'todos', 'Deja de moverte mientras dure.' },
+    mirar = { 'todos', 'Mira hacia otro lado.' },
+    aviso = { 'todos', 'DBM avisa de ella: atento.' },
+    habilidad = { 'todos', 'Pasa el ratón para ver qué hace.' },
+}
+local ROL_TEXTO = { tanque = 'Tanque', sanador = 'Sanador', dps = 'DPS', todos = 'Todos' }
+local ROL_COLOR = { tanque = { 0.2, 0.4, 0.85 }, sanador = { 0.15, 0.6, 0.25 }, dps = { 0.75, 0.2, 0.15 }, todos = { 0.3, 0.3, 0.3 } }
+
+-- Datos de DBM del jefe (o de un miembro del grupo): fases y { hechizo, tipo }
+local function DatosDBM(e)
+    local H = DF.HabilidadesJefes
+    if not H then return end
+    local i = e.npc and H.por[e.npc]
+    for _, m in ipairs(e.miembros or {}) do i = i or (m[2] and H.por[m[2]]) end
+    return i and H.lista[i]
+end
+Mapa.HabilidadesDe = DatosDBM
+
+-- Lista para mostrar: sin repetidos (el mismo hechizo en 10 y 25) y lo de tu rol primero
+local function Habilidades(e, rol)
+    local datos = DatosDBM(e)
+    if not datos then return nil, 0 end
+    local vistas, propias, comunes = {}, {}, {}
+    for k = 2, #datos do
+        local id, tipo = datos[k][1], datos[k][2]
+        local nombre, _, icono = GetSpellInfo(id)
+        if nombre and not vistas[nombre] then
+            vistas[nombre] = true
+            local c = CONSEJOS[tipo] or CONSEJOS.habilidad
+            local h = { id = id, nombre = nombre, icono = icono, rol = c[1], consejo = c[2] }
+            if h.rol == 'todos' then comunes[#comunes + 1] = h
+            elseif not rol or rol == 'todos' or h.rol == rol then propias[#propias + 1] = h end
+        end
+    end
+    for _, h in ipairs(comunes) do propias[#propias + 1] = h end
+    return propias, datos[1]
+end
+Mapa.HabilidadesJefe = Habilidades
+
+local function NuevaHabilidad(hijo)
+    local b = CreateFrame('Button', nil, hijo)
+    b:SetWidth(FILA - 14); b:SetHeight(ALTO_OBJETO - 2)
+    b.fondo = b:CreateTexture(nil, 'BACKGROUND')
+    b.fondo:SetAllPoints()
+    b.fondo:SetTexture(GUIA)
+    b.fondo:SetTexCoord(0, 320 / 512, 64 / 128, 110 / 128)
+    b:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+    b.icono = b:CreateTexture(nil, 'ARTWORK')
+    b.icono:SetWidth(28); b.icono:SetHeight(28)
+    b.icono:SetPoint('LEFT', 5, 0)
+    b.rolFondo = b:CreateTexture(nil, 'ARTWORK')
+    b.rolFondo:SetHeight(14)
+    b.rolFondo:SetPoint('TOPRIGHT', -6, -4)
+    b.rol = Mapa.Texto(b, 'GameFontHighlightSmall', 10)
+    b.rol:SetPoint('CENTER', b.rolFondo, 'CENTER', 0, 0)
+    b.texto = Mapa.Texto(b, 'GameFontNormal', 12)
+    b.texto:SetPoint('TOPLEFT', 42, -3)
+    b.texto:SetPoint('RIGHT', b.rolFondo, 'LEFT', -4, 0)
+    b.texto:SetHeight(15)
+    b.consejo = Mapa.Texto(b, 'GameFontHighlightSmall', 10)
+    b.consejo:SetPoint('BOTTOMLEFT', 42, 4)
+    b.consejo:SetWidth(FILA - 14 - 50)
+    b.consejo:SetHeight(13)
+    b.consejo:SetTextColor(0.92, 0.88, 0.78)
+    b:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        if GameTooltip.SetFrameStrata then GameTooltip:SetFrameStrata('TOOLTIP') end
+        GameTooltip:SetHyperlink('spell:' .. self.h.id)
+        GameTooltip:AddLine(' ')
+        GameTooltip:AddLine(ROL_TEXTO[self.h.rol] .. ': ' .. self.h.consejo, 0.4, 0.8, 1, true)
+        GameTooltip:Show()
+    end)
+    b:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    b:SetScript('OnClick', function(self)
+        if IsModifiedClick('CHATLINK') and ChatEdit_InsertLink and GetSpellLink then
+            local enlace = GetSpellLink(self.h.id)
+            if enlace then ChatEdit_InsertLink(enlace) end
+        end
+    end)
+    function b:Poner(h)
+        self.h = h
+        self.icono:SetTexture(h.icono)
+        self.texto:SetText(h.nombre)
+        self.consejo:SetText(h.consejo)
+        self.rol:SetText(ROL_TEXTO[h.rol])
+        local c = ROL_COLOR[h.rol]
+        self.rolFondo:SetTexture(c[1], c[2], c[3], 0.9)
+        self.rolFondo:SetWidth((self.rol:GetStringWidth() or 30) + 10)
+    end
+    return b
+end
+
+-----------------------------------
+-- Página de un jefe: volver, ver en el mapa, modelo y pestañas Habilidades y Botín
+
+local function Boton(padre, nombre, texto, ancho)
+    local b = CreateFrame('Button', nombre, padre, 'UIPanelButtonTemplate')
+    b:SetWidth(ancho); b:SetHeight(22)
+    b:SetText(texto)
+    return b
+end
+
+-- Filtro del botín elegido: clase (nil = la tuya, 'todos') y rol (nil = el tuyo, 'todos')
+local function FiltroBotin()
+    local F = DF.BotinFiltro
+    if not F then return end
+    local db = Mapa.Ajustes and Mapa.Ajustes() or {}
+    local tuClase, tuRol = F.Tuyo()
+    local clase = db.filtroClase or tuClase
+    if clase == 'todos' then return nil end
+    local rol = db.filtroRol
+    if rol == nil and clase == tuClase then rol = tuRol end
+    if rol == 'todos' then rol = nil end
+    return clase, rol
+end
+
+local function TextoFiltro()
+    local F = DF.BotinFiltro
+    local clase, rol = FiltroBotin()
+    if not clase then return 'Todos los objetos' end
+    return F.NombreClase(clase) .. (rol and ('  ·  ' .. ROL_TEXTO[rol]) or '')
+end
+
 local function CrearFicha(f, hijo)
     local d = CreateFrame('Frame', nil, hijo)
-    d:SetWidth(FILA); d:SetHeight(10)
-    d.dificultad = CreateFrame('Button', 'RetailUIJefeDificultad', d, 'UIPanelButtonTemplate')
-    d.dificultad:SetWidth(130); d.dificultad:SetHeight(22)
-    -- Flecha de desplegable a la derecha del botón
+    d:SetPoint('TOPLEFT'); d:SetWidth(FILA); d:SetHeight(10)
+    d.volver = Boton(d, 'RetailUIJefeVolver', '« Jefes', 80)
+    d.volver:SetPoint('TOPLEFT', 6, -4)
+    d.volver:SetScript('OnClick', function()
+        detalle = nil
+        f:Refrescar()
+    end)
+    d.verMapa = Boton(d, 'RetailUIJefeVerMapa', 'Ver en el mapa', 110)
+    d.verMapa:SetPoint('TOPRIGHT', -8, -4)
+    d.verMapa:SetScript('OnClick', function()
+        local _, _, piso = Posicion(d.id, d.e)
+        local _, pisoVisto = Mapa.MapaActual()
+        if piso and piso > 0 and not EnPiso(piso, pisoVisto) and SetDungeonMapLevel then SetDungeonMapLevel(piso) end
+        -- Su icono se ilumina un momento
+        Resaltar(d.e, true)
+        d.brillo = 2
+    end)
+    d.nombre = Mapa.Texto(d, 'GameFontNormalLarge', 15)
+    d.nombre:SetPoint('TOPLEFT', 8, -32)
+    d.nombre:SetWidth(FILA - 16)
+    d.datos = Mapa.Texto(d, 'GameFontHighlightSmall', 11)
+    d.datos:SetPoint('TOPLEFT', d.nombre, 'BOTTOMLEFT', 0, -3)
+    d.datos:SetWidth(FILA - 16)
+    d.datos:SetTextColor(0.8, 0.8, 0.8)
+
+    -- Modelo 3D: arrastrar para girar, rueda para acercar. Si el juego no conoce a la
+    -- criatura (nunca la viste), se ve su busto
+    d.caja = CreateFrame('Frame', nil, d)
+    d.caja:SetWidth(FILA - 16); d.caja:SetHeight(150)
+    d.caja:SetBackdrop({ bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background', edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+        tile = true, tileSize = 16, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    d.caja:SetBackdropColor(0.08, 0.07, 0.09, 1)
+    d.caja:SetBackdropBorderColor(0.6, 0.48, 0.25, 1)
+    d.retrato = d.caja:CreateTexture(nil, 'ARTWORK')
+    d.retrato:SetWidth(200); d.retrato:SetHeight(100)
+    d.retrato:SetPoint('CENTER')
+    d.modelo = CreateFrame('PlayerModel', 'RetailUIJefeModelo', d.caja)
+    d.modelo:SetPoint('TOPLEFT', 4, -4); d.modelo:SetPoint('BOTTOMRIGHT', -4, 4)
+    d.modelo:EnableMouse(true)
+    d.modelo:EnableMouseWheel(true)
+    d.modelo:SetScript('OnMouseDown', function(self) self.girando = GetCursorPosition() end)
+    d.modelo:SetScript('OnMouseUp', function(self) self.girando = nil end)
+    d.modelo:SetScript('OnMouseWheel', function(self, delta)
+        self.zoom = math.max(-1, math.min(3, (self.zoom or 0) + delta * 0.25))
+        self:SetPosition(self.zoom, 0, 0)
+    end)
+    d.modelo:SetScript('OnUpdate', function(self, dt)
+        if self.girando then
+            local x = GetCursorPosition()
+            self.facing = (self.facing or 0) + (x - self.girando) * 0.02
+            self.girando = x
+            self:SetFacing(self.facing)
+        end
+        -- Un momento después de pedirlo se sabe si el juego tenía el modelo
+        if self.esperar then
+            self.esperar = self.esperar - dt
+            if self.esperar <= 0 then
+                self.esperar = nil
+                local m = self:GetModel()
+                local hay = type(m) == 'string' and m ~= ''
+                if hay then self:Show(); d.retrato:Hide() else self:Hide(); d.retrato:Show() end
+            end
+        end
+    end)
+    d.ayudaModelo = Mapa.Texto(d.caja, 'GameFontDisableSmall', 9)
+    d.ayudaModelo:SetPoint('BOTTOM', 0, 5)
+
+    -- Pestañas
+    d.pestanas = {}
+    for k, texto in ipairs({ 'Habilidades', 'Botín' }) do
+        local p = Boton(d, 'RetailUIJefePestana' .. k, texto, k == 1 and 100 or 70)
+        p:SetScript('OnClick', function()
+            local db = Mapa.Ajustes and Mapa.Ajustes()
+            if db then db.pestanaJefe = k end
+            d.pestana = k
+            f:Refrescar()
+        end)
+        d.pestanas[k] = p
+    end
+    d.pestanas[2]:SetPoint('LEFT', d.pestanas[1], 'RIGHT', 4, 0)
+
+    -- Botín: dificultad y filtro
+    d.dificultad = Boton(d, 'RetailUIJefeDificultad', '', 112)
     local flecha = d.dificultad:CreateTexture(nil, 'OVERLAY')
     flecha:SetWidth(16); flecha:SetHeight(16)
     flecha:SetPoint('RIGHT', -4, 0)
@@ -523,25 +740,59 @@ local function CrearFicha(f, hijo)
         end
         Mapa.AbrirMenu(self, opciones)
     end)
+    d.filtro = Boton(d, 'RetailUIJefeFiltro', '', FILA - 16 - 112 - 4)
+    d.filtro:SetPoint('LEFT', d.dificultad, 'RIGHT', 4, 0)
+    local flecha2 = d.filtro:CreateTexture(nil, 'OVERLAY')
+    flecha2:SetWidth(16); flecha2:SetHeight(16)
+    flecha2:SetPoint('RIGHT', -4, 0)
+    flecha2:SetTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up')
+    d.filtro:SetScript('OnClick', function(self)
+        local F = DF.BotinFiltro
+        local db = Mapa.Ajustes and Mapa.Ajustes() or {}
+        local function Poner(clase, rol)
+            return function() db.filtroClase, db.filtroRol = clase, rol; f:Refrescar() end
+        end
+        local clase, rol = FiltroBotin()
+        local tuClase = F.Tuyo()
+        local o = { { texto = 'Todos los objetos', marcado = clase == nil, ir = Poner('todos', nil) },
+            { texto = 'Clase', titulo = true } }
+        for _, c in ipairs(F.CLASES) do
+            o[#o + 1] = { texto = F.NombreClase(c) .. (c == tuClase and ' (tu clase)' or ''), marcado = clase == c,
+                ir = Poner(c ~= tuClase and c or nil, 'todos') }
+        end
+        if clase then
+            o[#o + 1] = { texto = 'Rol', titulo = true }
+            o[#o + 1] = { texto = 'Todos los roles', marcado = rol == nil, ir = Poner(db.filtroClase, 'todos') }
+            for _, r in ipairs({ 'tanque', 'dps', 'sanador' }) do
+                if F.ROLES[clase][r] then
+                    o[#o + 1] = { texto = ROL_TEXTO[r], marcado = rol == r, ir = Poner(db.filtroClase, r) }
+                end
+            end
+        end
+        Mapa.AbrirMenu(self, o)
+    end)
     d.ayuda = Mapa.Texto(d, 'GameFontDisableSmall', 10)
-    d.ayuda:SetText('Mayús + clic: enlazar  ·  Ctrl + clic: probador')
     d.vacio = Mapa.Texto(d, 'GameFontDisable', 12)
     d.vacio:SetWidth(FILA - 30)
-    d.vacio:SetText('No hay botín conocido para este jefe.')
-    d.filas = {}
+    d.filas, d.habs = {}, {}
 
     -- Nombres que todavía no llegaron: se piden de a uno y se vuelven a poner
     local espera, faltan = 0, {}
     d:SetScript('OnUpdate', function(_, dt)
+        if d.brillo then
+            d.brillo = d.brillo - dt
+            if d.brillo <= 0 then d.brillo = nil; Resaltar(d.e, false) end
+        end
         espera = espera + dt
         if espera < 0.25 then return end
         espera = 0
-        local pedido = false
+        local pedido, filtrar = false, false
         local ahora = GetTime and GetTime() or 0
         for i = #faltan, 1, -1 do
             local b = faltan[i]
             if b:IsShown() and b:Poner(b.objeto) then
                 table.remove(faltan, i)
+                filtrar = filtrar or d.filtrando
                 -- Si el ratón está encima, la descripción pasa de «Cargando...» al objeto
                 if GameTooltip:IsOwned(b) then b:GetScript('OnEnter')(b) end
             -- Se piden de a uno; si el servidor no contestó en 3 segundos, se vuelve a pedir
@@ -549,38 +800,116 @@ local function CrearFicha(f, hijo)
                 Pedir(b.objeto); b.pedido = ahora; pedido = true
             end
         end
+        -- Llegó un objeto con el filtro puesto: se vuelve a filtrar
+        if filtrar then f:Refrescar() end
     end)
 
-    -- Pone el botín de un jefe; devuelve lo que ocupa
     function d:Mostrar(id, e)
-        self.e = e
-        local y = -4
+        local cambio = self.e ~= e
+        self.id, self.e = id, e
+        self.nombre:SetText(e.nombre)
+        local datos = DatosDBM(e)
+        local _, _, piso = Posicion(id, e)
+        local partes = { 'Jefe ' .. e.n }
+        if piso and piso > 0 then partes[#partes + 1] = NombrePiso(piso) end
+        if datos and datos[1] > 1 then partes[#partes + 1] = datos[1] .. ' fases' end
+        local nombres = {}
+        for _, m in ipairs(e.miembros or {}) do nombres[#nombres + 1] = m[1] end
+        self.datos:SetText(table.concat(partes, '  ·  ') .. (#nombres > 0 and ('\n' .. table.concat(nombres, ', ')) or ''))
+        if Posicion(id, e) then self.verMapa:Show() else self.verMapa:Hide() end
+        local y = -50 - (#nombres > 0 and 26 or 12)
+        -- Modelo (solo se pide otra vez al cambiar de jefe)
+        self.caja:ClearAllPoints(); self.caja:SetPoint('TOPLEFT', 8, y)
+        PonerRetrato(self.retrato, id, e)
+        self.retrato:ClearAllPoints(); self.retrato:SetPoint('CENTER')
+        if self.retrato:GetWidth() < 50 then self.retrato:SetWidth(64); self.retrato:SetHeight(64)
+        else self.retrato:SetWidth(200); self.retrato:SetHeight(100) end
+        local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
+        if cambio then
+            self.modelo.zoom, self.modelo.facing = 0, 0
+            if npc and self.modelo.SetCreature then
+                self.modelo:Show()
+                if self.modelo.ClearModel then self.modelo:ClearModel() end
+                self.modelo:SetCreature(npc)
+                self.modelo:SetPosition(0, 0, 0)
+                self.modelo:SetFacing(0)
+                self.modelo.esperar = 0.3
+                self.retrato:Hide()
+            else
+                self.modelo:Hide(); self.retrato:Show()
+            end
+        end
+        self.ayudaModelo:SetText(npc and 'Arrastra para girar · rueda para acercar' or '')
+        y = y - 158
+        -- Pestañas
+        local db = Mapa.Ajustes and Mapa.Ajustes()
+        self.pestana = self.pestana or (db and db.pestanaJefe) or 1
+        self.pestanas[1]:ClearAllPoints(); self.pestanas[1]:SetPoint('TOPLEFT', 8, y)
+        for k, p in ipairs(self.pestanas) do
+            if k == self.pestana then p:LockHighlight() else p:UnlockHighlight() end
+        end
+        y = y - 28
         for _, b in ipairs(self.filas) do b:Hide() end
+        for _, b in ipairs(self.habs) do b:Hide() end
         faltan = {}
-        self.botin = Mapa.BotinDe(id, e)
-        if not self.botin then
-            self.dificultad:Hide(); self.ayuda:Hide()
-            self.vacio:ClearAllPoints(); self.vacio:SetPoint('TOPLEFT', 22, y - 2); self.vacio:Show()
-            self:SetHeight(28)
-            return 28
+        self.vacio:Hide(); self.ayuda:Hide(); self.dificultad:Hide(); self.filtro:Hide()
+        self.filtrando = false
+        if self.pestana == 1 then
+            local tuRol
+            if DF.BotinFiltro then tuRol = select(2, DF.BotinFiltro.Tuyo()) end
+            local lista = Habilidades(e, tuRol)
+            if not lista or #lista == 0 then
+                self.vacio:SetText(lista and 'No hay habilidades de este jefe en este cliente.' or 'DBM no tiene datos de este jefe.')
+                self.vacio:ClearAllPoints(); self.vacio:SetPoint('TOPLEFT', 10, y - 2); self.vacio:Show()
+                y = y - 24
+            else
+                for i, h in ipairs(lista) do
+                    local b = self.habs[i] or NuevaHabilidad(self)
+                    self.habs[i] = b
+                    b:ClearAllPoints(); b:SetPoint('TOPLEFT', 8, y)
+                    b:Poner(h); b:Show()
+                    y = y - ALTO_OBJETO
+                end
+            end
+            self.ayuda:SetText('Lo de tu rol va primero · habilidades sacadas de DBM')
+        else
+            self.botin = Mapa.BotinDe(id, e)
+            if not self.botin then
+                self.vacio:SetText('No hay botín conocido para este jefe.')
+                self.vacio:ClearAllPoints(); self.vacio:SetPoint('TOPLEFT', 10, y - 2); self.vacio:Show()
+                y = y - 24
+            else
+                self.elegida = Dificultad(self.botin)
+                self.dificultad:SetText(self.elegida[1])
+                self.dificultad:ClearAllPoints(); self.dificultad:SetPoint('TOPLEFT', 8, y)
+                self.dificultad:Show()
+                if DF.BotinFiltro then self.filtro:SetText(TextoFiltro()); self.filtro:Show() end
+                y = y - 26
+                local clase, rol = FiltroBotin()
+                local n = 0
+                for _, objeto in ipairs(Objetos(self.elegida)) do
+                    local sirve = not clase or DF.BotinFiltro.Sirve(objeto, clase, rol)
+                    if sirve ~= false then
+                        n = n + 1
+                        local b = self.filas[n] or NuevoObjeto(self)
+                        self.filas[n] = b
+                        b:ClearAllPoints(); b:SetPoint('TOPLEFT', 8, y)
+                        b.pedido = nil
+                        if not b:Poner(objeto) then faltan[#faltan + 1] = b; self.filtrando = clase ~= nil end
+                        b:Show()
+                        y = y - ALTO_OBJETO
+                    end
+                end
+                if n == 0 then
+                    self.vacio:SetText('Nada de este jefe sirve con este filtro.')
+                    self.vacio:ClearAllPoints(); self.vacio:SetPoint('TOPLEFT', 10, y - 2); self.vacio:Show()
+                    y = y - 24
+                end
+                self.ayuda:SetText('Mayús + clic: enlazar  ·  Ctrl + clic: probador')
+            end
         end
-        self.vacio:Hide()
-        self.elegida = Dificultad(self.botin)
-        self.dificultad:SetText(self.elegida[1])
-        self.dificultad:ClearAllPoints(); self.dificultad:SetPoint('TOPLEFT', 18, y)
-        self.dificultad:Show()
-        y = y - 26
-        for i, objeto in ipairs(Objetos(self.elegida)) do
-            local b = self.filas[i] or NuevoObjeto(self)
-            self.filas[i] = b
-            b:ClearAllPoints(); b:SetPoint('TOPLEFT', 18, y)
-            b.pedido = nil
-            if not b:Poner(objeto) then faltan[#faltan + 1] = b end
-            b:Show()
-            y = y - ALTO_OBJETO
-        end
-        self.ayuda:ClearAllPoints(); self.ayuda:SetPoint('TOPLEFT', 22, y - 1); self.ayuda:Show()
-        y = y - 18
+        self.ayuda:ClearAllPoints(); self.ayuda:SetPoint('TOPLEFT', 10, y - 2); self.ayuda:Show()
+        y = y - 20
         self:SetHeight(-y)
         return -y
     end
@@ -664,7 +993,17 @@ local function CrearLista(p)
         end
         -- Fuera del editor solo existe lo que está puesto en el mapa (con su botín)
         local function Visible(e) return Editando() or Posicion(id, e) ~= nil end
-        if Editando() then detalle = nil end
+        -- Página del jefe elegido (si está en este mapa)
+        local enMapa = false
+        for _, e in ipairs(datos[3]) do enMapa = enMapa or (e == elegido and Visible(e)) end
+        if detalle and enMapa and not Editando() then
+            if editor then editor.Ocultar(self) end
+            self.vacio:Hide(); self.info:Hide(); self.tamano:Hide(); self.dragon:Hide()
+            self.ficha:Show()
+            self:Alto(self.ficha:Mostrar(id, elegido))
+            return
+        end
+        detalle = nil
         self.ficha:Hide()
         self.vacio:Hide()
         self.info:SetText(string.format('%s jugadores  ·  nivel %s', datos[1], datos[2]))
@@ -687,8 +1026,7 @@ local function CrearLista(p)
             b.otroPiso = pisoJefe and pisoJefe > 0 and not EnPiso(pisoJefe, piso) and pisoJefe or nil
             local _, _, _, como = Posicion(id, e)
             b.piso:SetText(como == 'oculto' and 'oculto' or b.otroPiso and ('piso ' .. pisoJefe) or '')
-            b.abierta = detalle and e == elegido or nil
-            if b.abierta then b.luz:Show() else b.luz:Hide() end
+            b.luz:Hide()
             -- El elegido, en dorado; los demás en blanco (en el editor, sus colores)
             local r, g, bl
             if Editando() then r, g, bl = editor.ColorFila(e) end
@@ -697,13 +1035,6 @@ local function CrearLista(p)
             else b.texto:SetTextColor(1, 0.94, 0.82) end
             b:Show()
             y = y - ALTO_JEFE
-            -- Su botín, debajo
-            if b.abierta then
-                self.ficha:ClearAllPoints()
-                self.ficha:SetPoint('TOPLEFT', 0, y)
-                self.ficha:Show()
-                y = y - self.ficha:Mostrar(id, e) - 4
-            end
             end
         end
         if not hay then
