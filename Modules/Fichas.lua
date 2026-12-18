@@ -142,8 +142,30 @@ function Base:Textos(f)
     return textos
 end
 
+-- Quita el color de un texto y lo devuelve aparte
+local function SinColor(texto)
+    return (texto:gsub('^|c%x%x%x%x%x%x%x%x', ''):gsub('|r$', '')), texto:match('^|c%x%x%x%x%x%x%x%x') or ''
+end
+local function ConColor(liso, color) return color .. liso .. (color ~= '' and '|r' or '') end
+
+-- Las partes de un bono: «+10 fuerza y +10 crítico» -> «+10 fuerza», «+10 crítico»;
+-- «+21 agilidad 3% daño crítico» -> «+21 agilidad», «3% daño crítico»
+local CORTE = '\001'
+function Fichas.Partes(liso)
+    local s = liso:gsub(' y ([%+%-]?%d)', CORTE .. '%1'):gsub(' ([%+%-]%d)', CORTE .. '%1'):gsub(' (%d+%%)', CORTE .. '%1')
+    local r = {}
+    for parte in (s .. CORTE):gmatch('(.-)' .. CORTE) do
+        if parte ~= '' then r[#r + 1] = parte end
+    end
+    return r
+end
+
+local SEPARACION = 3 -- entre las dos casillas de una fila: lo más juntas posible
+
 -- Coloca todo dentro de la ficha según su medida. El nombre va siempre en una sola línea (se
--- corta donde quede; entero, con el ratón encima), así queda sitio para encantamientos y gemas
+-- corta donde quede; entero, con el ratón encima), así queda sitio para encantamientos y gemas.
+-- Cada encantamiento o gema es una fila; si su bono tiene dos partes («+10 fuerza +10 crítico»)
+-- van en dos casillas, una al lado de la otra. La letra baja hasta que todo cabe.
 function Base:Acomodar(f)
     local alto, ancho = f.altoFicha, f.anchoFicha
     local x, tope = self:Icono(f) + self.margen, self.tope
@@ -157,6 +179,8 @@ function Base:Acomodar(f)
         textos = f.nombreHueco and not f.datos.cargando and { GRIS .. f.nombreHueco .. '|r' } or {}
     end
     local maximo = math.min(self.lineas, #f.lineas)
+    -- Si no caben todas, las últimas van juntas en la última fila
+    for k = maximo + 1, #textos do textos[maximo] = textos[maximo] .. '  ' .. textos[k] end
     f.usadas = math.min(maximo, #textos)
     local n = math.max(1, f.usadas)
     TamLetra(f.objeto, self.letraNombre)
@@ -166,57 +190,90 @@ function Base:Acomodar(f)
     f.objeto:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -tope)
     f.objeto:SetWidth(libre)
     f.objeto:SetHeight(altoNombre)
-    -- Si no caben todas, las últimas van juntas en la última línea
-    for k = maximo + 1, #textos do textos[maximo] = textos[maximo] .. '  ' .. textos[k] end
     local paso = math.min(self.pasoMax, (util - altoNombre) / n)
-    for k, l in ipairs(f.lineas) do
-        l:ClearAllPoints()
-        l:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -(tope + 1) - altoNombre - (k - 1) * paso)
-        l:SetHeight(paso)
-        TamLetra(l, self:Letra(paso))
-        local texto = textos[k] or ''
+    -- Filas en casillas: { { texto1, texto2 o nil }, ... }
+    local filas = {}
+    for k = 1, f.usadas do
+        local liso, color = SinColor(textos[k])
+        local partes = Fichas.Partes(liso)
+        if #partes >= 2 then
+            filas[k] = { ConColor(partes[1], color), ConColor(table.concat(partes, ' ', 2), color) }
+        else
+            filas[k] = { textos[k] }
+        end
+    end
+    -- Lo más ancho de cada columna con una letra dada
+    local l1 = f.lineas[1]
+    local function Anchos(letra)
+        TamLetra(l1, letra)
+        local a, b, sola = 0, 0, 0
+        for _, fila in ipairs(filas) do
+            if fila[2] then
+                a = math.max(a, Medir(l1, SinColor(fila[1])))
+                b = math.max(b, Medir(l1, SinColor(fila[2])))
+            else
+                sola = math.max(sola, Medir(l1, SinColor(fila[1])))
+            end
+        end
+        return a, b, sola
+    end
+    -- La letra más grande con la que todo cabe (sin bajar de la mínima). La segunda casilla
+    -- empieza justo después de la primera columna: alineadas y lo más juntas posible
+    local letra = self:Letra(paso)
+    local minima = math.min(letra, self.letraMin or 8)
+    local a, b, sola = Anchos(letra)
+    while letra > minima and ((a > 0 and a + SEPARACION + b > libre) or sola > libre) do
+        letra = letra - 1
+        a, b, sola = Anchos(letra)
+    end
+    local media = math.floor((libre - SEPARACION) / 2)
+    -- Si ni con la mínima cabe, la primera columna cede hasta la mitad (lo largo se corta)
+    local col1 = math.ceil(math.min(a, math.max(media, libre - SEPARACION - b)))
+    local function Poner(l, texto, sitio)
+        TamLetra(l, letra)
         -- Si cabe, sin límite de ancho: con el brillo letra a letra el juego mide de más y la cortaba
-        l:SetWidth(Medir(l, texto) <= libre and 0 or libre)
+        l:SetWidth(Medir(l, SinColor(texto)) <= sitio and 0 or sitio)
         l:SetText(DF.Gemas and DF.Gemas.Pintar(texto) or texto) -- las meta, con brillo
-        if k <= f.usadas then l:Show() else l:Hide() end
+    end
+    for k, l in ipairs(f.lineas) do
+        local y = -(tope + 1) - altoNombre - (k - 1) * paso
+        local fila = filas[k]
+        local d = f.lineas2[k]
+        l:ClearAllPoints(); d:ClearAllPoints()
+        l:SetPoint('TOPLEFT', f, 'TOPLEFT', x, y)
+        d:SetPoint('TOPLEFT', f, 'TOPLEFT', x + col1 + SEPARACION, y)
+        l:SetHeight(paso); d:SetHeight(paso)
+        if fila then
+            Poner(l, fila[1], fila[2] and col1 or libre)
+            l:Show()
+            if fila[2] then Poner(d, fila[2], libre - col1 - SEPARACION); d:Show() else d:SetText(''); d:Hide() end
+        else
+            l:SetText(''); d:SetText('')
+            l:Hide(); d:Hide()
+        end
     end
 end
 
--- Quita el color de un texto y lo devuelve aparte
-local function SinColor(texto)
-    return (texto:gsub('^|c%x%x%x%x%x%x%x%x', ''):gsub('|r$', '')), texto:match('^|c%x%x%x%x%x%x%x%x') or ''
-end
-local function ConColor(liso, color) return color .. liso .. (color ~= '' and '|r' or '') end
-
 Fichas.Modelo('ficha')
 
--- «angosta»: la ficha de la ventana contraída. «+12 hechizo y +10 espíritu» pierde la «y», y
--- lo que aun así no cabe se parte en dos líneas mientras quede sitio
-local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 48, margen = 9, borde = 3, letraNombre = 10,
-    renglon = 11, pasoMax = 12, lineas = 5 })
+-- «angosta»: la ficha de la ventana contraída. Icono más chico para dejar sitio a las dos
+-- casillas de cada fila; lo que falta, en corto si no cabe
+local Angosta = Fichas.Modelo('angosta', 'ficha', { lado = 36, margen = 5, borde = 3, letraNombre = 10,
+    renglon = 11, pasoMax = 12, lineas = 5, anchoNivel = 36 })
 function Angosta:Icono(f)
     local lado, punto, x, y = Base.Icono(self, f)
-    return f.anchoFicha < 125 and math.min(lado, 40) or lado, punto, x, y
+    return f.anchoFicha < 125 and math.min(lado, 32) or lado, punto, x, y
 end
 function Angosta:Letra(paso) return paso >= 10 and 10 or 9 end
 function Angosta:Textos(f, libre)
     local r = {}
-    local originales = Base.Textos(self, f)
     TamLetra(f.lineas[1], 10)
-    for k, texto in ipairs(originales) do
+    for _, texto in ipairs(Base.Textos(self, f)) do
         local liso, color = SinColor(texto)
-        -- Lo que falta, más corto si no cabe
         if Medir(f.lineas[1], liso) > libre then
             liso = liso:gsub('^Sin encantamiento$', 'Sin encantar'):gsub('^Ranura (%l)', string.upper)
         end
-        local corto = liso:gsub(' y ([%+%-]%d)', ' %1')
-        local primera, segunda = liso:match('^(.-) y ([%+%-]?%d.*)$')
-        if segunda and Medir(f.lineas[1], corto) > libre and #r + 2 + (#originales - k) <= self.lineas then
-            r[#r + 1] = ConColor(primera, color)
-            r[#r + 1] = ConColor(segunda, color)
-        else
-            r[#r + 1] = ConColor(corto, color)
-        end
+        r[#r + 1] = ConColor(liso, color)
     end
     return r
 end
@@ -238,6 +295,7 @@ function Icono:Acomodar(f)
     f.usadas = 0
     f.objeto:Hide(); f.marco:Hide()
     for _, l in ipairs(f.lineas) do l:Hide() end
+    for _, l in ipairs(f.lineas2) do l:Hide() end
 end
 
 -----------------------------------
@@ -348,11 +406,14 @@ function Fichas.Crear(padre, modelo, hueco, opciones)
     f.objeto = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
     f.objeto:SetJustifyH('LEFT')
     f.lineas = {}
+    f.lineas2 = {} -- la segunda casilla de cada fila
     for k = 1, 5 do
-        local l = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-        l:SetJustifyH('LEFT')
-        l:Hide()
-        f.lineas[k] = l
+        for _, lista in ipairs({ f.lineas, f.lineas2 }) do
+            local l = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+            l:SetJustifyH('LEFT')
+            l:Hide()
+            lista[k] = l
+        end
     end
     for nombre, metodo in pairs(Metodos) do f[nombre] = metodo end
     f.pedido, f.modelo = modelo, MODELOS[modelo]
