@@ -474,6 +474,7 @@ function Inspeccion.Abrir(u)
         -- Contraída, el centro es angosto: empieza más cerca, como el tuyo
         local PM = DF.PersonajeModelo
         if PM then PM.Reiniciar(ventana.centro.modelo, Corta() and PM.CERCA or 0) end
+        if PM and PM.Fondo then PM.Fondo(ventana.centro.modelo, u) end
     end
     ventana:Show()
     Inspeccion.Dibujar()

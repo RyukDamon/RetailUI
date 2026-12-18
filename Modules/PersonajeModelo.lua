@@ -98,12 +98,79 @@ function Modelo.Enganchar(m)
         end
     end)
     m:SetScript('OnMouseWheel', function(self, d) Modelo.Zoom(self, (zoom[self] or 0) + d * 0.1); Recordar(self) end)
+    -- El juego vuelve a cargar el modelo (al abrir, al cambiar de equipo) y lo deja sin acercar:
+    -- si pasa, se vuelve a poner como estaba
+    m:HookScript('OnUpdate', function(self)
+        local z = zoom[self]
+        if z and z ~= 0 and self.GetPosition then
+            local x = self:GetPosition()
+            if x and math.abs(x - z) > 0.001 then Colocar(self) end
+        end
+    end)
+end
+
+-----------------------------------
+-- Fondo detrás del modelo, como en Retail: el del probador de la raza (Interface\DressUpFrame,
+-- ya viene en el juego), en cuatro piezas que juntas miden 320 x 384, recortado para llenar el
+-- recuadro sin deformarse, y oscurecido según la raza (los mismos valores que Retail)
+local OSCURO = { BLOODELF = 0.8, NIGHTELF = 0.6, SCOURGE = 0.3, TROLL = 0.6, ORC = 0.6 }
+local MISMO = { GNOME = 'Dwarf', TROLL = 'Orc' } -- sin fondo propio en 3.3.5
+local PIEZAS = { { 0, 0, 256, 256 }, { 256, 0, 64, 256 }, { 0, 256, 256, 128 }, { 256, 256, 64, 128 } }
+
+local function Ajustar(f)
+    local W, H = f:GetWidth() or 0, f:GetHeight() or 0
+    if W <= 0 or H <= 0 then return end
+    local s = math.max(W / 320, H / 384)
+    local vw, vh = W / s, H / s
+    local L, T = (320 - vw) / 2, (384 - vh) / 2
+    for i, p in ipairs(PIEZAS) do
+        local t, x0, y0, w, h = f.piezas[i], p[1], p[2], p[3], p[4]
+        local a, b = math.max(L, x0), math.min(L + vw, x0 + w)
+        local c, d = math.max(T, y0), math.min(T + vh, y0 + h)
+        if b <= a or d <= c then
+            t:Hide()
+        else
+            t:SetTexCoord((a - x0) / w, (b - x0) / w, (c - y0) / h, (d - y0) / h)
+            t:SetWidth((b - a) * s); t:SetHeight((d - c) * s)
+            t:ClearAllPoints()
+            t:SetPoint('TOPLEFT', f, 'TOPLEFT', (a - L) * s, -(c - T) * s)
+            t:Show()
+        end
+    end
+end
+
+function Modelo.Fondo(m, unidad)
+    if not m then return end
+    local f = rawget(m, 'fondoRaza')
+    if not f then
+        f = CreateFrame('Frame', nil, m:GetParent())
+        f:SetAllPoints(m)
+        f.piezas = {}
+        for i = 1, 4 do f.piezas[i] = f:CreateTexture(nil, 'BACKGROUND') end
+        f.sombra = f:CreateTexture(nil, 'BORDER')
+        f.sombra:SetAllPoints(f)
+        f.sombra:SetTexture(0, 0, 0)
+        f:SetScript('OnSizeChanged', Ajustar)
+        m.fondoRaza = f
+    end
+    if f:GetParent() ~= m:GetParent() then f:SetParent(m:GetParent()); f:SetAllPoints(m) end
+    f:SetFrameLevel(math.max(0, m:GetFrameLevel() - 1))
+    local _, archivo = UnitRace(unidad or 'player')
+    if not archivo then f:Hide() return end
+    local raza = archivo:upper()
+    local nombre = MISMO[raza] or archivo
+    local ruta = 'Interface\\DressUpFrame\\DressUpBackground-' .. nombre
+    for i = 1, 4 do f.piezas[i]:SetTexture(ruta .. i) end
+    f.sombra:SetAlpha(OSCURO[raza] or 0.7)
+    Ajustar(f)
+    f:Show()
 end
 
 -- En grande, sin acercar ni mover cada vez que se abre; contraída, como lo dejaste
 local function Empezar()
     local m = _G.CharacterModelFrame
     if not m then return end
+    Modelo.Fondo(m, 'player')
     local r = Recordado(m)
     mov[m] = r and { r[2], r[3] } or { 0, 0 }
     Modelo.Zoom(m, r and r[1] or 0)
