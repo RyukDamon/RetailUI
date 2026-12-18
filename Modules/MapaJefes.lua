@@ -670,7 +670,8 @@ local function TextoFiltro(id)
     local F = DF.BotinFiltro
     local clase, rol = FiltroBotin(id)
     if not clase then return 'Todos los objetos' end
-    return F.NombreClase(clase) .. (rol and ('  ·  ' .. ROL_TEXTO[rol]) or '')
+    -- El rol primero: si el nombre de la clase no cabe, se corta la clase y no el rol
+    return (rol and (ROL_TEXTO[rol] .. ' · ') or '') .. F.NombreClase(clase)
 end
 
 -- Pestañas de la página del jefe, en orden
@@ -807,6 +808,13 @@ local function CrearFicha(f, hijo)
     end)
     d.filtro = Boton(d, 'RetailUIJefeFiltro', '', FILA - 16 - 112 - 4)
     d.filtro:SetPoint('LEFT', d.dificultad, 'RIGHT', 4, 0)
+    -- El texto no sale del botón (deja sitio a la flecha); si no cabe, termina en «...»
+    local textoFiltro = d.filtro:GetFontString()
+    if textoFiltro then
+        textoFiltro:ClearAllPoints()
+        textoFiltro:SetPoint('LEFT', 8, 0); textoFiltro:SetPoint('RIGHT', -20, 0)
+        textoFiltro:SetHeight(14)
+    end
     local flecha2 = d.filtro:CreateTexture(nil, 'OVERLAY')
     flecha2:SetWidth(16); flecha2:SetHeight(16)
     flecha2:SetPoint('RIGHT', -4, 0)

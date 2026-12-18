@@ -146,9 +146,31 @@ local function SirvePerfil(perfil, clase, rol)
 end
 Filtro.SirvePerfil = SirvePerfil
 
+-- Lista de ClassLoot (Datos\BotinClases.lua): letra de cada clase y rol
+local LETRAS = {
+    WARRIOR = { tanque = 'a', dps = 'b' }, PALADIN = { tanque = 'c', sanador = 'd', dps = 'e' },
+    DEATHKNIGHT = { tanque = 'f', dps = 'g' }, HUNTER = { dps = 'h' }, ROGUE = { dps = 'i' },
+    SHAMAN = { sanador = 'j', dps = 'k' }, DRUID = { tanque = 'l', sanador = 'm', dps = 'n' },
+    PRIEST = { sanador = 'o', dps = 'p' }, MAGE = { dps = 'q' }, WARLOCK = { dps = 'r' },
+}
+-- Según la lista: true o false si el objeto está en ella; nil si no está (se decide por sus datos)
+function Filtro.SegunLista(objeto, clase, rol)
+    local lista = DF.BotinClases
+    local id = tonumber(objeto) or tonumber(tostring(objeto):match('item:(%d+)'))
+    local letras = lista and id and lista[id]
+    if not (letras and LETRAS[clase]) then return nil end
+    for r, letra in pairs(LETRAS[clase]) do
+        if (not rol or r == rol) and letras:find(letra, 1, true) then return true end
+    end
+    return false
+end
+
 -- ¿El objeto le sirve a esa clase (y rol, si se da)? nil si aún no se sabe (sin datos)
 function Filtro.Sirve(objeto, clase, rol)
     if not clase then return true end
+    -- Los objetos de banda que trae la lista de ClassLoot: lo que dice la lista
+    local segun = Filtro.SegunLista(objeto, clase, rol)
+    if segun ~= nil then return segun end
     local _, enlace, _, _, _, tipo, subtipo, _, ranura = GetItemInfo(objeto)
     if not enlace then return nil end
     -- Línea «Clases:» del objeto
