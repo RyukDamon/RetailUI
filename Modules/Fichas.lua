@@ -221,6 +221,7 @@ function Base:Acomodar(f)
     f.objeto:SetWidth(libre)
     f.objeto:SetHeight(altoNombre)
     local paso = math.max(LETRA, math.min(self.pasoMax, (util - altoNombre) / n))
+    f.bajoPrimera = tope + 1 + altoNombre + paso -- dónde acaba la primera fila (el encantamiento)
     -- Filas en casillas: { { texto1, texto2 o nil }, ... }
     local filas = {}
     for k = 1, f.usadas do
@@ -569,8 +570,12 @@ function Fichas.PonerMunicion(fichas, conMunicion)
     if conMunicion and Fichas.UsaMunicion(r.datos and r.datos.enlace) then
         m:UsarModelo('municion')
         m:ClearAllPoints()
+        -- Debajo de la primera fila (el encantamiento, que se lea entero) y pegada abajo; si la
+        -- ficha es baja, más chica para que quepa
+        local libre = (r.altoFicha or 72) - (r.bajoPrimera or 30) - 3
+        local ancho = math.max(24, math.min(ANCHO_MUNICION, libre - 15 + 4))
         m:SetPoint('BOTTOMRIGHT', r, 'BOTTOMRIGHT', -3, 3)
-        m:Medidas(ANCHO_MUNICION, ANCHO_MUNICION - 4 + 15)
+        m:Medidas(ancho, ancho - 4 + 15)
         m:SetFrameLevel(r:GetFrameLevel() + 8)
         m:Show()
     else
