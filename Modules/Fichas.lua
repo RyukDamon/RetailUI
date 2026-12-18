@@ -228,14 +228,16 @@ function Base:Acomodar(f)
         end
         return a, b, sola
     end
-    -- La letra más grande con la que todo cabe (sin bajar de la mínima). La segunda casilla
-    -- empieza justo después de la primera columna: alineadas y lo más juntas posible
+    -- La letra más grande con la que caben las filas de dos casillas (sin bajar de la mínima).
+    -- Las de una sola no bajan la letra: si no caben se cortan (encantamientos especiales, como
+    -- «Bordado de guardia de espada»), así todas las fichas llevan la misma letra. La segunda
+    -- casilla empieza justo después de la primera columna: alineadas y lo más juntas posible
     local letra = self:Letra(paso)
     local minima = math.min(letra, self.letraMin or 8)
-    local a, b, sola = Anchos(letra)
-    while letra > minima and ((a > 0 and a + SEPARACION + b > libre) or sola > libre) do
+    local a, b = Anchos(letra)
+    while letra > minima and a > 0 and a + SEPARACION + b > libre do
         letra = letra - 1
-        a, b, sola = Anchos(letra)
+        a, b = Anchos(letra)
     end
     local media = math.floor((libre - SEPARACION) / 2)
     -- Si ni con la mínima cabe, la primera columna cede hasta la mitad (lo largo se corta)
