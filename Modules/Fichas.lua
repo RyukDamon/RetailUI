@@ -72,6 +72,9 @@ Base.lado = 80            -- icono (como mucho; si no, todo el alto de la ficha)
 Base.margen = 8           -- del borde izquierdo de la ficha al texto, sin contar el icono
 Base.borde = 6            -- del texto al borde derecho
 Base.tope = 5             -- del borde de arriba al nombre
+-- Tamaño de letra único de todas las fichas: nombre, encantamiento y gemas (así todas se ven
+-- iguales; lo que no cabe se corta)
+local LETRA = 12
 Base.letraNombre = 12
 Base.renglon = 13         -- alto de cada línea del nombre
 Base.pasoMax = 14         -- separación máxima entre encantamiento y gemas
@@ -189,19 +192,22 @@ function Base:Acomodar(f)
     else
         textos = f.nombreHueco and not f.datos.cargando and { GRIS .. f.nombreHueco .. '|r' } or {}
     end
-    local maximo = math.min(self.lineas, #f.lineas)
+    -- Una sola letra para todo, en todas las fichas (nombre y líneas): LETRA. Caben las filas que
+    -- entren de alto con esa letra
+    local util = alto - tope - 4
+    local altoNombre = LETRA + 1
+    local caben = math.max(1, math.floor((util - altoNombre) / LETRA + 0.01))
+    local maximo = math.min(self.lineas, #f.lineas, caben)
     -- Si no caben todas, las últimas van juntas en la última fila
     for k = maximo + 1, #textos do textos[maximo] = textos[maximo] .. '  ' .. textos[k] end
     f.usadas = math.min(maximo, #textos)
     local n = math.max(1, f.usadas)
-    TamLetra(f.objeto, self.letraNombre)
-    local util = alto - tope - 4
-    local altoNombre = self.renglon
+    TamLetra(f.objeto, LETRA)
     f.objeto:SetJustifyV('TOP')
     f.objeto:SetPoint('TOPLEFT', f, 'TOPLEFT', x, -tope)
     f.objeto:SetWidth(libre)
     f.objeto:SetHeight(altoNombre)
-    local paso = math.min(self.pasoMax, (util - altoNombre) / n)
+    local paso = math.max(LETRA, math.min(self.pasoMax, (util - altoNombre) / n))
     -- Filas en casillas: { { texto1, texto2 o nil }, ... }
     local filas = {}
     for k = 1, f.usadas do
@@ -228,17 +234,10 @@ function Base:Acomodar(f)
         end
         return a, b, sola
     end
-    -- La letra más grande con la que caben las filas de dos casillas (sin bajar de la mínima).
-    -- Las de una sola no bajan la letra: si no caben se cortan (encantamientos especiales, como
-    -- «Bordado de guardia de espada»), así todas las fichas llevan la misma letra. La segunda
-    -- casilla empieza justo después de la primera columna: alineadas y lo más juntas posible
-    local letra = self:Letra(paso)
-    local minima = math.min(letra, self.letraMin or 8)
+    -- La letra no baja nunca: si una fila no cabe, se corta (con el ratón encima se lee entera).
+    -- La segunda casilla empieza justo después de la primera columna, lo más juntas posible
+    local letra = LETRA
     local a, b = Anchos(letra)
-    while letra > minima and a > 0 and a + SEPARACION + b > libre do
-        letra = letra - 1
-        a, b = Anchos(letra)
-    end
     local media = math.floor((libre - SEPARACION) / 2)
     -- Si ni con la mínima cabe, la primera columna cede hasta la mitad (lo largo se corta)
     local col1 = math.ceil(math.min(a, math.max(media, libre - SEPARACION - b)))
