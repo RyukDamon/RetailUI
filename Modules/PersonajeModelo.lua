@@ -16,37 +16,16 @@ local enganchados = {}
 local girando, desde   -- modelo que se gira y posición del ratón
 local moviendo, desdeX, desdeY -- modelo que se mueve y posición del ratón
 
--- En la ventana contraída tu modelo empieza siempre más cerca, como el del inspeccionado. No se
--- recuerda lo que hagas con la rueda: antes sí, y si lo alejabas abría siempre chico
--- (el centro contraído es angosto y sin acercar el modelo se ve chico)
-local CERCA = 0.5 -- con 0,8 a la humana se le salían los pies por abajo
-Modelo.CERCA = CERCA
--- Las razas anchas o bajas el juego ya las encuadra más cerca: con 0,8 salían cortadas o enormes
-local CERCA_RAZA = { DWARF = 0.2, TAUREN = 0.3, GNOME = 0 } -- gnomo: sin acercar (lo pidió el usuario)
-function Modelo.Cerca(unidad)
-    local _, archivo = UnitRace(unidad or 'player')
-    return archivo and CERCA_RAZA[archivo:upper()] or CERCA
-end
-local function Recordado(m)
-    if m ~= _G.CharacterModelFrame or not (DF.Contraida and DF.PersonajeContraida and DF.Contraida.Activa()) then return end
-    return { Modelo.Cerca('player'), 0, 0 }
-end
-local function Recordar() end
-
--- Mientras el juego carga el modelo, sin acercar ni mover: lo encuadra según dónde esté, y si
--- ya está acercado lo deja chico, flotando o cortado. Pasado ese rato se pone donde toca
-local ESPERA = 0.25
+-- Tamaño: el que pone el juego, igual para todas las razas y en todas las ventanas (antes había
+-- acercamientos propios y al cargar se veían dos tamaños). Solo la rueda acerca o aleja, y al
+-- cerrar o recargar el modelo vuelve al del juego.
+-- Posición: siempre un poco más abajo, para que pise el suelo del fondo (al fondo se le quitó la
+-- parte negra de abajo y su suelo bajó). Es la misma siempre, también mientras el juego lo carga,
+-- así nunca salta
 local BAJAR = 0.2
 local function Colocar(m)
-    if rawget(m, 'esperar') then
-        if m.SetPosition then m:SetPosition(0, 0, 0) end
-        return
-    end
     local d = mov[m] or { 0, 0 }
-    -- Con fondo, un poco más abajo para que pise el suelo del dibujo (al fondo se le quitó la
-    -- parte negra de abajo y su suelo bajó)
-    local bajar = rawget(m, 'fondoRaza') and BAJAR or 0
-    if m.SetPosition then m:SetPosition(zoom[m] or 0, d[1], d[2] - bajar) end
+    if m.SetPosition then m:SetPosition(zoom[m] or 0, d[1], d[2] - BAJAR) end
 end
 
 function Modelo.Zoom(m, valor)
@@ -91,7 +70,6 @@ function Modelo.Enganchar(m)
         end
     end)
     m:SetScript('OnMouseUp', function(self)
-        if moviendo then Recordar(self) end
         girando, desde, moviendo = nil, nil, nil
     end)
     m:HookScript('OnUpdate', function(self)
@@ -109,40 +87,30 @@ function Modelo.Enganchar(m)
             desdeX, desdeY = x, y
         end
     end)
-    m:SetScript('OnMouseWheel', function(self, d) Modelo.Zoom(self, (zoom[self] or 0) + d * 0.1); Recordar(self) end)
+    m:SetScript('OnMouseWheel', function(self, d) Modelo.Zoom(self, (zoom[self] or 0) + d * 0.1) end)
     -- El juego vuelve a cargar el modelo (al abrir, al cambiar de equipo) y lo deja sin acercar:
     -- si pasa, se vuelve a poner como estaba
-    -- Cada vez que el juego carga el modelo (SetUnit) o se muestra: un rato sin acercar
+    -- Antes de cada carga (SetUnit) y al cerrarse: tamaño del juego y su posición de siempre
+    local function Inicial(self)
+        zoom[self], mov[self] = 0, { 0, 0 }
+        Colocar(self)
+    end
     if m.SetUnit then
         local original = m.SetUnit
         m.SetUnit = function(self, ...)
-            self.esperar = ESPERA
-            self:SetAlpha(0) -- invisible mientras carga: no se ve el salto de tamaño
-            if self.SetPosition then self:SetPosition(0, 0, 0) end
+            Inicial(self)
             original(self, ...)
         end
     end
-    m:HookScript('OnHide', function(self) if self.SetPosition then self:SetPosition(0, 0, 0) end end)
-    m:HookScript('OnShow', function(self)
-        self.esperar = ESPERA
-        self:SetAlpha(0)
-        if self.SetPosition then self:SetPosition(0, 0, 0) end
-    end)
-    m:HookScript('OnUpdate', function(self, dt)
-        local r = rawget(self, 'esperar')
-        if r then
-            r = r - (dt or 0)
-            if r > 0 then self.esperar = r return end
-            self.esperar = nil
+    m:HookScript('OnHide', Inicial)
+    m:HookScript('OnShow', Colocar)
+    -- Si el juego lo devuelve a su sitio por su cuenta, se vuelve a poner como estaba
+    m:HookScript('OnUpdate', function(self)
+        if not self.GetPosition then return end
+        local x, _, z = self:GetPosition()
+        local d = mov[self] or { 0, 0 }
+        if (x and math.abs(x - (zoom[self] or 0)) > 0.001) or (z and math.abs(z - (d[2] - BAJAR)) > 0.001) then
             Colocar(self)
-            self:SetAlpha(1)
-            return
-        end
-        -- Si el juego lo devuelve a su sitio por su cuenta, se vuelve a poner como estaba
-        local z = zoom[self]
-        if z and z ~= 0 and self.GetPosition then
-            local x = self:GetPosition()
-            if x and math.abs(x - z) > 0.001 then Colocar(self) end
         end
     end)
 end
@@ -213,9 +181,8 @@ local function Empezar()
     local m = _G.CharacterModelFrame
     if not m then return end
     Modelo.Fondo(m, 'player')
-    local r = Recordado(m)
-    mov[m] = r and { r[2], r[3] } or { 0, 0 }
-    Modelo.Zoom(m, r and r[1] or 0)
+    mov[m] = { 0, 0 }
+    Modelo.Zoom(m, 0)
 end
 
 Personaje.Enganchar({

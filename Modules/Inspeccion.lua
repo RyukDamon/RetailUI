@@ -470,15 +470,10 @@ function Inspeccion.Abrir(u)
     if vt and vt:IsShown() then vt:Hide() end
     Colocar(ventana)
     if ventana.centro.modelo.SetUnit then
-        -- El modelo se carga siempre oculto y se muestra después: el juego lo encuadra distinto si
-        -- se carga a la vista, y al volver a la pestaña Personaje cambiaba de tamaño
-        ventana.centro.modelo:Hide()
         ventana.centro.modelo:SetUnit(u)
-        -- Contraída, el centro es angosto: empieza más cerca, como el tuyo
         local PM = DF.PersonajeModelo
-        if PM then PM.Reiniciar(ventana.centro.modelo, Corta() and (PM.Cerca and PM.Cerca(u) or PM.CERCA) or 0) end
+        if PM then PM.Reiniciar(ventana.centro.modelo) end
         if PM and PM.Fondo then PM.Fondo(ventana.centro.modelo, u) end
-        ventana.centro.modelo:Show()
     end
     ventana:Show()
     Inspeccion.Dibujar()
