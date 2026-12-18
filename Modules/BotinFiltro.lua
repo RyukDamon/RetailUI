@@ -154,14 +154,15 @@ local LETRAS = {
     SHAMAN = { sanador = 'j', dps = 'k' }, DRUID = { tanque = 'l', sanador = 'm', dps = 'n' },
     PRIEST = { sanador = 'o', dps = 'p' }, MAGE = { dps = 'q' }, WARLOCK = { dps = 'r' },
 }
--- Según la lista: true o false si el objeto está en ella; nil si no está (se decide por sus datos)
+-- Según la lista: true o false si el objeto está en ella; nil si no está (se decide por sus datos).
+-- Solo cuenta lo principal (letra en mayúscula, 5 estrellas): lo secundario queda en «Todos los objetos»
 function Filtro.SegunLista(objeto, clase, rol)
     local lista = DF.BotinClases
     local id = tonumber(objeto) or tonumber(tostring(objeto):match('item:(%d+)'))
     local letras = lista and id and lista[id]
     if not (letras and LETRAS[clase]) then return nil end
     for r, letra in pairs(LETRAS[clase]) do
-        if (not rol or r == rol) and letras:find(letra, 1, true) then return true end
+        if (not rol or r == rol) and letras:find(letra:upper(), 1, true) then return true end
     end
     return false
 end
