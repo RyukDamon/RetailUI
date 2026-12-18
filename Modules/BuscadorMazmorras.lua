@@ -6,6 +6,12 @@
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local B = DF.Buscador
 local Q = LFDQueueFrame
+
+-- Fallo del juego (LFDFrame.lua de 3.3.5): con más de dos recompensas, la ventana de «grupo listo»
+-- crea la casilla nueva con la plantilla escrita sin comillas (una variable que no existe), así que
+-- sale sin icono y da el error «SetPortraitToTexture(): Couldn't find texture named '(null)'».
+-- Con la variable puesta al nombre de la plantilla, la casilla se crea bien.
+if LFDDungeonReadyRewardTemplate == nil then LFDDungeonReadyRewardTemplate = 'LFDDungeonReadyRewardTemplate' end
 if not (B and Q) then return end
 
 local NIVEL = SHOW_LFD_LEVEL or 15
