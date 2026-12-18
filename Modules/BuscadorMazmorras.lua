@@ -1,0 +1,186 @@
+-- Buscador de mazmorras dentro del Buscador de grupo (Buscador.lua), como en Retail.
+-- Usa las piezas del buscador de 3.3.5 (LFDQueueFrame): roles, tipo, lista de mazmorras
+-- específicas, recompensas, botón de buscar y los avisos (desertor, espera, seguir el grupo).
+-- Aquí solo se mueven y se visten con el arte de Retail; lo que hacen es lo del juego.
+-- Se puede quitar este archivo.
+local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
+local B = DF.Buscador
+local Q = LFDQueueFrame
+if not (B and Q) then return end
+
+local NIVEL = SHOW_LFD_LEVEL or 15
+
+-- Medidas del lado derecho de PVEFrame (LFDFrame.xml de Retail), desde la esquina del panel
+local CAJA = { 6, -146, -6, 26 }      -- recuadro de la descripción y de la lista
+local ROLES = { 50, -46 }             -- primer rol (tanque)
+
+local ROLES_RETAIL = {
+    LFDQueueFrameRoleButtonTank = 'tanque', LFDQueueFrameRoleButtonHealer = 'sanador',
+    LFDQueueFrameRoleButtonDPS = 'dano', LFDQueueFrameRoleButtonLeader = 'lider',
+}
+
+local function Invisible(x)
+    if x and x.SetAlpha then x:SetAlpha(0) end
+end
+
+-- Rol con el icono de Retail: apagado si la clase no puede hacerlo, gris si está bloqueado un rato
+local function PintarRol(b)
+    local nombre = b and b.GetName and b:GetName()
+    local pieza = nombre and ROLES_RETAIL[nombre]
+    if not pieza then return end
+    local t = b:GetNormalTexture()
+    if t then
+        B.Poner(t, pieza .. (b.permDisabled and 'Apagado' or ''))
+        if t.SetDesaturated then t:SetDesaturated(false) end
+        local encendido = B.Encendido(b) or b.permDisabled
+        t:SetVertexColor(encendido and 1 or 0.6, encendido and 1 or 0.6, encendido and 1 or 0.6)
+    end
+    if b.cover then b.cover:Hide() end
+end
+
+local function VestirRoles()
+    local primero = LFDQueueFrameRoleButtonTank
+    if not primero then return end
+    primero:ClearAllPoints()
+    primero:SetPoint('TOPLEFT', Q, 'TOPLEFT', ROLES[1], ROLES[2])
+    for nombre in pairs(ROLES_RETAIL) do
+        local b = _G[nombre]
+        if b then
+            b:SetWidth(48); b:SetHeight(48)
+            Invisible(b.background)
+            if b.cover then b.cover:SetAlpha(0) end
+            PintarRol(b)
+        end
+    end
+    if hooksecurefunc then
+        for _, fn in ipairs({ 'LFG_PermanentlyDisableRoleButton', 'LFG_DisableRoleButton', 'LFG_EnableRoleButton' }) do
+            if _G[fn] then hooksecurefunc(fn, PintarRol) end
+        end
+    end
+end
+
+-- Fondo del recuadro: el de la mazmorra aleatoria oscura (como Retail) o el muro de la lista
+local function Fondo()
+    local t = LFDQueueFrameBackground
+    if not t then return end
+    if LFDQueueFrameRandom and LFDQueueFrameRandom:IsShown() then
+        t:SetTexture('Interface\\LFGFrame\\UI-LFG-BACKGROUND-RANDOMDUNGEON')
+    end
+    t:ClearAllPoints()
+    t:SetPoint('TOPLEFT', Q, 'TOPLEFT', CAJA[1], CAJA[2])
+    t:SetPoint('BOTTOMRIGHT', Q, 'BOTTOMRIGHT', CAJA[3], CAJA[4])
+    -- 326 de ancho de una imagen de 512; el alto, entero
+    t:SetTexCoord(0, 326 / 512, 0, 1)
+end
+
+-- Textos del recuadro en blanco y dorado sobre el fondo oscuro
+local function Textos()
+    local base = 'LFDQueueFrameRandomScrollFrameChildFrame'
+    for _, n in ipairs({ 'Description', 'RewardsDescription', 'PUGDescription', 'MoneyLabel', 'XPLabel' }) do
+        local t = _G[base .. n]
+        if t and t.SetTextColor then t:SetTextColor(1, 1, 1); if t.SetShadowColor then t:SetShadowColor(0, 0, 0, 1); t:SetShadowOffset(1, -1) end end
+    end
+    for _, n in ipairs({ 'Title', 'RewardsLabel' }) do
+        local t = _G[base .. n]
+        if t and t.SetTextColor then t:SetTextColor(1, 0.82, 0) end
+    end
+end
+
+local function Crear(panel)
+    -- Fondo azul de los roles (UI-LFG-BlueBG, 512 de ancho: se ven 336)
+    local azul = panel:CreateTexture(nil, 'BACKGROUND')
+    azul:SetTexture(B.RUTA .. 'FondoRoles')
+    azul:SetTexCoord(0, 336 / 512, 0, 1)
+    azul:SetPoint('TOPLEFT', panel, 'TOPLEFT', 2, -25)
+    azul:SetWidth(336); azul:SetHeight(128)
+    -- Las piezas del buscador del juego, dentro del panel
+    Q:SetParent(panel)
+    Q:ClearAllPoints()
+    Q:SetAllPoints(panel)
+    Q:SetFrameLevel(panel:GetFrameLevel() + 1)
+    Q:Show()
+    Invisible(LFDQueueFrameLayout)
+    if LFDQueueFrameTitleText then LFDQueueFrameTitleText:Hide() end
+    for _, n in ipairs({ 'LFDQueueFrameRandomScrollFrameScrollBackground', 'LFDQueueFrameRandomScrollFrameScrollBackgroundTopLeft',
+        'LFDQueueFrameRandomScrollFrameScrollBackgroundBottomRight', 'LFDQueueFrameSpecificListScrollFrameScrollBackgroundTopLeft',
+        'LFDQueueFrameSpecificListScrollFrameScrollBackgroundBottomRight' }) do
+        Invisible(_G[n])
+    end
+    -- Recuadro con el borde hundido de Retail
+    local caja = CreateFrame('Frame', nil, Q)
+    caja:SetPoint('TOPLEFT', Q, 'TOPLEFT', CAJA[1], CAJA[2])
+    caja:SetPoint('BOTTOMRIGHT', Q, 'BOTTOMRIGHT', CAJA[3], CAJA[4])
+    caja:SetFrameLevel(Q:GetFrameLevel() + 6)
+    if DF.Herramientas.Borde9 then DF.Herramientas.Borde9(caja, 'interior') end
+    Fondo()
+    Textos()
+    if hooksecurefunc then
+        for _, fn in ipairs({ 'LFDQueueFrame_SetTypeRandomDungeon', 'LFDQueueFrame_SetTypeSpecificDungeon', 'LFDQueueFrameRandom_UpdateFrame' }) do
+            if _G[fn] then hooksecurefunc(fn, function() Fondo(); Textos() end) end
+        end
+    end
+    VestirRoles()
+    -- Tipo: el desplegable del juego con el aspecto de Retail
+    local dd = LFDQueueFrameTypeDropDown
+    if dd then
+        dd:ClearAllPoints()
+        dd:SetPoint('TOPLEFT', Q, 'TOPLEFT', 131 - 16, -110)
+        B.VestirDesplegable(dd)
+        if LFDQueueFrameTypeDropDownName then
+            LFDQueueFrameTypeDropDownName:SetText('Tipo:')
+            LFDQueueFrameTypeDropDownName:SetTextColor(1, 0.82, 0)
+        end
+    end
+    -- Aleatoria: la descripción y las recompensas dentro del recuadro
+    local sf = LFDQueueFrameRandomScrollFrame
+    if sf then
+        sf:ClearAllPoints()
+        sf:SetPoint('TOPLEFT', Q, 'TOPLEFT', CAJA[1] + 4, CAJA[2] - 6)
+        sf:SetPoint('BOTTOMRIGHT', Q, 'BOTTOMRIGHT', CAJA[3] - 26, CAJA[4] + 6)
+    end
+    -- Específicas: la lista de 15 filas dentro del recuadro
+    if LFDQueueFrameSpecificListButton1 then
+        LFDQueueFrameSpecificListButton1:ClearAllPoints()
+        LFDQueueFrameSpecificListButton1:SetPoint('TOPLEFT', Q, 'TOPLEFT', CAJA[1] + 8, CAJA[2] - 8)
+    end
+    -- Los avisos (desertor, espera, seguir con el grupo) tapan el recuadro
+    for _, n in ipairs({ 'LFDQueueFrameCooldownFrame', 'LFDQueueFramePartyBackfill', 'LFDQueueFrameNoLFDWhileLFR' }) do
+        local c = _G[n]
+        if c then
+            c:ClearAllPoints()
+            c:SetPoint('TOPLEFT', caja, 'TOPLEFT', 2, -2)
+            c:SetPoint('BOTTOMRIGHT', caja, 'BOTTOMRIGHT', -2, 2)
+            c:SetFrameLevel(caja:GetFrameLevel() + 2)
+        end
+    end
+    -- Abajo solo el botón rojo «Buscar grupo» (la X ya cierra)
+    local cancelar = LFDQueueFrameCancelButton
+    if cancelar then
+        cancelar:Hide()
+        cancelar:HookScript('OnShow', function(self) self:Hide() end)
+    end
+    local buscar = LFDQueueFrameFindGroupButton
+    if buscar then
+        buscar:ClearAllPoints()
+        buscar:SetPoint('BOTTOM', Q, 'BOTTOM', 0, 4)
+        buscar:SetWidth(135)
+        B.VestirRojo(buscar)
+    end
+end
+
+B.Registrar({
+    clave = 'mazmorras', pestana = 1, orden = 1,
+    nombre = 'Buscador de mazmorras', icono = 'Interface\\Icons\\INV_Helmet_08',
+    izquierda = 224, derecha = B.ANCHO,
+    Crear = Crear,
+    AlMostrar = function()
+        if not Q:IsShown() then Q:Show() end
+        Fondo()
+        if LFDFrame_OnShow and LFDParentFrame then pcall(LFDFrame_OnShow, LFDParentFrame) end
+        if LFDQueueFrame_Update then pcall(LFDQueueFrame_Update) end
+    end,
+    Disponible = function()
+        if UnitLevel('player') >= NIVEL then return true end
+        return false, 'Disponible a partir del nivel ' .. NIVEL
+    end,
+})

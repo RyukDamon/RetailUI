@@ -23,6 +23,7 @@ local NUESTRAS = {
     DFPersonaje = { 'propias', 1 }, DFLibro = { 'propias', 1 }, DFTalentos = { 'propias', 1 },
     DFInspeccion = { 'inspeccion', 2 }, DFTalentosInsp = { 'inspeccion', 2 },
     DFProfesiones = { 'profesion', 3 },
+    DFBuscador = { 'buscador', 4 },
 }
 -- Las del juego que no son «otras» (4)
 local DEL_JUEGO = {

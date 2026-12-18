@@ -152,6 +152,11 @@ Modules\Hechizos.lua
 Modules\Profesiones.lua
 # Orden de las ventanas de izquierda a derecha, y el candado para soltarlas; se puede quitar
 Modules\OrdenVentanas.lua
+# Buscador de grupo como en Retail: mazmorras y JcJ en una ventana, con el arte de Retail; se puede quitar
+Modules\BuscadorArte.lua
+Modules\Buscador.lua
+Modules\BuscadorMazmorras.lua
+Modules\BuscadorJcJ.lua
 Modules\Seguimiento.lua
 
 # Marcos de banda estilo Retail (créditos en README.md)

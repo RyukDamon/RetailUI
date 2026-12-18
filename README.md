@@ -102,6 +102,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **AtlasMajorCities Enhanced** (GPL v2), complemento de Atlas: los nombres, títulos y posiciones de los NPC de las capitales (`Datos\NPCsCiudades.lua`).
 - **Atlas** (GPL v2), de Dan Gilbert y su equipo: la lista numerada de jefes de cada mazmorra y banda (`Datos\Jefes.lua`). Las posiciones de los jefes en el mapa son de **wotlkdb.com**.
 - **Wowhead**: el formato de los códigos de talentos es el de su calculadora de WotLK.
+- **Blizzard Entertainment**: el arte del Buscador de grupo (`Textures\Buscador`: columna azul, botones rojos, pestañas, roles, filas de JcJ y columna de honor) es el de la ventana del Buscador de grupo de Retail, sacado de New Era UI y de los archivos del juego (**wago.tools**); las medidas y la disposición siguen el código de la interfaz de Blizzard publicado en **wow-ui-source** (Gethe).
 - **Blizzard Entertainment**: texturas e iconos del juego.
 
 Todo lo demás (ventana de botín, historial, medidor, talentos, profesiones, mochila, mapa, seguimiento, bandas guardadas, aspecto, modo edición, escala y la traducción al español) es trabajo de **Ryuk**.
