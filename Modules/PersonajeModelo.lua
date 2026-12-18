@@ -24,7 +24,7 @@ local moviendo, desdeX, desdeY -- modelo que se mueve y posición del ratón
 -- queda en su sitio. Bajarlo dentro del recuadro (SetPosition) no sirve: el juego lo encuadra al
 -- cargarlo contando esa posición y la cámara lo sigue
 local BAJAR = 0
-local BAJAR_PX = 50
+local BAJAR_PX = 40
 Modelo.BAJAR_PX = BAJAR_PX
 
 -- Pone el modelo en su caja (margen 4), bajado; lo que sale por debajo no toma el ratón
