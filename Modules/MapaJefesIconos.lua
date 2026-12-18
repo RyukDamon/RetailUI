@@ -155,19 +155,29 @@ local DEL_CLIENTE = {
     'INV_Misc_MonsterTail_06', 'INV_Misc_MonsterTail_07',
 }
 
--- Retratos de la Guía de aventura que trae el addon (Textures\Mapa\Jefes)
-local RETRATOS = {
-    607534, 607540, 607542, 607547, 607559, 607567, 607573, 607585, 607589, 607590, 607591, 607592, 607593,
-    607597, 607601, 607603, 607605, 607611, 607620, 607622, 607623, 607633, 607639, 607654, 607659, 607663,
-    607667, 607671, 607672, 607674, 607678, 607679, 607685, 607687, 607688, 607690, 607702, 607706, 607708,
-    607710, 607716, 607717, 607727, 607735, 607743, 607744, 607772, 607773, 607774, 607776, 607778, 607787,
-    607790, 607797, 607798, 607802, 607809, 607821, 1378964, 1378967, 1378970, 1378972, 1378977, 1378979,
-    1378980, 1378981, 1378984, 1378988, 1378989, 1378990, 1378991, 1378992, 1378994, 1379004, 1379005,
-    1379007, 1379009, 1379010, 1379014, 1379019, 1379023, 1385713, 1385715, 1385717, 1385721, 1385727,
-    1385731, 1385732, 1385733, 1385735, 1385736, 1385737, 1385738, 1385740, 1385742, 1385747, 1385748,
-    1385752, 1385753, 1385754, 1385763, 1385765, 1385767, 1385770, 1385773, 1385774, 1390439, 1390440,
-    1390442, 1390443, 7524258, 7526001,
-}
+-- Retratos de la Guía de aventura que trae el addon (Textures\Mapa\Jefes): todos los de
+-- Datos\RetratosJefes.lua, cada uno con el nombre del jefe que lo lleva (para el buscador)
+local retratos, nombreRetrato
+local function Retratos()
+    if retratos then return retratos end
+    retratos, nombreRetrato = {}, {}
+    local nombres = {}
+    for id, jefes in pairs(DF.RetratosJefes or {}) do
+        local datos = Mapa.JefesDe and Mapa.JefesDe(id)
+        for n, archivo in pairs(jefes) do
+            local nombre
+            for _, e in ipairs(datos and datos[3] or {}) do
+                if e.n == n then nombre = e.nombre end
+            end
+            if not nombres[archivo] then retratos[#retratos + 1] = archivo end
+            nombres[archivo] = nombres[archivo] or nombre
+        end
+    end
+    for _, archivo in ipairs(retratos) do nombreRetrato[Mapa.RUTA_RETRATOS .. archivo .. '.blp'] = nombres[archivo] or tostring(archivo) end
+    table.sort(retratos, function(a, b) return (nombres[a] or '') < (nombres[b] or '') end)
+    return retratos
+end
+local function NombreRetrato(ruta) Retratos(); return nombreRetrato[ruta] end
 
 -- Categorías: { nombre, partes del nombre del icono del juego } (retratos: los del addon)
 local CATEGORIAS = {
@@ -231,7 +241,11 @@ function Iconos.Lista(k, buscar)
     buscar = buscar and buscar ~= '' and buscar:lower() or nil
     local r = {}
     if not cat[2] then
-        for _, n in ipairs(RETRATOS) do r[#r + 1] = Mapa.RUTA_RETRATOS .. n .. '.blp' end
+        for _, n in ipairs(Retratos()) do
+            local ruta = Mapa.RUTA_RETRATOS .. n .. '.blp'
+            local nombre = (nombreRetrato[ruta] or ''):lower()
+            if not buscar or nombre:find(buscar, 1, true) then r[#r + 1] = ruta end
+        end
         return r
     end
     for _, t in ipairs(IconosJuego()) do
@@ -331,7 +345,7 @@ local function Crear()
     v.buscar:SetScript('OnEscapePressed', function(self) self:ClearFocus() end)
     local lupa = v:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
     lupa:SetPoint('LEFT', v.buscar, 'RIGHT', 8, 0)
-    lupa:SetText('Buscar (en inglés: dragon, orc...)')
+    lupa:SetText('Buscar (retratos: nombre del jefe; iconos: en inglés)')
     -- Cuadrícula
     v.botones = {}
     for i = 1, COLUMNAS * FILAS do
@@ -350,7 +364,7 @@ local function Crear()
         b:SetScript('OnEnter', function(self)
             if not self.ruta then return end
             GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-            GameTooltip:SetText(NombreCorto(self.ruta), 1, 1, 1)
+            GameTooltip:SetText(NombreRetrato(self.ruta) or NombreCorto(self.ruta), 1, 1, 1)
             GameTooltip:AddLine('Clic: usarlo para este jefe', 0, 1, 0)
             GameTooltip:Show()
         end)

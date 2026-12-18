@@ -242,8 +242,12 @@ local function ClicMision(e, boton)
         end
         return
     end
+    -- Mientras se abre su mapa, la misión está «abriéndose»: si es una mazmorra o banda,
+    -- el mapa no salta a la lista de jefes
+    Mapa.abriendoMision = e.id
     Mapa.ElegirMision(e)
     if Mapa.panel then Mapa.panel:MostrarDetalle(e.id) end
+    Mapa.abriendoMision = nil
 end
 
 local function ClicCabecera(e)
@@ -746,6 +750,21 @@ function Mapa.CrearPanel(nivel)
     -- Al cambiar el mapa cambian los números; al elegir un punto en el mapa se marca aquí
     if WorldMapFrame_UpdateQuests then
         hooksecurefunc('WorldMapFrame_UpdateQuests', function() p:Pedir() end)
+    end
+    -- Clic en el número de una misión sobre el mapa: su descripción en el panel (aunque se esté
+    -- mirando la lista de jefes)
+    if WorldMapFrame_DisplayQuestPOI then
+        hooksecurefunc('WorldMapFrame_DisplayQuestPOI', function(f)
+            local b = f and f.poiIcon
+            if not b or b.retailClic then return end
+            b.retailClic = true
+            b:HookScript('OnClick', function()
+                local id = WORLDMAP_SETTINGS and WORLDMAP_SETTINGS.selectedQuestId
+                if not id or id == 0 then return end
+                if Mapa.modo ~= 'misiones' then Mapa.CambiarModo('misiones') end
+                if Mapa.panel and Mapa.panel.MostrarDetalle then Mapa.panel:MostrarDetalle(id) end
+            end)
+        end)
     end
     if WorldMapFrame_SelectQuestFrame then
         hooksecurefunc('WorldMapFrame_SelectQuestFrame', function(f)

@@ -32,9 +32,11 @@ function Mapa.RetratoJefe(id, e)
     local g = Mapa.global and Mapa.global.iconos
     local elegido = g and g[e.npc or (id .. ':' .. e.n)]
     local ruta = (elegido and elegido.mapa == id and elegido.icono) or e.icono
-    if ruta then return ruta, Cuadrado(ruta) end
     local m = DF.RetratosJefes and DF.RetratosJefes[id]
     local n = m and m[e.n]
+    -- El retrato de la Guía gana a un icono del juego elegido a mano (se elegían cuando el jefe
+    -- aún no tenía retrato); otro retrato de la Guía elegido a mano sí manda
+    if ruta and not (n and Cuadrado(ruta)) then return ruta, Cuadrado(ruta) end
     return n and (RETRATOS .. n .. '.blp') or nil
 end
 
@@ -188,9 +190,10 @@ end
 -- Elegir un jefe (desde el mapa o la lista). Otros módulos se enganchan aquí.
 local alElegir = {}
 function Mapa.AlElegirJefe(fn) alElegir[#alElegir + 1] = fn end
-local elegido, detalle
-function Mapa.ElegirJefe(id, e)
-    elegido, detalle = e, true
+local elegido, detalle, pestanaPedida
+-- pestana: la de la página del jefe que se abre (el clic en el mapa abre el botín)
+function Mapa.ElegirJefe(id, e, pestana)
+    elegido, detalle, pestanaPedida = e, true, pestana
     for _, fn in ipairs(alElegir) do fn(id, e) end
     if Mapa.modo ~= 'jefes' then Mapa.CambiarModo('jefes')
     elseif Mapa.panel then Mapa.panel:Refrescar() end
@@ -217,7 +220,7 @@ local function Clic(pin, p, boton)
         if Editando() then editor.MenuJefe(pin, p.mapa, p.entrada) end
         return
     end
-    Mapa.ElegirJefe(p.mapa, p.entrada)
+    Mapa.ElegirJefe(p.mapa, p.entrada, 'botin')
 end
 
 -- Puntos sueltos (cofre, portales): se definen más abajo
@@ -1102,6 +1105,7 @@ local function CrearLista(p)
             if editor then editor.Ocultar(self) end
             self.vacio:Hide(); self.info:Hide(); self.tamano:Hide(); self.dragon:Hide()
             self.ficha:Show()
+            if pestanaPedida then self.ficha.pestana = pestanaPedida; pestanaPedida = nil end
             self:Alto(self.ficha:Mostrar(id, elegido))
             return
         end
@@ -1176,7 +1180,8 @@ local function AlCambiar()
     local otroMapa = not ultimo or ultimo:match('^(%d+)') ~= tostring(id)
     ultimo = clave
     if Mapa.JefesDe(id) then
-        if otroMapa and Mapa.modo == 'misiones' then automatico = true; Mapa.CambiarModo('jefes')
+        -- Con una misión abierta se queda en la misión (se llegó al mapa desde ella)
+        if otroMapa and Mapa.modo == 'misiones' and not (Mapa.detalleId or Mapa.abriendoMision) then automatico = true; Mapa.CambiarModo('jefes')
         elseif Mapa.modo == 'jefes' then Mapa.panel:Refrescar() end
     elseif automatico and Mapa.modo == 'jefes' then
         automatico = nil
