@@ -14,6 +14,7 @@ local CapturarOriginal, PonerEscala, EscalaActual, FuenteMisiones, RestaurarMisi
 local RestaurarEstado, Aplicar, AplicarHijos, AplicarTodo, Guardar, Despegar = I.RestaurarEstado, I.Aplicar, I.AplicarHijos, I.AplicarTodo, I.Guardar, I.Despegar
 local RestaurarOriginal, Enganchar, AjustesAuras, ActualizarAuras, RestaurarBotones, BarraActiva = I.RestaurarOriginal, I.Enganchar, I.AjustesAuras, I.ActualizarAuras, I.RestaurarBotones, I.BarraActiva
 local EstadoBarrasBlizzard, PonerBarrasBlizzard, PonerGargolas = I.EstadoBarrasBlizzard, I.PonerBarrasBlizzard, I.PonerGargolas
+local AplicarEstado, PartesEstado = I.AplicarEstado, I.PartesEstado
 
 -- Evitar que los elementos queden uno encima de otro
 
@@ -416,6 +417,50 @@ local function Iman(pos, tam, grupos)
     return pos
 end
 
+-----------------------------------
+-- Experiencia y reputación van juntas: lo que se cambia en una pasa a la otra
+
+local function Gemela(e)
+    if e.estado then return PorClave[e.estado == 'xp' and 'rep' or 'xp'] end
+end
+
+-- La otra barra se coloca con la que se acaba de tocar y queda pegada a ella. Con las
+-- dos a la vista (antes del nivel máximo) la reputación va justo encima.
+local function JuntarEstado(e)
+    local otra = Gemela(e)
+    if not otra or not Marco(e) or not Marco(otra) or Bloqueado(otra) then return end
+    local l, b, w, h = RectRegion(e)
+    if not l then return end
+    local escala = Redondear(EscalaActual(e), 2)
+    -- La tocada no puede ir a la vez colgando de la otra
+    if EsDescendiente(e, otra) then
+        local punto, x, y = Anclaje(l, b, w, h)
+        S.db.marcos[e.clave] = { punto = punto, x = x, y = y, escala = escala }
+    end
+    local dy = 0
+    local maximo = (UnitLevel and UnitLevel('player') or 0) >= (MAX_PLAYER_LEVEL or 80)
+    if not maximo and MainMenuExpBar and MainMenuExpBar:IsShown() then
+        dy = e.estado == 'xp' and h + 3 or -(h + 3)
+    end
+    S.db.marcos[otra.clave] = { pegadoA = e.clave, dx = 0, dy = Redondear(dy), escala = escala }
+    Aplicar(otra)
+end
+
+-- Largo, alto, letra, texto y «solo al pasar el ratón»: la otra queda igual
+local function IgualarEstado(e)
+    local otra = Gemela(e)
+    if not otra then return end
+    local c, raton = S.db.estado[e.clave], S.db.barras[e.clave]
+    S.db.barras[otra.clave] = raton and Copiar(raton) or nil
+    if c and Marco(otra) then
+        S.db.estado[otra.clave] = Copiar(c)
+        AplicarEstado(otra)
+        local _, texto = PartesEstado(otra)
+        if texto and c.texto == 'raton' then texto:Hide() end
+    end
+end
+Editor.JuntarEstado, Editor.IgualarEstado = JuntarEstado, IgualarEstado
+
 -- inicio: al arrastrar la esquina, el cuadro como estaba al empezar. Se coloca
 -- siempre desde ahí y se guarda al soltar: así no se va corriendo mientras crece
 -- (antes se medía y se guardaba, redondeado, en cada paso).
@@ -438,6 +483,7 @@ local function CambiarEscala(e, nueva, fijarEsquina, inicio)
         return
     end
     Guardar(e)
+    JuntarEstado(e)
     ActualizarTextos()
     if S.panelBarras and S.panelBarras:IsShown() and S.panelBarras.elemento == e then S.panelBarras:Cargar(e) end
 end
@@ -447,6 +493,7 @@ local function Mover(e, dx, dy)
     if not l then return end
     Colocar(e, Redondear(l + dx), Redondear(b + dy))
     Guardar(e, true)
+    JuntarEstado(e)
     ActualizarTextos()
 end
 
@@ -492,11 +539,15 @@ local function TerminarArrastre()
         end
         if S.db.sinEncimar and not IsShiftKeyDown() then Separar(arrastre.e) end
         Guardar(arrastre.e, true)
+        JuntarEstado(arrastre.e)
         arrastre = nil
         MostrarGuias()
         ActualizarTextos()
     end
-    if redimension then Guardar(redimension.e) end
+    if redimension then
+        Guardar(redimension.e)
+        JuntarEstado(redimension.e)
+    end
     redimension = nil
 end
 
@@ -526,7 +577,7 @@ local function DevolverLosDemas(foto)
     if movidos then AplicarTodo() end
 end
 
-local function RestablecerUno(e)
+local function RestablecerUno(e, sinGemela)
     -- Vuelve al diseño predeterminado; si no tiene uno, a como lo deja RetailUI.
     -- Solo se mueve este: los demás se quedan donde estaban.
     local foto = FotoDeLosDemas(e)
@@ -557,6 +608,8 @@ local function RestablecerUno(e)
     AplicarTodo()
     DevolverLosDemas(foto)
     ActualizarTextos()
+    local otra = not sinGemela and Gemela(e)
+    if otra then RestablecerUno(otra, true) end
 end
 
 -- Fondo de la barra del juego visible otra vez: lo que va sobre el fondo (barras 2 y 3,

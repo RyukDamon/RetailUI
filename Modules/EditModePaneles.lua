@@ -238,6 +238,11 @@ local function CrearPanelEstado()
             Ajuste(e)[campo] = v
             AplicarEstado(e)
             Aplicar(e)
+            -- Mientras el panel carga los deslizadores no se toca la otra barra
+            if not p.cargando then
+                Editor.IgualarEstado(e)
+                Editor.JuntarEstado(e)
+            end
             ActualizarTextos()
         end
     end
@@ -258,6 +263,7 @@ local function CrearPanelEstado()
         if texto then
             if valor == 'siempre' then texto:Show() else texto:Hide() end
         end
+        Editor.IgualarEstado(e)
         p:Cargar(e)
     end)
     p.texto:SetPoint('TOPLEFT', 500, -42)
@@ -265,6 +271,7 @@ local function CrearPanelEstado()
         local e = p.elemento
         if not e then return end
         S.db.barras[e.clave] = v and { raton = true } or nil
+        Editor.IgualarEstado(e)
     end)
     p.raton:SetPoint('TOPLEFT', 16, -76)
     AgregarAcciones(p)
