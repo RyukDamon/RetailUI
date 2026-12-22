@@ -6,7 +6,7 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local ChatCorto = {}
 DF.ChatCorto = ChatCorto
 
-local PREDETERMINADO = { activado = true, repetidos = true, minutos = 5, historial = true, iconos = true, emojis = true }
+local PREDETERMINADO = { activado = true, repetidos = true, minutos = 5, historial = true, iconos = true, emojis = true, contorno = true }
 local db
 
 -- Letra para los canales con nombre (hermandad, grupo, banda...)
@@ -92,6 +92,24 @@ local function Flechas()
     end
 end
 
+-- Sin contorno, el juego dibuja rayas entre las letras en las líneas que llevan iconos
+local function Contorno()
+    for i = 1, NUM_CHAT_WINDOWS or 10 do
+        local marco = _G['ChatFrame' .. i]
+        if marco and marco.GetFont then
+            local letra, tam, banderas = marco:GetFont()
+            local tiene = banderas and banderas:find('OUTLINE')
+            if db.contorno and letra and not tiene then
+                marco:SetFont(letra, tam, 'OUTLINE')
+                marco.dfContorno = true
+            elseif not db.contorno and marco.dfContorno then
+                marco:SetFont(letra, tam, '')
+                marco.dfContorno = nil
+            end
+        end
+    end
+end
+
 local enganchados = {}
 local function Enganchar(marco)
     if not marco or enganchados[marco] then return end
@@ -112,9 +130,11 @@ local function Iniciar()
         hooksecurefunc('FCF_OpenNewWindow', function()
             for i = 1, NUM_CHAT_WINDOWS or 10 do Enganchar(_G['ChatFrame' .. i]) end
             Flechas()
+            Contorno()
         end)
     end
     Flechas()
+    Contorno()
     if db.activado then ColoresDeClase() end
 end
 
@@ -129,6 +149,7 @@ function ChatCorto.Cambiar(campo, valor)
     db[campo] = valor
     if campo == 'activado' and valor then ColoresDeClase() end
     if campo == 'historial' then Flechas() end
+    if campo == 'contorno' then Contorno() end
 end
 
 local eventos = CreateFrame('Frame')
@@ -141,6 +162,7 @@ eventos:SetScript('OnEvent', function(_, evento)
     Iniciar()
     if evento ~= 'PLAYER_LOGIN' and db then
         Flechas()
+        Contorno()
         if db.activado then ColoresDeClase() end
     end
 end)

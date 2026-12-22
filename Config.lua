@@ -429,6 +429,19 @@ local options = {
                     end,
                     set = function(_, v) DF.ChatCorto.Cambiar('emojis', v and true or false) end,
                 },
+                contorno = {
+                    type = 'toggle',
+                    name = 'Letra con contorno',
+                    desc = 'Evita las rayas que el juego dibuja entre las letras en las líneas con iconos.',
+                    width = 'full',
+                    order = 106,
+                    disabled = function() return not (DF.ChatCorto and DF.ChatCorto.Ajustes()) end,
+                    get = function()
+                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
+                        return c and c.contorno
+                    end,
+                    set = function(_, v) DF.ChatCorto.Cambiar('contorno', v and true or false) end,
+                },
             },
         },
         grupos = {
