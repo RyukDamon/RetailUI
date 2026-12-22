@@ -26,6 +26,7 @@ local TIPOS = {
     raid       = { 1, 'Banda', 'puntosLugares' },
     worldboss  = { 2, 'Jefe de mundo', 'puntosLugares' },
     jefe       = { 2, 'Jefe', 'puntosJefes' },      -- dentro de mazmorras y bandas (MapaJefes.lua)
+    senal      = { 2, 'Señal', 'puntosJefes' },     -- objetos, lugares y personajes (no son jefes)
     entrada    = { 0, 'Entrada y salida', 'puntosJefes' },   -- entradas y salidas dentro de mazmorras
     salida     = { 0, 'Salida', 'puntosJefes' },
     paso       = { 0, 'Paso a otro piso', 'puntosJefes' },

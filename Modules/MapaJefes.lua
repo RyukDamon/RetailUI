@@ -40,6 +40,49 @@ function Mapa.RetratoJefe(id, e)
     return n and (RETRATOS .. n .. '.blp') or nil
 end
 
+-- Lo que está en la lista pero no es un jefe (Datos\Senales.lua): { icono, nota }, o nada
+function Mapa.Senal(id, e)
+    local m = e and DF.Senales and DF.Senales[id]
+    return m and m[e.n]
+end
+
+-- Número con el que se ve un jefe: las señales no cuentan
+function Mapa.NumeroJefe(id, e)
+    if Mapa.Senal(id, e) then return nil end
+    local n, datos = 0, Mapa.JefesDe(id)
+    for _, otro in ipairs(datos and datos[3] or {}) do
+        if not Mapa.Senal(id, otro) then n = n + 1 end
+        if otro == e then return n end
+    end
+    return e.n
+end
+
+-- Icono de una señal: textura, recorte y si es cuadrado (se dibuja redondo). El elegido a
+-- mano en el editor, o puesto en los datos, manda
+function Mapa.IconoSenal(id, e)
+    local g = Mapa.global and Mapa.global.iconos
+    local elegido = g and g[e.npc or (id .. ':' .. e.n)]
+    if (elegido and elegido.mapa == id) or e.icono then
+        local ruta, cuadrado = Mapa.RetratoJefe(id, e)
+        return ruta, { 0, 1, 0, 1 }, cuadrado
+    end
+    local icono = Mapa.Senal(id, e)[1]
+    if icono:find('\\') then return icono, { 0, 1, 0, 1 }, false end
+    if Mapa.TIPOS_PUNTO and Mapa.TIPOS_PUNTO[icono] then
+        local textura, recorte = Mapa.IconoTipo(icono)
+        return textura, recorte, false
+    end
+    return 'Interface\\Icons\\' .. icono, { 0, 1, 0, 1 }, true
+end
+
+-- ¿Hay algo que enseñar en su página? Los jefes siempre; una señal, si tiene botín o habilidades
+local function TienePagina(id, e)
+    if not Mapa.Senal(id, e) then return true end
+    local b = DF.BotinJefes and DF.BotinJefes[id]
+    local H = DF.HabilidadesJefes
+    return (b and b[e.n] or H and H.por and e.npc and H.por[e.npc]) and true or false
+end
+
 -- Busto grande de la Guía de aventura (pestaña Modelo de la página del jefe)
 local GRANDES = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\JefesGrandes\\'
 function Mapa.BustoJefe(id, e)
@@ -214,11 +257,13 @@ local function Tooltip(pin, p)
     GameTooltip:SetOwner(pin, 'ANCHOR_RIGHT')
     GameTooltip:SetText(e.nombre, 1, 0.82, 0)
     for _, m in ipairs(e.miembros or {}) do GameTooltip:AddLine(m[1], 1, 1, 1) end
-    GameTooltip:AddLine('Jefe ' .. e.n, 0.7, 0.7, 0.7)
+    local senal = Mapa.Senal(p.mapa, e)
+    if senal then GameTooltip:AddLine(senal[2], 1, 0.82, 0.4, true)
+    else GameTooltip:AddLine('Jefe ' .. Mapa.NumeroJefe(p.mapa, e), 0.7, 0.7, 0.7) end
     if p.aprendido == 'manual' then GameTooltip:AddLine('Colocado a mano', 0.5, 0.5, 0.5)
     elseif p.aprendido then GameTooltip:AddLine('Posición vista al matarlo', 0.5, 0.5, 0.5) end
     if Editando() then editor.TooltipJefe(p)
-    else GameTooltip:AddLine('Clic: ver su ficha y su botín', 0, 1, 0) end
+    elseif TienePagina(p.mapa, e) then GameTooltip:AddLine('Clic: ver su ficha y su botín', 0, 1, 0) end
     GameTooltip:Show()
 end
 
@@ -227,7 +272,7 @@ local function Clic(pin, p, boton)
         if Editando() then editor.MenuJefe(pin, p.mapa, p.entrada) end
         return
     end
-    Mapa.ElegirJefe(p.mapa, p.entrada, 'botin')
+    if TienePagina(p.mapa, p.entrada) then Mapa.ElegirJefe(p.mapa, p.entrada, 'botin') end
 end
 
 -- Puntos sueltos (cofre, portales): se definen más abajo
@@ -243,9 +288,9 @@ local function TooltipEntrada(pin, p)
         local hay = false
         for _, e in ipairs(Mapa.JefesDe(p.mapa)[3]) do
             local x, _, pisoJefe = Posicion(p.mapa, e)
-            if x and EnPiso(pisoJefe, p.destino) then
+            if x and EnPiso(pisoJefe, p.destino) and not Mapa.Senal(p.mapa, e) then
                 if not hay then GameTooltip:AddLine('Jefes de ese piso:', 1, 1, 1); hay = true end
-                GameTooltip:AddLine('  ' .. e.n .. ') ' .. e.nombre, 0.8, 0.8, 0.8)
+                GameTooltip:AddLine('  ' .. Mapa.NumeroJefe(p.mapa, e) .. ') ' .. e.nombre, 0.8, 0.8, 0.8)
             end
         end
         if not Editando() then GameTooltip:AddLine('Clic: ver ese piso', 0, 1, 0) end
@@ -314,10 +359,16 @@ Mapa.RegistrarFuente('jefes', {
         local lista = {}
         for _, e in ipairs(datos[3]) do
             local x, y, pisoJefe, aprendido = Posicion(id, e)
-            if x and EnPiso(pisoJefe, piso) then
+            if x and EnPiso(pisoJefe, piso) and Mapa.Senal(id, e) then
+                local textura, recorte, cuadrado = Mapa.IconoSenal(id, e)
+                lista[#lista + 1] = { x = x, y = y, tipo = 'senal', nombre = e.nombre, icono = textura,
+                    recorte = recorte, redondo = cuadrado, entrada = e, mapa = id, aprendido = aprendido,
+                    Tooltip = Tooltip, Clic = Clic, escala = TamanoJefes() * 0.8,
+                    Mover = Editando() and editor.MoverJefe or nil }
+            elseif x and EnPiso(pisoJefe, piso) then
                 -- Con retrato, el jefe se ve con su cara; sin él, la calavera de siempre
                 local retrato, cuadrado = Mapa.RetratoJefe(id, e)
-                lista[#lista + 1] = { x = x, y = y, tipo = 'jefe', numero = e.n, nombre = e.nombre,
+                lista[#lista + 1] = { x = x, y = y, tipo = 'jefe', numero = Mapa.NumeroJefe(id, e), nombre = e.nombre,
                     icono = retrato, recorte = retrato and ENTERO or nil, marco = retrato and Mapa.MarcoJefe() or nil,
                     redondo = cuadrado,
                     entrada = e, mapa = id, aprendido = aprendido, Tooltip = Tooltip, Clic = Clic, escala = TamanoJefes(),
@@ -377,6 +428,15 @@ local BOTON = {
 -- Retrato del jefe: el busto grande de la Guía asoma por encima del botón, como en su página;
 -- un icono redondo o la calavera del mapa, más pequeños en el hueco
 local function PonerRetrato(t, id, e)
+    if Mapa.Senal(id, e) then
+        local textura, recorte, cuadrado = Mapa.IconoSenal(id, e)
+        t:ClearAllPoints()
+        t:SetWidth(24); t:SetHeight(24)
+        t:SetPoint('LEFT', 34, 0)
+        t:SetTexCoord(unpack(recorte))
+        if cuadrado and SetPortraitToTexture then SetPortraitToTexture(t, textura) else t:SetTexture(textura) end
+        return
+    end
     local retrato, cuadrado = Mapa.RetratoJefe(id, e)
     t:ClearAllPoints()
     if retrato and not cuadrado and retrato:find(RETRATOS, 1, true) then
@@ -432,9 +492,13 @@ local function NuevaFila(hijo)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
         GameTooltip:SetText(self.entrada.nombre, 1, 0.82, 0)
         for _, m in ipairs(self.entrada.miembros or {}) do GameTooltip:AddLine(m[1], 1, 1, 1) end
+        local senal = Mapa.Senal(self.mapa, self.entrada)
+        if senal then GameTooltip:AddLine(senal[2], 1, 0.82, 0.4, true) end
         if Editando() then editor.TooltipFila(self)
         else
-            GameTooltip:AddLine('Clic: ver su página (habilidades y botín)', 0, 1, 0)
+            if TienePagina(self.mapa, self.entrada) then
+                GameTooltip:AddLine('Clic: ver su página (habilidades y botín)', 0, 1, 0)
+            end
             if self.otroPiso then GameTooltip:AddLine('Está en otro piso del mapa: se muestra ese piso', 0.7, 0.7, 0.7, true) end
         end
         GameTooltip:Show()
@@ -446,7 +510,7 @@ local function NuevaFila(hijo)
         if boton == 'RightButton' then return end
         if PlaySound then PlaySound('igMainMenuOptionCheckBoxOn') end
         if self.otroPiso then Mapa.CambiarPiso(self.otroPiso) end
-        Mapa.ElegirJefe(self.mapa, self.entrada)
+        if TienePagina(self.mapa, self.entrada) then Mapa.ElegirJefe(self.mapa, self.entrada) end
     end)
     return b
 end
@@ -949,7 +1013,8 @@ local function CrearFicha(f, hijo)
         self.nombre:SetText(e.nombre)
         local datos = DatosDBM(e)
         local _, _, piso = Posicion(id, e)
-        local partes = { 'Jefe ' .. e.n }
+        local senal = Mapa.Senal(id, e)
+        local partes = { senal and senal[2] or ('Jefe ' .. Mapa.NumeroJefe(id, e)) }
         if piso and piso > 0 then partes[#partes + 1] = NombrePiso(piso) end
         if datos and datos[1] > 1 then partes[#partes + 1] = datos[1] .. ' fases' end
         local nombres = {}
@@ -1203,16 +1268,39 @@ local function CrearLista(p)
         local y = -32
         if editor then y = editor.Refrescar(self, datos, y) end
         local hay = false
+        local orden, senales = {}, {}
         for i, e in ipairs(datos[3]) do
+            local t = Mapa.Senal(id, e) and senales or orden
+            t[#t + 1] = i
+        end
+        local jefes = #orden
+        for _, i in ipairs(senales) do orden[#orden + 1] = i end
+        if self.rotuloSenales then self.rotuloSenales:Hide() end
+        local conRotulo
+        for k, i in ipairs(orden) do
+            local e = datos[3][i]
             local b = self.filas[i] or NuevaFila(hijo)
             self.filas[i] = b
             if not Visible(e) then b:Hide() else
             hay = true
+            local senal = k > jefes and Mapa.Senal(id, e)
+            if senal and not conRotulo then
+                conRotulo = true
+                if not self.rotuloSenales then
+                    self.rotuloSenales = Mapa.Texto(hijo, 'GameFontNormal', 12)
+                end
+                self.rotuloSenales:ClearAllPoints()
+                self.rotuloSenales:SetPoint('TOPLEFT', 10, y - 6)
+                self.rotuloSenales:SetText('Señales')
+                self.rotuloSenales:Show()
+                y = y - 24
+            end
             b.entrada, b.mapa = e, id
             b:ClearAllPoints()
             b:SetPoint('TOPLEFT', 4, y)
-            b.numero:SetText(e.n)
-            b.texto:SetText(e.nombre)
+            b:SetHeight(senal and 40 or ALTO_JEFE - 2)
+            b.numero:SetText(Mapa.NumeroJefe(id, e) or '')
+            b.texto:SetText(senal and (e.nombre .. '\n|cffc8b48c' .. senal[2] .. '|r') or e.nombre)
             PonerRetrato(b.retrato, id, e)
             local _, _, pisoJefe = Posicion(id, e)
             b.otroPiso = pisoJefe and pisoJefe > 0 and not EnPiso(pisoJefe, piso) and pisoJefe or nil
@@ -1226,7 +1314,7 @@ local function CrearLista(p)
             elseif e == elegido then b.texto:SetTextColor(1, 0.82, 0)
             else b.texto:SetTextColor(1, 0.94, 0.82) end
             b:Show()
-            y = y - ALTO_JEFE
+            y = y - (senal and 42 or ALTO_JEFE)
             end
         end
         if not hay then

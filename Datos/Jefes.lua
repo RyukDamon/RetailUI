@@ -20,7 +20,7 @@ DF.Jefes = {
     [533] = { "5", "70-77", { -- AzjolNerub
         { n = 1, nombre = "Krik'thir el vigía de las puertas", npc = 28684, x = 0.502, y = 0.448, piso = 3, miembros = { { "Vigía Gashra", 28730 }, { "Vigía Narjil", 28729 }, { "Vigía Silthik", 28731 } } },
         { n = 2, nombre = "Hadronox", npc = 28921, x = 0.431, y = 0.597, piso = 2 },
-        { n = 3, nombre = "Ancestro Nurgen (Festival lunar)", npc = 30533 },
+        { n = 3, nombre = "Ancestro Nurgen (Festival lunar)", npc = 30533, x = 0.722, y = 0.573, piso = 3 },
         { n = 4, nombre = "Anub'arak", npc = 29120, x = 0.620, y = 0.484, piso = 1 },
     }, { { 0.088, 0.935, 3, nil, nil, "cuevaArr" }, { 0.886, 0.759, 1, "salida", nil, "cuevaAba" }, { 0.679, 0.244, 3, "paso", 2, "cuevaArr" }, { 0.475, 0.656, 2, "paso", 1, "cuevaAba" }, { 0.389, 0.343, 2, "paso", 3, "cuevaArr" }, { 0.224, 0.521, 1, "paso", 2, "cuevaArr" } } },
     [521] = { "5", "78-80", { -- CoTStratholme
@@ -36,7 +36,7 @@ DF.Jefes = {
         { n = 1, nombre = "Cuernotrol", npc = 26630, x = 0.567, y = 0.180, piso = 1 },
         { n = 2, nombre = "Kurzel", npc = 26664 },
         { n = 3, nombre = "Novos el Invocador", npc = 26631, x = 0.695, y = 0.475, piso = 1 },
-        { n = 4, nombre = "Ancestro Kilias (Festival lunar)", npc = 30534 },
+        { n = 4, nombre = "Ancestro Kilias (Festival lunar)", npc = 30534, x = 0.530, y = 0.775, piso = 1 },
         { n = 5, nombre = "Rey Dred", npc = 27483, x = 0.609, y = 0.865, piso = 1 },
         { n = 6, nombre = "El profeta Tharon'ja", npc = 26632, x = 0.473, y = 0.131, piso = 2 },
         { n = 7, nombre = "El blandón de Drakuru" },
@@ -61,7 +61,7 @@ DF.Jefes = {
     [530] = { "5", "76-80", { -- Gundrak
         { n = 1, nombre = "Slad'ran <Sumo profeta de Sseratus>", npc = 29304, x = 0.541, y = 0.487, piso = 1 },
         { n = 2, nombre = "Coloso Drakkari", npc = 29307, x = 0.465, y = 0.653, piso = 1 },
-        { n = 3, nombre = "Ancestro Ohanzee (Festival lunar)", npc = 30537 },
+        { n = 3, nombre = "Ancestro Ohanzee (Festival lunar)", npc = 30537, x = 0.456, y = 0.615, piso = 1 },
         { n = 4, nombre = "Moorabi <Sumo profeta de Mam'toth>", npc = 29305, x = 0.379, y = 0.487, piso = 1 },
         { n = 5, nombre = "Eck el Feroz (Heroico, Invocar)", npc = 29932, x = 0.248, y = 0.691, piso = 1 },
         { n = 6, nombre = "Gal'darah <Sumo profeta de Akali>", npc = 29306, x = 0.463, y = 0.284, piso = 1 },
@@ -117,7 +117,7 @@ DF.Jefes = {
         { n = 1, nombre = "Investigación de Berinand", x = 0.191, y = 0.507, piso = 1, miembros = { { "Comandante Barbarrecia (Horda, Heroico)", 26796 }, { "Comandante Kolurg (Alianza, Heroico)", 26798 } }, icono = "Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Jefes\\1385735.blp" },
         { n = 2, nombre = "Gran Maga Telestra", npc = 26731, x = 0.276, y = 0.413, piso = 1 },
         { n = 3, nombre = "Anomalus", npc = 26763, x = 0.620, y = 0.219, piso = 1 },
-        { n = 4, nombre = "Ancestro Igasho (Festival lunar)", npc = 30536 },
+        { n = 4, nombre = "Ancestro Igasho (Festival lunar)", npc = 30536, x = 0.550, y = 0.604, piso = 1 },
         { n = 5, nombre = "Ormorok el Cortador de árboles", npc = 26794, x = 0.562, y = 0.726, piso = 1 },
         { n = 6, nombre = "Keristrasza", npc = 26723, x = 0.362, y = 0.677, piso = 1 },
     }, { { 0.384, 0.890, 1 } } },
@@ -165,7 +165,7 @@ DF.Jefes = {
         { n = 4, nombre = "Loken", npc = 28923, x = 0.193, y = 0.517, piso = 2 },
     }, { { 0.907, 0.640, 1, "paso", 2, "cuevaArr" }, { 0.026, 0.536, 1, nil, nil, "cuevaAba" }, { 0.571, 0.210, 2, "paso", 1, "cuevaAba" } } },
     [526] = { "5", "75-80", { -- Ulduar77
-        { n = 1, nombre = "Ancestro Yurauk (Festival lunar)", npc = 30535 },
+        { n = 1, nombre = "Ancestro Yurauk (Festival lunar)", npc = 30535, x = 0.406, y = 0.698, piso = 1 },
         { n = 2, nombre = "Krystallus", npc = 27977, x = 0.399, y = 0.606, piso = 1 },
         { n = 3, nombre = "Doncella de Pena", npc = 27975, x = 0.501, y = 0.864, piso = 1 },
         { n = 4, nombre = "Brann Barbabronce", npc = 28070, x = 0.846, y = 0.751, piso = 1 },
@@ -174,7 +174,7 @@ DF.Jefes = {
     }, { { 0.329, 0.355, 1, nil, nil, "cuevaAba" } } },
     [523] = { "5", "68-75", { -- UtgardeKeep
         { n = 1, nombre = "Príncipe Keleseth <Los San'layn>", npc = 23953, x = 0.288, y = 0.627, piso = 1 },
-        { n = 2, nombre = "Ancestro Jarten (Festival lunar, Abajo)", npc = 30531 },
+        { n = 2, nombre = "Ancestro Jarten (Festival lunar, Abajo)", npc = 30531, x = 0.352, y = 0.420, piso = 2 },
         { n = 3, nombre = "Dalronn el Controlador", npc = 24201, x = 0.583, y = 0.613, piso = 2, miembros = { { "Skarvald el Constructor", 24200 } } },
         { n = 4, nombre = "Ingvar el Desvalijador", npc = 23980, x = 0.722, y = 0.387, piso = 3 },
     }, { { 0.673, 0.798, 1 }, { 0.529, 0.788, 1, "paso", 2, "cuevaArr" }, { 0.334, 0.650, 2, "paso", 1, "cuevaAba" }, { 0.489, 0.149, 2, "paso", 3, "cuevaArr" }, { 0.373, 0.441, 3, "paso", 2, "cuevaAba" }, { 0.465, 0.565, 3, "paso", 1, "cuevaAba" } } },
@@ -182,7 +182,7 @@ DF.Jefes = {
         { n = 1, nombre = "Svala Tumbapena", npc = 26668, x = 0.360, y = 0.697, piso = 1 },
         { n = 2, nombre = "Gortok Pezuña Pálida", npc = 26687, x = 0.610, y = 0.679, piso = 2 },
         { n = 3, nombre = "Skadi el Despiadado", npc = 26693, x = 0.691, y = 0.368, piso = 2 },
-        { n = 4, nombre = "Ancestro Chogan'gada (Festival lunar)", npc = 30538 },
+        { n = 4, nombre = "Ancestro Chogan'gada (Festival lunar)", npc = 30538, x = 0.703, y = 0.373, piso = 2 },
         { n = 5, nombre = "Rey Ymiron", npc = 26861, x = 0.400, y = 0.530, piso = 2 },
     }, { { 0.469, 0.103, 2 }, { 0.450, 0.728, 2, "paso", 1, "cuevaAba" }, { 0.225, 0.689, 1, "paso", 2, "cuevaAba" }, { 0.387, 0.430, 1, "paso", 2, "cuevaArr" }, { 0.562, 0.532, 2, "paso", 1, "cuevaAba" } } },
     [532] = { "10/25", "80+", { -- VaultofArchavon

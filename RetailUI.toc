@@ -85,6 +85,7 @@ Datos\MapaPuntos.lua
 Datos\NPCsConocidos.lua
 Datos\NPCsCiudades.lua
 Datos\Jefes.lua
+Datos\Senales.lua
 Datos\BotinJefes.lua
 # Habilidades de cada jefe, sacadas de Deadly Boss Mods (las muestra la página del jefe)
 Datos\HabilidadesJefes.lua

@@ -61,6 +61,12 @@ local function DeEvento(e)
     end
 end
 
+-- Objetos, lugares y personajes (Datos\Senales.lua)
+local function Senal(mapa, e)
+    local m = DF.Senales and DF.Senales[mapa]
+    return m and m[e.n]
+end
+
 -- Los jefes de verdad: los que están en el mapa o tienen retrato, botín o habilidades
 function Pagina.Jefes(mapa)
     local datos = DF.Jefes and DF.Jefes[mapa]
@@ -73,12 +79,12 @@ function Pagina.Jefes(mapa)
         local sabido = (DF.RetratosJefes and DF.RetratosJefes[mapa] and DF.RetratosJefes[mapa][e.n])
             or (DF.BotinJefes and DF.BotinJefes[mapa] and DF.BotinJefes[mapa][e.n])
             or (H and H.por and e.npc and H.por[e.npc])
-        if (x or sabido) and not DeEvento(e) then lista[#lista + 1] = e end
+        if (x or sabido) and not DeEvento(e) and not Senal(mapa, e) then lista[#lista + 1] = e end
     end
     -- Sin datos de ninguno: las criaturas de la lista
     if #lista == 0 then
         for _, e in ipairs(datos[3]) do
-            if (e.npc or e.miembros) and not DeEvento(e) then lista[#lista + 1] = e end
+            if (e.npc or e.miembros) and not DeEvento(e) and not Senal(mapa, e) then lista[#lista + 1] = e end
         end
     end
     return lista
