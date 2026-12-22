@@ -4,7 +4,6 @@
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 DF.Senales = {
     [520] = {
-        [1] = { 'INV_Misc_Note_01', 'Objeto de misión' }, -- Investigación de Berinand
         [4] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Igasho (Festival lunar)
     },
     [521] = {
@@ -56,10 +55,8 @@ DF.Senales = {
     [688] = {
         [2] = { 'INV_Scroll_03', 'Objeto de misión' }, -- Manuscrito de Lorgalis
         [4] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión' }, -- Guardia Argenta Thaelrid <El Alba Argenta>
-        [7] = { 'INV_Misc_Orb_03', 'Objeto de misión' }, -- Núcleo de las profundidades
     },
     [691] = {
-        [1] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Personaje: inicia un evento' }, -- Maestro Destructor Emi Plomocorto
         [2] = { 'INV_Misc_Map_01', 'Lugar' }, -- Habitación limpia
         [3] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Escolta de misión' }, -- Kernobee
     },
@@ -71,17 +68,12 @@ DF.Senales = {
     [699] = {
         [4] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Personaje: abre el paso' }, -- Viejo Cortezaférrea
         [6] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión' }, -- Anciano Shen'dralar
-        [16] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Personaje amistoso' }, -- Knot Thimblejack
     },
     [704] = {
         [2] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión' }, -- Kharan Martillazo
         [3] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión (Horda)' }, -- Comandante Gor'shak <Fuerza Expedicionaria de Kargath>
         [4] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión (Alianza)' }, -- Alguacil Windsor
-        [7] = { 'INV_Misc_Idol_02', 'Monumento de misión' }, -- Monumento a Franclorn Forjador
-        [8] = { 'INV_Misc_Map_01', 'Lugar' }, -- Cámara Negra
-        [10] = { 'Trade_BlackSmithing', 'Yunque' }, -- El Yunquenegro
         [12] = { 'INV_Misc_Key_03', 'Cerradura' }, -- El candado de Forjatiniebla
-        [15] = { 'INV_Drink_05', 'Taberna' }, -- Tragapenas
         [19] = { 'INV_Misc_Map_01', 'Lugar' }, -- El Liceo
         [22] = { 'Trade_BlackSmithing', 'Lugar' }, -- La Forjanegra
         [23] = { 'portalInst', 'Entrada al Núcleo de Magma' }, -- Molten Core
@@ -180,7 +172,6 @@ DF.Senales = {
         [10] = { 'INV_Misc_Note_01', 'Objeto de misión' }, -- Apuntes de Keanna
         [12] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Sirviente amistoso' }, -- Sebastian <El Organista>
         [13] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Personaje: inicia la ópera' }, -- Barnes <El Director de escena>
-        [15] = { 'INV_Misc_Map_01', 'Lugar' }, -- El Bancal del Maestro
         [17] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Sirviente amistoso' }, -- Wravien <El Mago>
         [18] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Sirviente amistoso' }, -- Gradav <El Brujo>
         [19] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Sirviente amistoso' }, -- Kamsis <La Conjuradora>
