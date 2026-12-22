@@ -308,6 +308,41 @@ end
 CreateFrame('Frame'):SetScript('OnUpdate', function(_, transcurrido) AlfaBanda(transcurrido) end)
 
 -----------------------------------
+-- En combate, dentro de una banda de 10, 20 o 25, se ocultan los grupos que no entran
+-- (los suplentes). Lo hace el controlador seguro del juego, que sí puede en combate
+
+local ocultos = {}
+
+local function LimiteGrupos()
+    if not GetInstanceInfo then return 8 end
+    local _, tipo, _, _, maximo = GetInstanceInfo()
+    if tipo ~= 'raid' or not maximo or maximo <= 0 then return 8 end
+    return math.ceil(maximo / 5)
+end
+
+function Grupos.LimitarCombate()
+    if not RegisterStateDriver then return end
+    -- En combate no se puede cambiar nada: se revisa al salir
+    if InCombatLockdown() then pendiente = true return end
+    local limite = LimiteGrupos()
+    for g = 1, 8 do
+        local f = _G['CompactRaidGroup' .. g]
+        if f then
+            -- Fuera de combate solo está visible si el grupo tiene a alguien
+            if g > limite and f:IsShown() then
+                if not ocultos[g] then
+                    RegisterStateDriver(f, 'visibility', '[combat] hide; show')
+                    ocultos[g] = true
+                end
+            elseif ocultos[g] then
+                UnregisterStateDriver(f, 'visibility')
+                ocultos[g] = nil
+            end
+        end
+    end
+end
+
+-----------------------------------
 -- Inicio
 
 local function Enganchar()
@@ -323,6 +358,10 @@ local function Enganchar()
         hooksecurefunc('CompactUnitFrameProfiles_ActivateRaidProfile', function()
             if not aplicando then Grupos.Aplicar() end
         end)
+    end
+    -- Cada vez que se reparten los grupos se revisa cuáles sobran en combate
+    if CompactRaidFrameContainer_LayoutFrames then
+        hooksecurefunc('CompactRaidFrameContainer_LayoutFrames', Grupos.LimitarCombate)
     end
     -- El botón de desbloquear del panel de banda ahora abre el modo edición
     local boton = CompactRaidFrameManagerDisplayFrameLockedModeToggle
@@ -358,6 +397,7 @@ eventos:RegisterEvent('PLAYER_ENTERING_WORLD')
 eventos:RegisterEvent('PARTY_MEMBERS_CHANGED')
 eventos:RegisterEvent('RAID_ROSTER_UPDATE')
 eventos:RegisterEvent('PLAYER_REGEN_ENABLED')
+eventos:RegisterEvent('PLAYER_DIFFICULTY_CHANGED')
 eventos:SetScript('OnEvent', function(_, evento)
     if evento == 'PLAYER_LOGIN' then
         Iniciar()
@@ -366,4 +406,5 @@ eventos:SetScript('OnEvent', function(_, evento)
     if evento == 'PLAYER_REGEN_ENABLED' and not pendiente then return end
     pendiente = false
     Grupos.Aplicar()
+    Grupos.LimitarCombate()
 end)
