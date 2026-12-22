@@ -162,6 +162,8 @@ Modules\Seguimiento.lua
 # Guía de aventuras: ventana con las mazmorras y bandas (/guia); se puede quitar
 Datos\Guia.lua
 Modules\Guia.lua
+# Página de cada mazmorra de la guía: jefes, ilustración y mapa; se puede quitar
+Modules\GuiaMazmorra.lua
 
 # Marcos de banda estilo Retail (créditos en README.md)
 Bandas\embeds.xml

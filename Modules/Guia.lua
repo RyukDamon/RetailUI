@@ -66,6 +66,7 @@ local function Tarjeta(i)
     b.nombre:SetShadowColor(0, 0, 0, 1)
     b.nombre:SetShadowOffset(1, -1)
     b.nombre:SetTextColor(1, 0.82, 0)
+    b:SetScript('OnClick', function(self) Guia.Abrir(self.mapa) end)
     f.tarjetas[i] = b
     return b
 end
@@ -97,6 +98,40 @@ local function Pintar()
     for i = #lista + 1, #f.tarjetas do f.tarjetas[i]:Hide() end
     f.hijo:SetHeight(math.max(1, math.ceil(#lista / COLUMNAS) * (TARJETA_ALTO + HUECO_Y)))
     if f.desplazar.UpdateScrollChildRect then f.desplazar:UpdateScrollChildRect() end
+end
+
+-----------------------------------
+-- Página de una mazmorra o banda (GuiaMazmorra.lua se engancha aquí; sin él, solo la cuadrícula)
+
+local paginas
+function Guia.RegistrarPaginas(p) paginas = p end
+
+local function Cerrar()
+    if paginas then paginas.Cerrar(f) end
+    f.pagina:Show()
+end
+
+function Guia.Abrir(mapa)
+    if not (paginas and mapa) then return end
+    Sonido('igMainMenuOptionCheckBoxOn')
+    f.pagina:Hide()
+    paginas.Abrir(f, mapa)
+end
+
+-- Vuelve a la cuadrícula
+function Guia.Inicio()
+    Cerrar()
+end
+
+-- La pestaña y la expansión de una mazmorra
+function Guia.DondeEsta(mapa)
+    for i, e in ipairs(Expansiones()) do
+        for _, p in ipairs(PESTANAS) do
+            for _, d in ipairs(e[p[1]] or {}) do
+                if d[1] == mapa then return d, p[1], i end
+            end
+        end
+    end
 end
 
 -----------------------------------
@@ -145,7 +180,7 @@ local function Pestana(i)
         p:SetPoint('BOTTOMLEFT', f.pestanas[i - 1], 'BOTTOMRIGHT', -16, 0)
     end
     p:SetScript('OnClick', function()
-        if tipo == PESTANAS[i][1] then return end
+        if tipo == PESTANAS[i][1] and f.pagina:IsShown() then return end
         Sonido('igCharacterInfoTab')
         Guia.Elegir(PESTANAS[i][1])
     end)
@@ -222,6 +257,8 @@ local function Crear()
 
     f.pestanas = {}
     for i = 1, #PESTANAS do f.pestanas[i] = Pestana(i) end
+    if paginas then paginas.Crear(f) end
+    f.pagina:Show()
     f:SetScript('OnShow', function() Sonido('igCharacterInfoOpen') end)
     f:SetScript('OnHide', function() Sonido('igCharacterInfoClose') end)
     f:Hide()
@@ -233,6 +270,8 @@ function Guia.Elegir(otroTipo, expansion)
     Crear()
     tipo = otroTipo or tipo
     elegida = expansion or elegida
+    -- Cambiar de pestaña o de expansión vuelve a la cuadrícula
+    if otroTipo or expansion then Cerrar() end
     if f.desplazar.SetVerticalScroll then f.desplazar:SetVerticalScroll(0) end
     PintarPestanas()
     Pintar()
