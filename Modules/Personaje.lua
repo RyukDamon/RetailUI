@@ -1180,7 +1180,9 @@ function Personaje.DibujarEstadisticas()
                 else
                     z:Hide()
                 end
-                l.etiqueta:SetText((corta and corta.Corto(fila[1]) or fila[1]) .. ':')
+                -- El nombre completo se encima con el valor; la ayuda emergente sí lo muestra entero
+                local nombre = fila[1] == 'Penetración de armadura' and 'Penetr. de armadura' or fila[1]
+                l.etiqueta:SetText((corta and corta.Corto(fila[1]) or nombre) .. ':')
                 l.valor:SetText(fila[2])
                 if fila.resistencia then
                     l.icono:SetTexture('Interface\\PaperDollInfoFrame\\UI-Character-ResistanceIcons')
