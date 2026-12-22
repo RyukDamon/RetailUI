@@ -26,6 +26,7 @@ local MARCO = {
 local f
 local tipo = 'mazmorras'
 local elegida                          -- número de la expansión en DF.DatosGuia
+local anchoPagina = ANCHO - 16         -- más ancha dentro de la ventana del mapa
 
 local function Expansiones() return DF.DatosGuia or {} end
 
@@ -78,11 +79,18 @@ local function Pintar()
     f.seccion:SetText(tipo == 'bandas' and 'Bandas' or 'Mazmorras')
     UIDropDownMenu_SetText(f.desplegable, e.nombre)
     local lista = e[tipo] or {}
+    -- Las columnas que quepan, centradas
+    local libre = anchoPagina - 48 - 8
+    local columnas = math.max(COLUMNAS, math.floor((libre + 4) / (TARJETA_ANCHO + 4)))
+    local hueco = math.min(HUECO_X, math.floor((libre - columnas * TARJETA_ANCHO) / (columnas - 1)))
+    local sobra = libre - columnas * TARJETA_ANCHO - (columnas - 1) * hueco
+    local borde = 4 + (sobra > 8 and math.floor(sobra / 2) or 0)
+    f.hijo:SetWidth(libre + 8)
     for i, d in ipairs(lista) do
         local b = Tarjeta(i)
-        local col, fila = (i - 1) % COLUMNAS, math.floor((i - 1) / COLUMNAS)
+        local col, fila = (i - 1) % columnas, math.floor((i - 1) / columnas)
         b:ClearAllPoints()
-        b:SetPoint('TOPLEFT', f.hijo, 'TOPLEFT', 4 + col * (TARJETA_ANCHO + HUECO_X), -fila * (TARJETA_ALTO + HUECO_Y))
+        b:SetPoint('TOPLEFT', f.hijo, 'TOPLEFT', borde + col * (TARJETA_ANCHO + hueco), -fila * (TARJETA_ALTO + HUECO_Y))
         b.mapa = d[1]
         b.nombre:SetText(d[2])
         if d[3] then
@@ -96,7 +104,7 @@ local function Pintar()
         b:Show()
     end
     for i = #lista + 1, #f.tarjetas do f.tarjetas[i]:Hide() end
-    f.hijo:SetHeight(math.max(1, math.ceil(#lista / COLUMNAS) * (TARJETA_ALTO + HUECO_Y)))
+    f.hijo:SetHeight(math.max(1, math.ceil(#lista / columnas) * (TARJETA_ALTO + HUECO_Y)))
     if f.desplazar.UpdateScrollChildRect then f.desplazar:UpdateScrollChildRect() end
 end
 
@@ -159,6 +167,8 @@ local function PintarPestana(p, activa)
     p.texto:SetPoint('CENTER', p, 'CENTER', 0, activa and 2 or 1)
     if activa then p.texto:SetTextColor(1, 1, 1) else p.texto:SetTextColor(1, 0.82, 0) end
 end
+
+Guia.PintarPestana = PintarPestana
 
 local function PintarPestanas()
     for i, p in ipairs(f.pestanas) do PintarPestana(p, PESTANAS[i][1] == tipo) end
@@ -278,6 +288,14 @@ function Guia.Elegir(otroTipo, expansion)
 end
 
 function Guia.Estado() return tipo, elegida end
+
+-- El ancho de las páginas (MapaGuia.lua las ensancha); sin número, el de la ventana suelta
+function Guia.Acomodar(ancho)
+    anchoPagina = math.max(ANCHO - 16, ancho or 0)
+    if not f then return end
+    if paginas and paginas.Acomodar then paginas.Acomodar(anchoPagina) end
+    if elegida then Pintar() end
+end
 Guia.Ventana = function() return f end
 
 function Guia.Alternar()

@@ -12,9 +12,10 @@ DF.MapaGuia = Vista
 
 local ANCHO, ALTO = 784, 428          -- lo que ocupan las páginas de la guía
 local sueltaAlternar = Guia.Alternar
-local tapa, marco, boton, dentro
+local tapa, marco, abajo, dentro
 local puntos = {}                      -- dónde estaba cada pieza en su ventana
 
+local function Sonido() if PlaySound then PlaySound('igCharacterInfoTab') end end
 local function EnCombate() return InCombatLockdown and InCombatLockdown() end
 
 local function MapaGrande()
@@ -49,9 +50,13 @@ local function Meter(f)
             p:SetAllPoints(marco)
         end
     end
-    -- Las pestañas cuelgan del borde de abajo
-    f.pestanas[1]:ClearAllPoints()
-    f.pestanas[1]:SetPoint('TOPLEFT', marco, 'BOTTOMLEFT', 11, 2)
+    -- Mazmorras y Bandas siguen a las pestañas Mapa y Guía, colgando del borde de la ventana
+    for i, p in ipairs(f.pestanas) do
+        p:ClearAllPoints()
+        if i > 1 then p:SetPoint('TOPLEFT', f.pestanas[i - 1], 'TOPRIGHT', -16, 0)
+        elseif abajo then p:SetPoint('TOPLEFT', abajo[2], 'TOPRIGHT', 12, 0)
+        else p:SetPoint('TOPLEFT', marco, 'BOTTOMLEFT', 11, 2) end
+    end
 end
 
 local function Devolver(f)
@@ -66,13 +71,24 @@ local function Devolver(f)
     for _, p in ipairs(f.pestanas) do p:SetFrameLevel(math.max(1, f:GetFrameLevel() - 1)) end
 end
 
--- Encaja las páginas en el hueco del mapa sin deformarlas
+-- Las páginas llenan el hueco del mapa: se escalan por el alto y se ensanchan lo que sobre
 local function Escalar()
     local izq, der = tapa:GetLeft(), tapa:GetRight()
-    local arriba, abajo = tapa:GetTop(), tapa:GetBottom()
-    local escala = 0.9
-    if izq and der and arriba and abajo then escala = math.min((der - izq) / ANCHO, (arriba - abajo) / ALTO) end
-    marco:SetScale(math.max(0.5, escala))
+    local arriba, fondo = tapa:GetTop(), tapa:GetBottom()
+    local escala, ancho = 0.9, ANCHO
+    if izq and der and arriba and fondo then
+        escala = math.max(0.5, math.min((der - izq) / ANCHO, (arriba - fondo) / ALTO))
+        ancho = math.max(ANCHO, math.floor((der - izq) / escala))
+    end
+    marco:SetScale(escala)
+    marco:SetWidth(ancho)
+    if Guia.Acomodar then Guia.Acomodar(ancho) end
+end
+
+local function PintarAbajo()
+    if not (abajo and Guia.PintarPestana) then return end
+    Guia.PintarPestana(abajo[1], not dentro)
+    Guia.PintarPestana(abajo[2], dentro)
 end
 
 local function RefrescarBarra()
@@ -84,8 +100,9 @@ function Vista.VerMapa()
     if not dentro then return end
     dentro = false
     Devolver(Guia.Ventana())
+    if Guia.Acomodar then Guia.Acomodar() end
     tapa:Hide()
-    if boton then boton:SetChecked(false) end
+    PintarAbajo()
     if CloseDropDownMenus then CloseDropDownMenus() end
     if Mapa.ventana and Mapa.ventana:IsShown() then
         Mapa.ventana.titulo:SetText(Mapa.panel and Mapa.panel:IsShown() and 'Mapa y registro de misiones' or 'Mapa del mundo')
@@ -108,7 +125,7 @@ local function VerGuia()
     Escalar()
     Meter(f)
     Guia.Elegir()
-    if boton then boton:SetChecked(true) end
+    PintarAbajo()
     RefrescarBarra()
     return true
 end
@@ -175,29 +192,29 @@ local function Crear()
     marco:SetWidth(ANCHO); marco:SetHeight(ALTO)
     marco:SetPoint('CENTER')
 
-    -- Pestaña lateral, debajo de las del mapa
-    local pestanas = Mapa.pestanas
-    if pestanas then
-        boton = CreateFrame('CheckButton', 'RetailUIMapaPestanaGuia', pestanas)
-        boton:SetWidth(32); boton:SetHeight(32)
-        boton:SetPoint('TOPLEFT', pestanas, 'BOTTOMLEFT', 0, -17)
-        local orilla = boton:CreateTexture(nil, 'BACKGROUND')
-        orilla:SetTexture('Interface\\SpellBook\\SpellBook-SkillLineTab')
-        orilla:SetWidth(64); orilla:SetHeight(64)
-        orilla:SetPoint('TOPLEFT', -3, 11)
-        boton:SetNormalTexture('Interface\\Icons\\INV_Misc_Book_09')
-        boton:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square', 'ADD')
-        boton:SetCheckedTexture('Interface\\Buttons\\CheckButtonHilight', 'ADD')
-        boton:SetScript('OnEnter', function(self)
-            GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-            GameTooltip:SetText('Guía de aventuras', 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        boton:SetScript('OnLeave', function() GameTooltip:Hide() end)
-        boton:SetScript('OnClick', function()
-            if dentro then Vista.VerMapa() elseif MapaGrande() then VerGuia() else boton:SetChecked(false); sueltaAlternar() end
-        end)
+    -- Pestañas «Mapa» y «Guía» colgando de la ventana, siempre a la vista
+    abajo = {}
+    for i, texto in ipairs({ 'Mapa', 'Guía' }) do
+        local p = CreateFrame('Button', 'RetailUIMapaAbajo' .. i, v)
+        p:SetFrameLevel(v:GetFrameLevel() + 12)
+        p:SetWidth(90)
+        p.texto = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+        p.texto:SetText(texto)
+        p.i = p:CreateTexture(nil, 'BACKGROUND'); p.i:SetPoint('BOTTOMLEFT'); p.i:SetWidth(35)
+        p.d = p:CreateTexture(nil, 'BACKGROUND'); p.d:SetPoint('BOTTOMRIGHT'); p.d:SetWidth(37)
+        p.c = p:CreateTexture(nil, 'BACKGROUND')
+        p.c:SetPoint('BOTTOMLEFT', p.i, 'BOTTOMRIGHT'); p.c:SetPoint('BOTTOMRIGHT', p.d, 'BOTTOMLEFT')
+        if i == 1 then p:SetPoint('TOPLEFT', v, 'BOTTOMLEFT', 19, 2)
+        else p:SetPoint('TOPLEFT', abajo[1], 'TOPRIGHT', -16, 0) end
+        abajo[i] = p
     end
+    abajo[1]:SetScript('OnClick', function() Sonido(); Vista.VerMapa() end)
+    abajo[2]:SetScript('OnClick', function()
+        if dentro then return end
+        Sonido()
+        if MapaGrande() then VerGuia() else sueltaAlternar() end
+    end)
+    PintarAbajo()
 
     -- El botón « de la barra vuelve a las tarjetas
     local subir = Mapa.ruta and Mapa.ruta.subir

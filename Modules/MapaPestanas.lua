@@ -416,6 +416,28 @@ local function CrearBoton(contenedor, datos, anterior)
     return b
 end
 
+-- En el mapa del mundo: misiones, eventos y leyenda. En una mazmorra o banda: misiones,
+-- leyenda y jefes. Las que quedan se juntan, sin huecos
+function Mapa.AcomodarPestanas()
+    local c = Mapa.pestanas
+    if not c then return end
+    local enMazmorra = Mapa.JefesDe and Mapa.MapaActual and Mapa.JefesDe(Mapa.MapaActual()) and true or false
+    local ocultas = { eventos = enMazmorra, jefes = not enMazmorra }
+    local anterior
+    for _, b in ipairs(c.botones) do
+        if ocultas[b.modo] then
+            b:Hide()
+        else
+            b:ClearAllPoints()
+            if anterior then b:SetPoint('TOPLEFT', anterior, 'BOTTOMLEFT', 0, -17)
+            else b:SetPoint('TOPLEFT', c, 'TOPLEFT', 0, 0) end
+            b:Show()
+            anterior = b
+        end
+    end
+    if ocultas[Mapa.modo] then Mapa.CambiarModo('misiones') end
+end
+
 function Mapa.CrearPestanas(ventana, p)
     local c = CreateFrame('Frame', 'RetailUIMapaPestanas', WorldMapFrame)
     c:SetWidth(32); c:SetHeight(32 * #PESTANAS + 17 * (#PESTANAS - 1))
@@ -492,6 +514,11 @@ function Mapa.CrearPestanas(ventana, p)
     end)
 
     Mapa.pestanas = c
+    local cambios = CreateFrame('Frame', 'RetailUIMapaPestanasAvisos')
+    cambios:RegisterEvent('WORLD_MAP_UPDATE')
+    cambios:SetScript('OnEvent', function() if WorldMapFrame:IsShown() then Mapa.AcomodarPestanas() end end)
+    if Mapa.AlCambiarMapa then Mapa.AlCambiarMapa(Mapa.AcomodarPestanas) end
+    p:HookScript('OnShow', Mapa.AcomodarPestanas)
     return c
 end
 

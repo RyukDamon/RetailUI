@@ -228,6 +228,16 @@ end
 
 -----------------------------------
 
+-- En una página más ancha, cada lado se centra en su hoja
+function Pagina.Acomodar(ancho)
+    local l = v and v.libro
+    if not l then return end
+    local margen = math.floor((ancho - 784) / 4)
+    l.titulo:ClearAllPoints(); l.titulo:SetPoint('TOPLEFT', 30 + margen, -16)
+    l.lista:ClearAllPoints(); l.lista:SetPoint('BOTTOMLEFT', 25 + margen, 4)
+    l.derecha:ClearAllPoints(); l.derecha:SetPoint('BOTTOMRIGHT', -1 - margen, 2)
+end
+
 function Pagina.Crear(ventana)
     v = ventana
     CrearBarra()
