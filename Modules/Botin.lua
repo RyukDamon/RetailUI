@@ -150,8 +150,11 @@ local function EsNombreDeJefe(nombre)
     return nombres[nombre] == true
 end
 
+-- Añadidos de un combate que el juego muestra como jefes (nivel de calavera)
+local NO_SON_JEFES = { ['Esfera de hielo'] = true }
+
 local function Derrotado(nombre)
-    if not nombre or nombre == '' then return end
+    if not nombre or nombre == '' or NO_SON_JEFES[nombre] then return end
     jefeActual, jefeHora = Nombre(nombre), GetTime()
 end
 Botin.Derrotado = Derrotado
@@ -361,7 +364,7 @@ function Botin.Mensaje(texto)
             if x.cerrado and x.ganador == d.jugador and IdObjeto(x.enlace) == id and time() - x.hora < 600 then return Refrescar() end
         end
         if e then
-            if not e.ganador then e.ganador = d.jugador end
+            if not e.ganador or not next(e.tiradas) then e.ganador = d.jugador end
             if e.modo ~= 'dados' then e.cerrado = true end
         else
             if (GetNumRaidMembers() > 0 or GetNumPartyMembers() > 0) and Maestro() and Botin.Importa(d.objeto) then
@@ -411,6 +414,54 @@ function Botin.Cadaver()
     Refrescar()
 end
 
+-- Con maestro despojador lo recogido queda anotado y se reparte más tarde: la tirada
+-- va en esa misma entrada, no en una nueva. Primero las copias sin repartir (la más
+-- vieja); si ya no quedan, la última repartida (se vuelve a tirar)
+local NOCHE = 8 * 3600
+local function Recogido(id)
+    local libre, repartido
+    local yo, ahora = UnitName('player'), time()
+    for _, e in ipairs(historial) do
+        if IdObjeto(e.enlace) == id and ahora - (e.hora or 0) < NOCHE and (not e.pj or e.pj == yo) then
+            if e.maestro and e.modo == 'botin' then
+                libre = e
+            elseif not repartido and e.modo == 'dados' then
+                repartido = e
+            end
+        end
+    end
+    return libre or repartido
+end
+
+-- Lo ya guardado: las tiradas de dados que quedaron aparte se unen a la entrada que
+-- dejó el maestro despojador al recoger el objeto
+function Botin.UnirRepartos()
+    for i = #historial, 1, -1 do
+        local d = historial[i]
+        if d.modo == 'dados' and not d.maestro and d.enlace then
+            local id, libre, repartido = IdObjeto(d.enlace), nil, nil
+            for j = i + 1, #historial do
+                local e = historial[j]
+                if e.maestro and IdObjeto(e.enlace) == id and (d.hora or 0) - (e.hora or 0) < NOCHE
+                    and (not e.pj or not d.pj or e.pj == d.pj) then
+                    if e.modo == 'botin' then
+                        libre = e
+                    elseif not repartido and e.modo == 'dados' then
+                        repartido = e
+                    end
+                end
+            end
+            local e = libre or repartido
+            if e then
+                if next(d.tiradas) then
+                    e.modo, e.tiradas, e.ganador, e.anunciadoPor = 'dados', d.tiradas, d.ganador, d.anunciadoPor
+                end
+                table.remove(historial, i)
+            end
+        end
+    end
+end
+
 -- Tiradas de dados: el líder (o un ayudante) enlaza un objeto y la gente tira /roll
 function Botin.Anuncio(texto, autor)
     local enlace = texto:match('|c%x+|Hitem:.-|h%[.-%]|h|r')
@@ -423,9 +474,25 @@ function Botin.Anuncio(texto, autor)
         end
         if not permitido then return end
     end
-    if dados and dados.entrada then dados.entrada.cerrado = true end
-    dados = { entrada = Nueva(enlace, 'dados'), desde = GetTime() }
-    dados.entrada.anunciadoPor = autor
+    local id = IdObjeto(enlace)
+    local anterior = dados and dados.entrada
+    -- El mismo enlace repetido antes de que nadie tire no es otra ronda
+    if anterior and IdObjeto(anterior.enlace) == id and GetTime() - dados.desde < 60
+        and (anterior.nuevaRonda or not next(anterior.tiradas)) then return end
+    if anterior then anterior.cerrado = true end
+    local e = Recogido(id)
+    if e then
+        -- Lo que ya se ve no cambia hasta que alguien tire
+        e.modo, e.cerrado, e.nuevaRonda = 'dados', false, true
+    else
+        e = Nueva(enlace, 'dados')
+    end
+    dados = { entrada = e, desde = GetTime() }
+    e.anunciadoPor = autor
+    if db.abrirAlTirar then
+        Botin.Abrir(true, true)
+        Botin.Ver(e)
+    end
     Refrescar()
 end
 
@@ -442,6 +509,7 @@ function Botin.Sistema(texto)
     -- Solo cuentan las tiradas normales (1-100) y la primera de cada uno
     if tonumber(d.minimo) ~= 1 or tonumber(d.maximo) ~= 100 then return end
     local e = dados.entrada
+    if e.nuevaRonda then e.tiradas, e.ganador, e.nuevaRonda = {}, nil, nil end
     if e.tiradas[d.jugador] then return end
     Anotar(e, d.jugador, 'dados', tonumber(d.valor))
     local mejor, valor = nil, -1
@@ -521,6 +589,11 @@ local function Clave(e)
     return (Nombre(e.jefe) or '?') .. date(' %d/%m ', e.hora) .. (e.banda or '') .. ' ' .. (e.pj or '')
 end
 
+-- Muestra el encuentro de una entrada (la que se está tirando)
+function Botin.Ver(e)
+    if Botin.ventana and Botin.ventana.automatica then encuentro = Clave(e) end
+end
+
 local function Titulo(x)
     return (Nombre(x.jefe) or '?') .. (x.banda and (' (' .. x.banda .. ')') or '')
 end
@@ -529,9 +602,14 @@ local function Encuentros()
     local lista, vistos = {}, {}
     for _, e in ipairs(historial) do
         local k = Clave(e)
-        if Visible(e) and not vistos[k] then
-            vistos[k] = true
-            lista[#lista + 1] = { clave = k, jefe = e.jefe or '?', hora = e.hora, banda = e.banda, zona = e.zona, pj = e.pj }
+        if Visible(e) then
+            local x = vistos[k]
+            if not x then
+                x = { clave = k, jefe = e.jefe or '?', hora = e.hora, primera = e.hora, banda = e.banda, zona = e.zona, pj = e.pj }
+                vistos[k] = x
+                lista[#lista + 1] = x
+            end
+            if e.hora < x.primera then x.primera = e.hora end
         end
     end
     return lista
@@ -558,11 +636,14 @@ local function Grupos()
         local limpieza = nombre:find('^Limpieza') ~= nil
         if limpieza then nombre = 'Limpieza' elseif nombre == x.zona then nombre = 'Sin jefe identificado' end
         local texto = nombre .. ((x.banda and x.banda:find(' H$')) and ' |cffff6060H|r' or '')
-            .. '  |cff999999' .. date('%H:%M', x.hora) .. '|r'
+            .. '  |cff999999' .. date('%H:%M', x.primera) .. '|r'
         local lista = limpieza and g.limpieza or g.encuentros
-        lista[#lista + 1] = { clave = x.clave, texto = texto }
+        lista[#lista + 1] = { clave = x.clave, texto = texto, primera = x.primera }
     end
+    local function Reciente(a, b) return a.primera > b.primera end
     for _, g in ipairs(grupos) do
+        table.sort(g.encuentros, Reciente)
+        table.sort(g.limpieza, Reciente)
         for _, x in ipairs(g.limpieza) do g.encuentros[#g.encuentros + 1] = x end
         g.limpieza = nil
     end
@@ -886,7 +967,7 @@ local function CrearVentana()
         local filas, actual = Filas()
         local primero
         for _, x in ipairs(Encuentros()) do if x.clave == actual then primero = x end end
-        UIDropDownMenu_SetText(self.menu, primero and (Titulo(primero) .. '  |cff999999' .. date('%H:%M', primero.hora) .. '|r') or 'Sin jefes todavía')
+        UIDropDownMenu_SetText(self.menu, primero and (Titulo(primero) .. '  |cff999999' .. date('%H:%M', primero.primera) .. '|r') or 'Sin jefes todavía')
         self.vacio:SetText(#filas == 0 and 'Aquí se muestran las tiradas de botín de mazmorras y bandas' or '')
         -- El desplegable sigue el ancho de la ventana
         local ancho = self:GetWidth()
@@ -969,7 +1050,7 @@ function Botin.Lineas()
     end
     if #lineas == 0 then return {} end
     table.insert(lineas, 1, 'Retail UI - Botín de ' .. (cabecera and Titulo(cabecera) or '?')
-        .. (cabecera and (' (' .. date('%H:%M', cabecera.hora) .. ')') or '') .. ':')
+        .. (cabecera and (' (' .. date('%H:%M', cabecera.primera) .. ')') or '') .. ':')
     return lineas
 end
 
@@ -1007,6 +1088,7 @@ local function Iniciar()
     for i = #historial, 1, -1 do
         if historial[i].enlace and Botin.Ignorado(historial[i].enlace) then table.remove(historial, i) end
     end
+    Botin.UnirRepartos()
     return db
 end
 
