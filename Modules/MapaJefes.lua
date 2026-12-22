@@ -818,13 +818,23 @@ local ALTO_MODELO = 260
 local function CrearFicha(f, hijo)
     local d = CreateFrame('Frame', nil, hijo)
     d:SetPoint('TOPLEFT'); d:SetWidth(FILA); d:SetHeight(10)
-    d.volver = Boton(d, 'RetailUIJefeVolver', '« Jefes', 80)
+    -- La cabecera (volver, nombre, pestañas, dificultad y filtro) no se desplaza: va fuera de la
+    -- zona con desplazamiento, que empieza debajo de ella
+    local cab = CreateFrame('Frame', nil, f)
+    cab:SetPoint('TOPLEFT', 4, -4); cab:SetWidth(FILA); cab:SetHeight(10)
+    cab:Hide()
+    d.cab = cab
+    function d:Cabecera(alto)
+        if alto then cab:SetHeight(alto); cab:Show() else cab:Hide() end
+        if f.desplazar then f.desplazar:SetPoint('TOPLEFT', 4, -4 - (alto or 0)) end
+    end
+    d.volver = Boton(cab, 'RetailUIJefeVolver', '« Jefes', 80)
     d.volver:SetPoint('TOPLEFT', 6, -4)
     d.volver:SetScript('OnClick', function()
         detalle = nil
         f:Refrescar()
     end)
-    d.verMapa = Boton(d, 'RetailUIJefeVerMapa', 'Ver en el mapa', 110)
+    d.verMapa = Boton(cab, 'RetailUIJefeVerMapa', 'Ver en el mapa', 110)
     d.verMapa:SetPoint('TOPRIGHT', -8, -4)
     d.verMapa:SetScript('OnClick', function()
         local _, _, piso = Posicion(d.id, d.e)
@@ -834,10 +844,10 @@ local function CrearFicha(f, hijo)
         Resaltar(d.e, true)
         d.brillo = 2
     end)
-    d.nombre = Mapa.Texto(d, 'GameFontNormalLarge', 15)
+    d.nombre = Mapa.Texto(cab, 'GameFontNormalLarge', 15)
     d.nombre:SetPoint('TOPLEFT', 8, -32)
     d.nombre:SetWidth(FILA - 16)
-    d.datos = Mapa.Texto(d, 'GameFontHighlightSmall', 11)
+    d.datos = Mapa.Texto(cab, 'GameFontHighlightSmall', 11)
     d.datos:SetPoint('TOPLEFT', d.nombre, 'BOTTOMLEFT', 0, -3)
     d.datos:SetWidth(FILA - 16)
     d.datos:SetTextColor(0.8, 0.8, 0.8)
@@ -928,7 +938,7 @@ local function CrearFicha(f, hijo)
     -- Pestañas
     d.pestanas = {}
     for k, nombre in ipairs(PESTANAS_JEFE_ORDEN) do
-        local p = Boton(d, 'RetailUIJefePestana' .. k, PESTANAS_JEFE[nombre], nombre == 'habilidades' and 100 or 70)
+        local p = Boton(cab, 'RetailUIJefePestana' .. k, PESTANAS_JEFE[nombre], nombre == 'habilidades' and 100 or 70)
         p:SetScript('OnClick', function()
             local db = Mapa.Ajustes and Mapa.Ajustes()
             if db then db.pestanaJefe = nombre end
@@ -940,7 +950,7 @@ local function CrearFicha(f, hijo)
     end
 
     -- Botín: dificultad y filtro
-    d.dificultad = Boton(d, 'RetailUIJefeDificultad', '', 112)
+    d.dificultad = Boton(cab, 'RetailUIJefeDificultad', '', 112)
     local flecha = d.dificultad:CreateTexture(nil, 'OVERLAY')
     flecha:SetWidth(16); flecha:SetHeight(16)
     flecha:SetPoint('RIGHT', -4, 0)
@@ -956,7 +966,7 @@ local function CrearFicha(f, hijo)
         end
         Mapa.AbrirMenu(self, opciones)
     end)
-    d.filtro = Boton(d, 'RetailUIJefeFiltro', '', FILA - 16 - 112 - 4)
+    d.filtro = Boton(cab, 'RetailUIJefeFiltro', '', FILA - 16 - 112 - 4)
     d.filtro:SetPoint('LEFT', d.dificultad, 'RIGHT', 4, 0)
     -- El texto no sale del botón (deja sitio a la flecha); si no cabe, termina en «...»
     local textoFiltro = d.filtro:GetFontString()
@@ -1084,6 +1094,10 @@ local function CrearFicha(f, hijo)
             if PESTANAS_JEFE_ORDEN[k] == self.pestana then p:LockHighlight() else p:UnlockHighlight() end
         end
         y = y - 28
+        -- Hasta aquí la cabecera fija; lo demás se desplaza
+        local altoCab = -y
+        y = -4
+        if cambio and f.desplazar and f.desplazar.SetVerticalScroll then f.desplazar:SetVerticalScroll(0) end
         -- Modelo: solo en su pestaña; se pide cada vez que se abre. Detrás, el busto
         if self.pestana == 'modelo' then
             self.caja:ClearAllPoints(); self.caja:SetPoint('TOPLEFT', 8, y); self.caja:Show()
@@ -1162,10 +1176,10 @@ local function CrearFicha(f, hijo)
             else
                 self.elegida = Dificultad(self.botin)
                 self.dificultad:SetText(self.elegida[1])
-                self.dificultad:ClearAllPoints(); self.dificultad:SetPoint('TOPLEFT', 8, y)
+                self.dificultad:ClearAllPoints(); self.dificultad:SetPoint('TOPLEFT', 8, -altoCab)
                 self.dificultad:Show()
                 if DF.BotinFiltro then self.filtro:SetText(TextoFiltro(id)); self.filtro:Show() end
-                y = y - 26
+                altoCab = altoCab + 26
                 local clase, rol = FiltroBotin(id)
                 -- La marca BiS es para la clase del filtro o, con «Todos», para la tuya y tu rol
                 local claseBis, rolBis = clase, rol
@@ -1197,6 +1211,7 @@ local function CrearFicha(f, hijo)
             self.ayuda:ClearAllPoints(); self.ayuda:SetPoint('TOPLEFT', 10, y - 2); self.ayuda:Show()
             y = y - 20
         end
+        self:Cabecera(altoCab)
         self:SetHeight(-y)
         return -y
     end
@@ -1276,7 +1291,9 @@ local function CrearLista(p)
         local id, piso = Mapa.MapaActual()
         local datos = Mapa.JefesDe(id)
         for _, b in ipairs(self.filas) do b:Hide() end
+        if self.rotuloSenales then self.rotuloSenales:Hide() end
         if not datos then
+            self.ficha:Cabecera(nil)
             detalle = nil
             if editor then editor.Ocultar(self) end
             self.vacio:SetText('Abre el mapa de una mazmorra o banda de Rasganorte para ver sus jefes.')
@@ -1298,6 +1315,7 @@ local function CrearLista(p)
             return
         end
         detalle = nil
+        self.ficha:Cabecera(nil)
         self.ficha:Hide()
         self.vacio:Hide()
         self.info:SetText(string.format('%s jugadores  ·  nivel %s', datos[1], datos[2]))
