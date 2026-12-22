@@ -53,6 +53,7 @@ local TIPOS = {
     cofreICC   = { 0, 'Cofre de la Ciudadela', 'puntosJefes', 'cofreICC' },
     cofreMetal = { 0, 'Cofre reforzado', 'puntosJefes', 'cofreMetal' },
     ascensor   = { 0, 'Ascensor de la Ciudadela', 'puntosJefes', 'ascensor' },
+    portalLK   = { 0, 'Portal del Rey Exánime', 'puntosJefes', 'portalLK' },
     portalArcano = { 0, 'Portal arcano', 'puntosJefes', 'portalArcano' },
     cofreAzul  = { 0, 'Cofre azul', 'puntosJefes', 'cofreAzul' },
     barril     = { 0, 'Barril', 'puntosJefes', 'barril' },

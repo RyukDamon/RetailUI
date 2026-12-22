@@ -325,6 +325,7 @@ local ICONOS = {
     { 'teleRunico', 'Teletransportador rúnico', 'teleRunico', 'portal' },
     { 'ascensor', 'Ascensor de la Ciudadela', 'ascensor', 'portal' },
     { 'portalArcano', 'Portal arcano', 'portalArcano', 'portal' },
+    { 'portalLK', 'Portal del Rey Exánime', 'portalLK', 'portal' },
 }
 -- Submenús del editor, para iconos y puntos: { grupo, nombre }
 local GRUPOS = { { 'portal', 'Portal / Orbe' }, { 'cofre', 'Cofres' }, { 'otros', 'Otros' } }
@@ -338,6 +339,7 @@ SUELTOS = {
     teleRunico = { 'Teletransportador', 'teleRunico', 'Úsalo para ir a otra zona.', 'Teletransportador rúnico', grupo = 'portal' },
     ascensor = { 'Ascensor', 'ascensor', 'Sube y baja entre los niveles.', 'Ascensor de la Ciudadela', grupo = 'portal' },
     portalArcano = { 'Portal', 'portalArcano', 'Úsalo para ir a otra zona.', 'Portal arcano', grupo = 'portal' },
+    portalLK = { 'Portal', 'portalLK', 'Úsalo para ir a otra zona.', 'Portal del Rey Exánime', grupo = 'portal' },
     cofreAzul = { 'Cofre', 'cofreAzul', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre azul', grupo = 'cofre' },
     barril = { 'Barril', 'barril', 'Un barril.', grupo = 'otros' },
     monedas = { 'Monedas', 'monedas', 'Aquí hay monedas.', grupo = 'otros' },
@@ -350,7 +352,7 @@ SUELTOS = {
     cofreICC = { 'Cofre', 'cofreICC', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre de la Ciudadela', grupo = 'cofre' },
     cofreMetal = { 'Cofre', 'cofreMetal', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre reforzado', grupo = 'cofre' },
 }
-local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo', 'orbe', 'teleRunico', 'ascensor', 'portalArcano',
+local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo', 'orbe', 'teleRunico', 'ascensor', 'portalArcano', 'portalLK',
     'cofreAzul', 'barril', 'monedas', 'mision', 'entregar', 'hablar', 'palanca', 'boton', 'mecanismo' }
 local function IconoDe(clave)
     for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
