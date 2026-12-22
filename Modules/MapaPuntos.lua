@@ -130,7 +130,7 @@ function Mapa.PosicionJugador()
         if z and z > 0 then SetMapZoom(c, z)
         elseif idVisto and idVisto > 0 then Mapa.IrAMapa(idVisto)
         else SetMapZoom(c or -1) end
-        if pisoVisto and pisoVisto > 0 then SetDungeonMapLevel(pisoVisto) end
+        if pisoVisto and pisoVisto > 0 then Mapa.CambiarPiso(pisoVisto) end
     end
     if not x or (x == 0 and y == 0) then return end
     return id, piso, x, y

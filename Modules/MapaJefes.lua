@@ -296,7 +296,7 @@ local function ClicEntrada(pin, p, boton)
         if Editando() then editor.MenuEntrada(pin, p) end
         return
     end
-    if p.destino and not Editando() and SetDungeonMapLevel then SetDungeonMapLevel(p.destino) end
+    if p.destino and not Editando() then Mapa.CambiarPiso(p.destino) end
 end
 
 -- Lo que el editor necesita de aquí (sin copiar código)
@@ -445,7 +445,7 @@ local function NuevaFila(hijo)
         if Editando() and editor.ClicFila(self, boton) then return end
         if boton == 'RightButton' then return end
         if PlaySound then PlaySound('igMainMenuOptionCheckBoxOn') end
-        if self.otroPiso and SetDungeonMapLevel then SetDungeonMapLevel(self.otroPiso) end
+        if self.otroPiso then Mapa.CambiarPiso(self.otroPiso) end
         Mapa.ElegirJefe(self.mapa, self.entrada)
     end)
     return b
@@ -728,7 +728,7 @@ local function CrearFicha(f, hijo)
     d.verMapa:SetScript('OnClick', function()
         local _, _, piso = Posicion(d.id, d.e)
         local _, pisoVisto = Mapa.MapaActual()
-        if piso and piso > 0 and not EnPiso(piso, pisoVisto) and SetDungeonMapLevel then SetDungeonMapLevel(piso) end
+        if piso and piso > 0 and not EnPiso(piso, pisoVisto) then Mapa.CambiarPiso(piso) end
         -- Su icono se ilumina un momento
         Resaltar(d.e, true)
         d.brillo = 2

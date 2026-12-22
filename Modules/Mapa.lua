@@ -657,6 +657,13 @@ function Mapa.IrAMapa(id, piso)
     Mapa.IrAMapaJuego(id, piso)
 end
 
+-- Otro piso del mapa que se mira. En los mapas propios no vale SetDungeonMapLevel: el juego
+-- volvería al mapa de la zona donde está el jugador
+function Mapa.CambiarPiso(piso)
+    if Mapa.propio then Mapa.IrAMapa(Mapa.propio.id, piso)
+    elseif SetDungeonMapLevel then SetDungeonMapLevel(piso) end
+end
+
 -- Mapas que avisan al cambiar el mapa propio (además de WORLD_MAP_UPDATE del juego)
 local oyentesMapa = {}
 function Mapa.AlCambiarMapa(fn) oyentesMapa[#oyentesMapa + 1] = fn end
