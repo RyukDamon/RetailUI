@@ -32,6 +32,7 @@ local function Base()
         cuadroAncho = 72, cuadroAlto = 36, horizontal = false, juntos = false, orden = 'group',
         mascotas = false, tanques = true, poder = true, colorClase = true, textoVida = 'perc',
         bordes = true, perjuicios = true, soloDisipables = false, prediccion = true, amenaza = true,
+        raton = false,
     }
 end
 
@@ -282,6 +283,29 @@ function Grupos.Restaurar(c)
     end
     Grupos.Aplicar()
 end
+
+-----------------------------------
+-- Banda «solo al pasar el ratón»: se toca únicamente la transparencia, que se puede
+-- cambiar en combate (ocultar de verdad los marcos protegidos, no)
+
+local oculta, espera = false, 0
+
+local function AlfaBanda(transcurrido)
+    espera = espera + transcurrido
+    local contenedor = CompactRaidFrameContainer
+    if espera < 0.1 or not db or not contenedor then return end
+    espera = 0
+    local alfa = 1
+    if db.banda.raton and not editando and Grupos.Modo() == 'banda' then
+        -- Con un margen alrededor de la ventana (arriba, el nombre de los grupos)
+        if not MouseIsOver(soportes.banda, 20, -8, -8, 8) then alfa = 0 end
+    end
+    if alfa == 0 or oculta then
+        contenedor:SetAlpha(alfa)
+        oculta = alfa == 0
+    end
+end
+CreateFrame('Frame'):SetScript('OnUpdate', function(_, transcurrido) AlfaBanda(transcurrido) end)
 
 -----------------------------------
 -- Inicio

@@ -438,6 +438,7 @@ local function CrearPanelGrupos()
         { 'bordes', 'Bordes' }, { 'perjuicios', 'Perjuicios (no solo de jefes)' },
         { 'soloDisipables', 'Solo perjuicios que puedes quitar' }, { 'prediccion', 'Sanación entrante' },
         { 'amenaza', 'Resaltar a quien tiene la amenaza' },
+        { 'raton', 'Mostrar solo al pasar el ratón', 'banda' },
     }
     p.casillas = {}
     for i, c in ipairs(CASILLAS) do
