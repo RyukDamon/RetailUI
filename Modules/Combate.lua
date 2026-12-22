@@ -158,10 +158,9 @@ local function Leer(unidad, filtro)
         local nombre, _, textura, cargas, tipo, duracion, fin = UnitDebuff(unidad, i, filtro)
         if not nombre then break end
         duracion, fin = duracion or 0, fin or 0
-        -- De los tuyos solo los que terminan; de los que tienes, todos salvo los muy largos
-        local vale
-        if filtro then vale = duracion > 0 else vale = duracion <= 600 end
-        if vale then
+        -- Solo los que terminan: los que no tienen tiempo (como los de la zona en ICC)
+        -- no se muestran. De los que tienes puestos, tampoco los muy largos
+        if duracion > 0 and (filtro or duracion <= 600) then
             local r, g, b = Color(tipo)
             lista[#lista + 1] = { nombre = nombre, textura = textura, cargas = cargas or 0,
                 duracion = duracion, fin = fin, r = r, g = g, b = b }
