@@ -274,18 +274,46 @@ local function AlfaEstado(e, alfa)
     end
 end
 
+local function EsBarra(e) return e.botones or e.soloRaton or e.estado end
+
+-- ¿Se está dibujando? Una barra que no existe (sin mascota, apagada) no debe tener zona
+local function EnPantalla(e)
+    local nombres = e.estado and { e.marco } or e.region
+    for _, nombre in ipairs(nombres) do
+        local f = _G[nombre]
+        if f then
+            if f.IsVisible then
+                if f:IsVisible() then return true end
+            elseif f:IsShown() then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Con el ratón sobre una cualquiera de las barras ocultas aparecen todas
+local function RatonEnBarraOculta(cx, cy)
+    for _, e in ipairs(ELEMENTOS) do
+        if EsBarra(e) and AjustesBarra(e).raton and EnPantalla(e) then
+            local l, b, w, h = RectRegion(e)
+            if l and cx >= l - 4 and cx <= l + w + 4 and cy >= b - 4 and cy <= b + h + 4 then return true end
+        end
+    end
+    return false
+end
+
 desvanecer:SetScript('OnUpdate', function(_, transcurrido)
     espera = espera + transcurrido
     if espera < 0.1 or not S.db then return end
     espera = 0
     local cx, cy = I.Cursor()
+    local mostrarBarras = RatonEnBarraOculta(cx, cy)
     for _, e in ipairs(ELEMENTOS) do
-        if e.botones or e.soloRaton or e.estado then
+        if EsBarra(e) then
             local alfa = 1
-            if AjustesBarra(e).raton and not S.activo and not GetCursorInfo() then
+            if AjustesBarra(e).raton and not S.activo and not GetCursorInfo() and not mostrarBarras then
                 alfa = 0
-                local l, b, w, h = RectRegion(e)
-                if l and cx >= l - 4 and cx <= l + w + 4 and cy >= b - 4 and cy <= b + h + 4 then alfa = 1 end
             end
             -- Solo toca la transparencia de las barras que usan esta opción (o la usaron)
             if alfa < 1 or e.desvanecida then
