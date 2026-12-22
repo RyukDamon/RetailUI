@@ -307,6 +307,7 @@ local CLASES = {
 }
 -- Iconos de una entrada: { clave guardada, nombre, tipo de punto }. nil = entrada de mazmorra.
 -- Es el mismo punto: solo cambia cómo se ve (una puerta, un portal, el teletransportador de ICC...).
+-- El cuarto campo agrupa en un submenú (GRUPOS) los que se parecen.
 local ICONOS = {
     { nil, 'Entrada', nil },
     { 'puerta', 'Puerta', 'puerta' },
@@ -316,14 +317,17 @@ local ICONOS = {
     { 'puertaDer', 'Puerta (derecha)', 'puertaDer' },
     { 'cuevaArr', 'Cueva (subir)', 'cuevaArr' },
     { 'cuevaAba', 'Cueva (bajar)', 'cuevaAba' },
-    { 'portal', 'Portal', 'portalInst' },
-    { 'portalAzul', 'Portal azul', 'portalAzul' },
-    { 'portalRojo', 'Portal rojo', 'portalRojo' },
-    { 'tele', 'Teletransportador', 'tele' },
-    { 'orbe', 'Orbe de teletransporte', 'orbe' },
-    { 'teleRunico', 'Teletransportador rúnico', 'teleRunico' },
-    { 'ascensor', 'Ascensor de la Ciudadela', 'ascensor' },
+    { 'portal', 'Portal', 'portalInst', 'portal' },
+    { 'portalAzul', 'Portal azul', 'portalAzul', 'portal' },
+    { 'portalRojo', 'Portal rojo', 'portalRojo', 'portal' },
+    { 'tele', 'Teletransportador', 'tele', 'portal' },
+    { 'orbe', 'Orbe de teletransporte', 'orbe', 'portal' },
+    { 'teleRunico', 'Teletransportador rúnico', 'teleRunico', 'portal' },
+    { 'ascensor', 'Ascensor de la Ciudadela', 'ascensor', 'portal' },
+    { 'portalArcano', 'Portal arcano', 'portalArcano', 'portal' },
 }
+-- Submenús del editor, para iconos y puntos: { grupo, nombre }
+local GRUPOS = { { 'portal', 'Portal / Orbe' }, { 'cofre', 'Cofres' }, { 'otros', 'Otros' } }
 -- Puntos sueltos que se ponen como una entrada (cuarto campo = su clave): { nombre, tipo de punto,
 -- ayuda, nombre en los menús }. Los del mismo grupo se pueden cambiar entre sí
 SUELTOS = {
@@ -333,10 +337,21 @@ SUELTOS = {
     orbe = { 'Orbe de teletransporte', 'orbe', 'Úsalo para ir a otra zona.', grupo = 'portal' },
     teleRunico = { 'Teletransportador', 'teleRunico', 'Úsalo para ir a otra zona.', 'Teletransportador rúnico', grupo = 'portal' },
     ascensor = { 'Ascensor', 'ascensor', 'Sube y baja entre los niveles.', 'Ascensor de la Ciudadela', grupo = 'portal' },
+    portalArcano = { 'Portal', 'portalArcano', 'Úsalo para ir a otra zona.', 'Portal arcano', grupo = 'portal' },
+    cofreAzul = { 'Cofre', 'cofreAzul', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre azul', grupo = 'cofre' },
+    barril = { 'Barril', 'barril', 'Un barril.', grupo = 'otros' },
+    monedas = { 'Monedas', 'monedas', 'Aquí hay monedas.', grupo = 'otros' },
+    mision = { 'Misión', 'mision', 'Aquí se recoge una misión.', grupo = 'otros' },
+    entregar = { 'Entregar misión', 'entregar', 'Aquí se entrega una misión.', grupo = 'otros' },
+    hablar = { 'Hablar', 'hablar', 'Habla aquí con el personaje.', grupo = 'otros' },
+    palanca = { 'Palanca', 'palanca', 'Una palanca que hay que accionar.', grupo = 'otros' },
+    boton = { 'Botón', 'boton', 'Un botón que hay que pulsar.', grupo = 'otros' },
+    mecanismo = { 'Mecanismo', 'mecanismo', 'Un mecanismo que hay que usar.', grupo = 'otros' },
     cofreICC = { 'Cofre', 'cofreICC', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre de la Ciudadela', grupo = 'cofre' },
     cofreMetal = { 'Cofre', 'cofreMetal', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre reforzado', grupo = 'cofre' },
 }
-local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo', 'orbe', 'teleRunico', 'ascensor' }
+local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo', 'orbe', 'teleRunico', 'ascensor', 'portalArcano',
+    'cofreAzul', 'barril', 'monedas', 'mision', 'entregar', 'hablar', 'palanca', 'boton', 'mecanismo' }
 local function IconoDe(clave)
     for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
     return ICONOS[1]
@@ -357,7 +372,7 @@ end
 Mapa.JefesComun = {
     Aprendidos = Aprendidos, Clave = Clave, Posicion = Posicion, Entradas = Entradas, EnPiso = EnPiso,
     CLASES = CLASES, ICONOS = ICONOS, Clase = Clase, NombrePiso = NombrePiso,
-    SUELTOS = SUELTOS, ORDEN_SUELTOS = ORDEN_SUELTOS,
+    SUELTOS = SUELTOS, ORDEN_SUELTOS = ORDEN_SUELTOS, GRUPOS = GRUPOS,
     Elegido = function() return elegido end,
 }
 

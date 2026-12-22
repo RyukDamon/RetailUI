@@ -163,11 +163,27 @@ local function MenuEntrada(pin, p)
         local iconos = { { texto = 'Icono', titulo = true } }
         -- Al pasar el ratón por un icono, el punto lo muestra; si no se elige, vuelve
         iconos.alSalir = function() Mapa.RefrescarPuntos() end
-        for _, ic in ipairs(C.ICONOS) do
-            iconos[#iconos + 1] = { texto = ic[2], marcado = ic[1] == p.iconoElegido, ir = function()
+        local function Opcion(lista, ic)
+            lista[#lista + 1] = { texto = ic[2], marcado = ic[1] == p.iconoElegido, ir = function()
                 EntradasEditables(p.mapa)[p.indice][6] = ic[1]
                 Mapa.RefrescarPuntos()
             end, vista = function() VistaIcono(pin, p, ic) end }
+        end
+        for _, ic in ipairs(C.ICONOS) do
+            if not ic[4] then Opcion(iconos, ic) end
+        end
+        -- Los portales, orbes y ascensores, en su submenú
+        for _, g in ipairs(C.GRUPOS) do
+            local suyos = {}
+            for _, ic in ipairs(C.ICONOS) do if ic[4] == g[1] then suyos[#suyos + 1] = ic end end
+            if #suyos > 0 then
+                iconos[#iconos + 1] = { texto = g[2] .. '...', ir = function()
+                    local sub = { { texto = g[2], titulo = true } }
+                    sub.alSalir = function() Mapa.RefrescarPuntos() end
+                    for _, ic in ipairs(suyos) do Opcion(sub, ic) end
+                    Mapa.AbrirMenu(pin, sub)
+                end }
+            end
         end
         Mapa.AbrirMenu(pin, iconos)
     end }
@@ -259,10 +275,17 @@ local function Crear(f, hijo)
             end
         end
         -- Puntos sueltos: el cofre que deja un jefe y el portal de mago a una ciudad
-        for _, clave in ipairs(C.ORDEN_SUELTOS) do
-            local s = C.SUELTOS[clave]
-            opciones[#opciones + 1] = { texto = 'Poner: ' .. (s[4] or s[1]),
-                ir = function() Poner(clave) end }
+        for _, g in ipairs(C.GRUPOS) do
+            opciones[#opciones + 1] = { texto = 'Poner: ' .. g[2] .. '...', ir = function()
+                local sub = { { texto = g[2], titulo = true } }
+                for _, clave in ipairs(C.ORDEN_SUELTOS) do
+                    local s = C.SUELTOS[clave]
+                    if s.grupo == g[1] then
+                        sub[#sub + 1] = { texto = s[4] or s[1], ir = function() Poner(clave) end }
+                    end
+                end
+                Mapa.AbrirMenu(self, sub)
+            end }
         end
         Mapa.AbrirMenu(self, opciones)
     end)
