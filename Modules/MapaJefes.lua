@@ -343,6 +343,8 @@ local ICONOS = {
     { 'escaleraSubeIzq', 'Escalera (subir, izquierda)', 'escaleraSubeIzq', 'flecha' },
     { 'escaleraBaja', 'Escalera (bajar, derecha)', 'escaleraBaja', 'flecha' },
     { 'escaleraBajaIzq', 'Escalera (bajar, izquierda)', 'escaleraBajaIzq', 'flecha' },
+    { 'salto', 'Salto o caída (derecha)', 'salto', 'flecha' },
+    { 'saltoIzq', 'Salto o caída (izquierda)', 'saltoIzq', 'flecha' },
 }
 -- Submenús del editor, para iconos y puntos: { grupo, nombre }
 local GRUPOS = { { 'portal', 'Portal / Orbe' }, { 'porton', 'Portón' }, { 'flecha', 'Flechas y escaleras' },
@@ -375,6 +377,8 @@ SUELTOS = {
     escaleraSubeIzq = { 'Escaleras para subir', 'escaleraSubeIzq', 'Sube por las escaleras.', 'Escalera (subir, izquierda)', grupo = 'flecha' },
     escaleraBaja = { 'Escaleras para bajar', 'escaleraBaja', 'Baja por las escaleras.', 'Escalera (bajar, derecha)', grupo = 'flecha' },
     escaleraBajaIzq = { 'Escaleras para bajar', 'escaleraBajaIzq', 'Baja por las escaleras.', 'Escalera (bajar, izquierda)', grupo = 'flecha' },
+    salto = { 'Salto', 'salto', 'Déjate caer o salta por aquí.', 'Salto o caída (derecha)', grupo = 'flecha' },
+    saltoIzq = { 'Salto', 'saltoIzq', 'Déjate caer o salta por aquí.', 'Salto o caída (izquierda)', grupo = 'flecha' },
     cofreAzul = { 'Cofre', 'cofreAzul', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre azul', grupo = 'cofre' },
     barril = { 'Barril', 'barril', 'Un barril.', grupo = 'otros' },
     monedas = { 'Monedas', 'monedas', 'Aquí hay monedas.', grupo = 'otros' },
@@ -389,7 +393,7 @@ SUELTOS = {
 }
 local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo', 'orbe', 'teleRunico', 'ascensor', 'portalArcano', 'portalLK',
     'porton', 'portonArr', 'portonAba', 'portonIzq', 'portonDer',
-    'flechaN', 'flechaS', 'flechaO', 'flechaE', 'flechaNO', 'flechaNE', 'flechaSO', 'flechaSE', 'escaleraSube', 'escaleraSubeIzq', 'escaleraBaja', 'escaleraBajaIzq',
+    'flechaN', 'flechaS', 'flechaO', 'flechaE', 'flechaNO', 'flechaNE', 'flechaSO', 'flechaSE', 'escaleraSube', 'escaleraSubeIzq', 'escaleraBaja', 'escaleraBajaIzq', 'salto', 'saltoIzq',
     'cofreAzul', 'barril', 'monedas', 'mision', 'entregar', 'hablar', 'palanca', 'boton', 'mecanismo' }
 local function IconoDe(clave)
     for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
