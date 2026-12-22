@@ -117,14 +117,22 @@ local function ClaseDe(nombre)
     end
 end
 
--- De quién es el botín: el último "Has derrotado a ..." o jefe muerto (10 min),
--- si no, el último enemigo que murió (2 min), y si no, la zona
-local jefeHora, ultimaMuerte, muerteHora = 0, nil, 0
-local function Lugar()
-    local ahora = GetTime()
-    if jefeActual and ahora - jefeHora < 600 then return jefeActual end
-    if ultimaMuerte and ahora - muerteHora < 120 then return ultimaMuerte end
-    return (GetRealZoneText and GetRealZoneText()) or ''
+-- El último "Has derrotado a ..." o jefe muerto vale durante 10 minutos
+local jefeHora = 0
+local function JefeReciente()
+    return jefeActual and GetTime() - jefeHora < 600 and jefeActual or nil
+end
+
+-- ¿Está ese nombre entre los jefes de la base?
+local nombres
+local function EsNombreDeJefe(nombre)
+    local base = DF.BaseBotin
+    if not base then return true end
+    if not nombres then
+        nombres = {}
+        for _, n in pairs(base.jefes) do nombres[n] = true end
+    end
+    return nombres[nombre] == true
 end
 
 local function Derrotado(nombre)
@@ -134,18 +142,20 @@ end
 Botin.Derrotado = Derrotado
 
 -- Mensajes de victoria: "Has derrotado a X", "¡Has matado a X!" y los del servidor
-local patronesDerrota
+local patronesDerrota, patronMatado
 function Botin.Victoria(texto)
     if type(texto) ~= 'string' then return end
     if not patronesDerrota then
         patronesDerrota = { '[Hh]as derrotado a (.-)[%.!]*$', '[Hh]an derrotado a (.-)[%.!]*$', '^(.-) ha sido derrotad[oa][%.!]*$' }
+        -- "Has matado a X" sale con cualquier enemigo: solo cuenta si es un jefe
         local p = Patron(SELFKILLOTHER)
-        if p then patronesDerrota[#patronesDerrota + 1] = p end
+        if p then patronesDerrota[#patronesDerrota + 1] = p; patronMatado = p end
     end
     for _, p in ipairs(patronesDerrota) do
         local nombre = texto:match(p)
         if nombre then
-            Derrotado((nombre:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '')))
+            nombre = nombre:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '')
+            if p ~= patronMatado or EsNombreDeJefe(nombre) then Derrotado(nombre) end
             return true
         end
     end
@@ -156,7 +166,8 @@ local function JefeDeObjeto(enlace)
     local base = DF.BaseBotin
     local id = tonumber(IdObjeto(enlace) or '')
     local n = base and id and base.objetos[id]
-    return n and base.jefes[n]
+    -- "Anub'arak H" es el mismo jefe en heroico
+    return n and base.jefes[n] and (base.jefes[n]:gsub(' H$', ''):gsub('%s+$', ''))
 end
 Botin.JefeDeObjeto = JefeDeObjeto
 
@@ -198,11 +209,40 @@ function Botin.Importa(enlace)
     return tipo == 'Misión' or tipo == 'Quest'
 end
 
--- Jefe de un objeto: el que acabas de matar manda (así todo lo de ese combate queda
--- junto); si no se detectó ninguno, el de la base; y si no, el último enemigo o la zona
+-- Objetos de jefe que faltan en las dos listas
+local FUERA_DE_LISTAS = { 45087, 47556, 47557, 47558, 47559 } -- orbes rúnico y de los cruzados, trofeos
+-- ¿Lo suelta algún jefe? La base solo trae los de un único jefe; las listas del mapa
+-- (Datos\BotinJefes) traen además los compartidos: marcas, saronita primordial...
+local deJefes
+local function DeJefe(id)
+    if not deJefes then
+        deJefes = {}
+        for _, x in ipairs(FUERA_DE_LISTAS) do deJefes[x] = true end
+        for _, mapa in pairs(DF.BotinJefes or {}) do
+            for _, jefe in pairs(mapa) do
+                for _, d in ipairs(jefe) do
+                    for i = 2, #d do
+                        for _, x in ipairs(d[i]) do deJefes[x] = true end
+                    end
+                end
+            end
+        end
+    end
+    return deJefes[id] or (DF.BaseBotin and DF.BaseBotin.objetos[id] and true) or false
+end
+
+-- Bajo qué encabezado va un objeto. Lo que no suelta ningún jefe es limpieza. Lo de
+-- jefe va con el que acabas de matar (así todo el combate queda junto), salvo que la
+-- base diga que es de otro; si no se detectó ninguno, el de la base o la zona
 local function JefePara(enlace)
-    if jefeActual and GetTime() - jefeHora < 600 then return jefeActual end
-    return JefeDeObjeto(enlace) or Lugar()
+    local zona = (GetRealZoneText and GetRealZoneText()) or ''
+    if not DeJefe(tonumber(IdObjeto(enlace) or '')) then
+        return zona == '' and 'Limpieza' or 'Limpieza: ' .. zona
+    end
+    local suyo, muerto = JefeDeObjeto(enlace), JefeReciente()
+    -- Un nombre que la base no conoce (otro idioma) no sirve para contradecirla
+    if muerto and not (suyo and suyo ~= muerto and EsNombreDeJefe(muerto)) then return muerto end
+    return suyo or zona
 end
 
 -- Con maestro despojador el objeto se reparte a mano: eso sí se anota aunque no haya
@@ -323,7 +363,7 @@ function Botin.Cadaver()
     local cuantos, enlaces = {}, {}
     for i = 1, GetNumLootItems() do
         local enlace = GetLootSlotLink(i)
-        if enlace and Botin.Importa(enlace) and (JefeDeObjeto(enlace) or (jefeActual and GetTime() - jefeHora < 600)) then
+        if enlace and Botin.Importa(enlace) then
             local id = IdObjeto(enlace)
             cuantos[id] = (cuantos[id] or 0) + 1
             enlaces[id] = enlace
@@ -896,9 +936,6 @@ eventos:SetScript('OnEvent', function(_, evento, a1, a2, a3, a4, a5, a6, a7, a8)
     elseif evento == 'COMBAT_LOG_EVENT_UNFILTERED' then
         -- 3.3.5: hora, suceso, origen (guid, nombre, banderas), destino (guid, nombre, banderas)
         if a2 == 'UNIT_DIED' then
-            -- Último enemigo (no jugador ni mascota) que murió
-            local npc = COMBATLOG_OBJECT_TYPE_NPC or 0x800
-            if a8 and bit and bit.band(a8, npc) > 0 then ultimaMuerte, muerteHora = a7, GetTime() end
             Botin.Murio(a6, a7)
         end
     elseif evento ~= 'PLAYER_LOGIN' then
