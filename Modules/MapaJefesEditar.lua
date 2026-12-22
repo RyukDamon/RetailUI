@@ -35,7 +35,7 @@ local function EntradasEditables(id)
         -- Se lee la lista de los datos ANTES de crear la copia (si no, se leería la copia vacía)
         local origen, copia = C.Entradas(id), {}
         for _, en in ipairs(origen) do
-            copia[#copia + 1] = { en[1], en[2], en[3], en[4], en[5], en[6] }
+            copia[#copia + 1] = { en[1], en[2], en[3], en[4], en[5], en[6], en[7] }
         end
         g.entradas[id] = copia
     end
@@ -402,7 +402,7 @@ Mapa.RegistrarEditorJefes({
         local _, piso = Mapa.MapaActual()
         local lista = EntradasEditables(p.mapa)
         local viejo = lista[p.indice] or {}
-        lista[p.indice] = { Redondear(x), Redondear(y), piso or 0, viejo[4], viejo[5], viejo[6] }
+        lista[p.indice] = { Redondear(x), Redondear(y), piso or 0, viejo[4], viejo[5], viejo[6], viejo[7] }
         Mapa.RefrescarPuntos()
     end,
     TooltipJefe = function()
