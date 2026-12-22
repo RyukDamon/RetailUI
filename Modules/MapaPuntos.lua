@@ -47,6 +47,11 @@ local TIPOS = {
     cofre        = { 36, 'Cofre', 'puntosJefes' },
     portalCiudad = { 5, 'Portal a una ciudad', 'puntosJefes' },          -- azul
     portalCiudadRojo = { 6, 'Portal a una ciudad (rojo)', 'puntosJefes' },
+    -- Con textura propia (cuarto campo) en vez de una celda de la hoja: Textures\Mapa\Iconos
+    orbe       = { 0, 'Orbe de teletransporte', 'puntosJefes', 'orbe' },
+    teleRunico = { 0, 'Teletransportador rúnico', 'puntosJefes', 'teleRunico' },
+    cofreICC   = { 0, 'Cofre de la Ciudadela', 'puntosJefes', 'cofreICC' },
+    cofreMetal = { 0, 'Cofre reforzado', 'puntosJefes', 'cofreMetal' },
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },
     tram       = { 4, 'Tranvía', 'puntosTransporte' },
@@ -78,8 +83,11 @@ local function Icono(punto)
 end
 
 -- Textura y recorte del icono de un tipo (para que otros módulos usen la misma hoja)
+local PROPIOS = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Iconos\\'
 function Mapa.IconoTipo(tipo)
-    return TEXTURA, Celda(TIPOS[tipo][1])
+    local t = TIPOS[tipo]
+    if t[4] then return PROPIOS .. t[4], { 0, 1, 0, 1 } end
+    return TEXTURA, Celda(t[1])
 end
 
 -- Leyenda y filtro

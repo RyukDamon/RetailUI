@@ -320,14 +320,18 @@ local ICONOS = {
     { 'portalAzul', 'Portal azul', 'portalAzul' },
     { 'portalRojo', 'Portal rojo', 'portalRojo' },
     { 'tele', 'Teletransportador', 'tele' },
+    { 'orbe', 'Orbe de teletransporte', 'orbe' },
+    { 'teleRunico', 'Teletransportador rúnico', 'teleRunico' },
 }
 -- Puntos sueltos que se ponen como una entrada (cuarto campo = su clave): { nombre, tipo de punto, ayuda }
 SUELTOS = {
     cofre = { 'Cofre', 'cofre', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!' },
     portalCiudad = { 'Portal', 'portalCiudad', 'Un portal de mago: úsalo para ir a la ciudad.', 'Portal a una ciudad (azul)' },
     portalCiudadRojo = { 'Portal', 'portalCiudadRojo', 'Un portal de mago: úsalo para ir a la ciudad.', 'Portal a una ciudad (rojo)' },
+    cofreICC = { 'Cofre', 'cofreICC', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre de la Ciudadela' },
+    cofreMetal = { 'Cofre', 'cofreMetal', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre reforzado' },
 }
-local ORDEN_SUELTOS = { 'cofre', 'portalCiudad', 'portalCiudadRojo' }
+local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo' }
 local function IconoDe(clave)
     for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
     return ICONOS[1]
