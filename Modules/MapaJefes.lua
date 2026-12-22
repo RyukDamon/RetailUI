@@ -352,6 +352,42 @@ Mapa.JefesComun = {
     Elegido = function() return elegido end,
 }
 
+-- Las señales no tapan a nadie: si caen encima de un jefe, una entrada u otra señal, se
+-- dibujan al lado (la posición guardada no cambia; en el editor se ven donde están)
+local ANGULOS = { 0, 180, 90, 270, 45, 135, 225, 315 }
+local function Apartar(lista)
+    local k = TamanoJefes() / 2.8
+    local rx, ry = 0.062 * k, 0.093 * k
+    local puestas = {}
+    local function Libre(p, x, y)
+        if x < 0.03 or x > 0.97 or y < 0.04 or y > 0.96 then return false end
+        for _, o in ipairs(lista) do
+            if o ~= p and (o.tipo ~= 'senal' or puestas[o]) then
+                local dx, dy = (x - o.x) / rx, (y - o.y) / ry
+                if dx * dx + dy * dy < 1 then return false end
+            end
+        end
+        return true
+    end
+    local function Hueco(p)
+        if Libre(p, p.x, p.y) then return p.x, p.y end
+        for _, r in ipairs({ 1.05, 1.6, 2.2 }) do
+            for _, a in ipairs(ANGULOS) do
+                local x = p.x + math.cos(math.rad(a)) * rx * r
+                local y = p.y + math.sin(math.rad(a)) * ry * r
+                if Libre(p, x, y) then return x, y end
+            end
+        end
+        return p.x, p.y
+    end
+    for _, p in ipairs(lista) do
+        if p.tipo == 'senal' then
+            p.x, p.y = Hueco(p)
+            puestas[p] = true
+        end
+    end
+end
+
 Mapa.RegistrarFuente('jefes', {
     Obtener = function(id, piso)
         local datos = Mapa.JefesDe(id)
@@ -396,6 +432,7 @@ Mapa.RegistrarFuente('jefes', {
                     Tooltip = TooltipEntrada, Clic = ClicEntrada, Mover = Editando() and editor.MoverEntrada or nil }
             end
         end
+        if not Editando() then Apartar(lista) end
         return lista
     end,
 })
