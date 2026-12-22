@@ -522,7 +522,7 @@ local function Marco(nombre, padre, ancho, alto)
     -- Barra del título
     v.barra = v:CreateTexture(nil, 'BACKGROUND', nil, 1) -- con el borde de metal queda detrás de su franja
     v.barra:SetTexture(0.22, 0.22, 0.24, 1)
-    v.barra:SetPoint('TOPLEFT', 4, -4)
+    v.barra:SetPoint('TOPLEFT', 6, -4)
     v.barra:SetPoint('TOPRIGHT', -4, -4)
     v.barra:SetHeight(22)
     v.titulo = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')

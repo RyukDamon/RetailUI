@@ -594,9 +594,9 @@ function me:CreateBarSelection(parent)
 	
 	local row=CreateFrame("Button","Recount_ConfigWindow_BarOptions_TestBar",theFrame)
 	
-	row:SetPoint("TOPLEFT",theFrame,"TOPLEFT",2,-16)
+	row:SetPoint("TOPLEFT",theFrame,"TOPLEFT",2+(Recount.dfMargen or 0),-16)
 	row:SetHeight(14)
-	row:SetWidth(196)
+	row:SetWidth(196-(Recount.dfMargen or 0))
 	Recount:SetupBar(row)
 	local Font, Height, Flags = row.LeftText:GetFont()
 	row.LeftText:SetFont(Font, 14*0.75, Flags)

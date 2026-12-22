@@ -11,7 +11,7 @@ local Recount = _G.Recount
 if Recount.Version < revision then Recount.Version = revision end
 
 function me:ResizeRealtimeWindow()
-	self.Graph:SetWidth(self:GetWidth()-3)
+	self.Graph:SetWidth(self:GetWidth()-3-2*(Recount.dfMargen or 0))
 	self.Graph:SetHeight(self:GetHeight()-33)
 	self:UpdateTitle()
 end
@@ -266,7 +266,7 @@ function me:CreateRealtimeWindow(who,tracking,ending) -- Elsia: This function cr
 	theFrame.DragBottomLeft:SetScript("OnMouseDown", function(this) if ((( not this:GetParent().isLocked ) or ( this:GetParent().isLocked == 0 ) ) and ( arg1 == "LeftButton" ) ) then this:GetParent().isResizing = true; this:GetParent():StartSizing("BOTTOMLEFT") end end ) -- Elsia: Disallow resizing when locked
 	theFrame.DragBottomLeft:SetScript("OnMouseUp", function(this) if this:GetParent().isResizing == true then this:GetParent():StopMovingOrSizing(); this:GetParent().isResizing = false;this:GetParent():SavePosition() end end )
 
-	local g=Graph:CreateGraphRealtime("Recount_Realtime_"..who.."_"..tracking,theFrame,"BOTTOM","BOTTOM",0,2,197,199)
+	local g=Graph:CreateGraphRealtime("Recount_Realtime_"..who.."_"..tracking,theFrame,"BOTTOM","BOTTOM",0,2,197-2*(Recount.dfMargen or 0),199)
 	g:SetAutoScale(true)
 	g:SetGridSpacing(1.0,100)
 	g:SetYMax(120)

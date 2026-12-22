@@ -157,9 +157,9 @@ function me:CreateRow(num)
 	
 	local row=CreateFrame("Button","Recount_MainWindow_Bar"..num,Recount.MainWindow)
 	
-	row:SetPoint("TOPLEFT",Recount.MainWindow,"TOPLEFT",2,-32-(Recount.db.profile.MainWindow.RowHeight+Recount.db.profile.MainWindow.RowSpacing)*(num-1+offs))
+	row:SetPoint("TOPLEFT",Recount.MainWindow,"TOPLEFT",2+(Recount.dfMargen or 0),-32-(Recount.db.profile.MainWindow.RowHeight+Recount.db.profile.MainWindow.RowSpacing)*(num-1+offs))
 	row:SetHeight(Recount.db.profile.MainWindow.RowHeight)
-	row:SetWidth(Recount.MainWindow:GetWidth()-4)
+	row:SetWidth(Recount.MainWindow:GetWidth()-4-(Recount.dfMargen or 0))
 	if num ~= 0 then
 		row:SetScript("OnClick", function(self,button) 
 						if button=="RightButton" then
@@ -318,7 +318,7 @@ function Recount:BarsChanged()
 
 	for k, v in pairs(Recount.MainWindow.Rows) do
 		v:SetHeight(Recount.db.profile.MainWindow.RowHeight)
-		v:SetPoint("TOPLEFT",Recount.MainWindow,"TOPLEFT",2,-32-(Recount.db.profile.MainWindow.RowHeight+Recount.db.profile.MainWindow.RowSpacing)*(k-1+offs))
+		v:SetPoint("TOPLEFT",Recount.MainWindow,"TOPLEFT",2+(Recount.dfMargen or 0),-32-(Recount.db.profile.MainWindow.RowHeight+Recount.db.profile.MainWindow.RowSpacing)*(k-1+offs))
 		me:SetFontSize(v.LeftText,math_max(Recount.db.profile.MainWindow.RowHeight*0.75,Recount.db.profile.MainWindow.RowHeight-3))
 		me:SetFontSize(v.RightText,math_max(Recount.db.profile.MainWindow.RowHeight*0.75,Recount.db.profile.MainWindow.RowHeight-3))
 	end
@@ -447,7 +447,7 @@ function Recount:ResizeMainWindow()
 	end
 	
 	--Update all the bar widths
-	local CurWidth=Recount.MainWindow:GetWidth()-4
+	local CurWidth=Recount.MainWindow:GetWidth()-4-(Recount.dfMargen or 0)
 	for i=minbar,Bars do
 		Recount.MainWindow.Rows[i]:Show()
 		Recount.MainWindow.Rows[i]:SetWidth(CurWidth)
@@ -912,9 +912,9 @@ function Recount:RefreshMainWindow(datarefresh)
 		MaxValue=dispTable[1][2]
 	end
 
-	local RowWidth=MainWindow:GetWidth()-4
+	local RowWidth=MainWindow:GetWidth()-4-(Recount.dfMargen or 0)
 	if table.getn(dispTable)>MainWindow.CurRows and MainWindow_Settings.ShowScrollbar == true then
-		RowWidth=MainWindow:GetWidth()-23
+		RowWidth=MainWindow:GetWidth()-23-(Recount.dfMargen or 0)
 	end
 	
 		FauxScrollFrame_Update(MainWindow.ScrollBar, table.getn(dispTable), Recount.MainWindow.CurRows, 20)

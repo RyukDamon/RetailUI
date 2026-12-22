@@ -1627,7 +1627,7 @@ function Recount:CreateDetailWindow()
 	Recount:SetupScrollbar("Recount_PieMode_Scrollbar2")
 
 	local Halfway=(PieMode:GetHeight())/2
-	Recount.Colors:RegisterTexture("Other Windows","Title",Graph:DrawLine(PieMode,2,Halfway,PieMode:GetWidth()-2,Halfway,24,{0.6,0.0,0.0,1.0},"ARTWORK"),{r=0.5,g=0.5,b=0.5,a=1})
+	Recount.Colors:RegisterTexture("Other Windows","Title",Graph:DrawLine(PieMode,2+(Recount.dfMargen or 0),Halfway,PieMode:GetWidth()-2,Halfway,24,{0.6,0.0,0.0,1.0},"ARTWORK"),{r=0.5,g=0.5,b=0.5,a=1})
 
 
 	PieMode.BotRowLabels=CreateFrame("FRAME",nil,PieMode)

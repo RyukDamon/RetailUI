@@ -71,6 +71,10 @@ acomodar:SetScript('OnUpdate', function(self)
     if Recount.MainWindow and not Recount.MainWindow.dfHistorial then Piel.BotonHistorial(); Piel.BotonModos() end
 end)
 
+-- La línea de metal izquierda cae dentro del marco: las barras, gráficas y líneas de Recount
+-- se meten estos puntos más para no sobresalir (GUI_Main, GUI_Config, GUI_Realtime, GUI_Detail)
+Recount.dfMargen = 4
+
 -- Viste un marco: nuestro material y sin los colores de borde de Recount
 function Piel.Vestir(f)
     if not f or vestidas[f] or not f.SetBackdrop then return end
