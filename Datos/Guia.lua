@@ -61,7 +61,7 @@ DF.DatosGuia = {
             { 782, 'El Ojo', 608218 },
             { 775, 'La Batalla del Monte Hyjal', 608198 },
             { 796, 'Templo Oscuro', 1396579 },
-            { 781, 'Zul\'Aman' },
+            { 781, 'Zul\'Aman', 522363 },
             { 789, 'Meseta de La Fuente del Sol', 1396592 },
         },
     },

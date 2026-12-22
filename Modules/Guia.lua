@@ -1,6 +1,6 @@
 -- Ventana «Guía de aventuras», como la de Retail: pestañas Mazmorras y Bandas, desplegable de
 -- expansión y una cuadrícula de tarjetas. Los datos están en Datos\Guia.lua y el arte (de la
--- Guía de aventura de World of Warcraft) en Textures\Guia. Se abre con /guia o con su tecla.
+-- Guía de aventura de World of Warcraft) en Textures\Guia. Se abre con /guia o con Mayús+J.
 -- Se puede quitar este archivo (con Datos\Guia.lua y Textures\Guia): no lo usa nadie más.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local H = DF.Herramientas
@@ -250,6 +250,41 @@ end
 
 -- La usa la tecla de Bindings.xml
 RetailUIGuia = Guia.Alternar
+
+-----------------------------------
+-- Tecla: Mayús+J, como en Retail. Se pone una sola vez por personaje, y solo si está libre y la
+-- guía no tiene ya otra; después manda lo que elijas en Esc > Teclas.
+local TECLA, ACCION = 'SHIFT-J', 'RETAILUI_GUIA'
+local ajustes
+
+local function PonerTecla()
+    if not (DF.db and SetBinding and GetCurrentBindingSet) then return true end
+    if InCombatLockdown and InCombatLockdown() then return false end
+    ajustes = ajustes or DF.db:RegisterNamespace('Guia', { char = {} }).char
+    if ajustes.tecla then return true end
+    local juego = GetCurrentBindingSet()
+    if juego ~= 1 and juego ~= 2 then return false end
+    if not GetBindingKey(ACCION) then
+        local otra = GetBindingAction(TECLA)
+        if otra and otra ~= '' then
+            if H.Aviso then H.Aviso('Mayús+J ya está en uso. Puedes ponerle otra tecla a la Guía de aventuras en Esc > Teclas > Retail UI, o abrirla con /guia.') end
+        elseif SetBinding(TECLA, ACCION) then
+            SaveBindings(juego)
+        else
+            return false
+        end
+    end
+    ajustes.tecla = true
+    return true
+end
+
+local espera = CreateFrame('Frame')
+Guia.Espera = espera
+espera:RegisterEvent('PLAYER_ENTERING_WORLD')
+espera:RegisterEvent('PLAYER_REGEN_ENABLED')
+espera:SetScript('OnEvent', function(self)
+    if PonerTecla() then self:UnregisterAllEvents() end
+end)
 
 SLASH_DFGUIA1 = '/guia'
 SlashCmdList['DFGUIA'] = Guia.Alternar

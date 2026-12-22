@@ -59,7 +59,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 | `/personaje` | Ventana de personaje (también con la tecla **C**) |
 | `/talentos` | Ventana de talentos (también con la tecla **N**) |
 | `/hechizos` | Libro de hechizos (también con la tecla **P**) |
-| `/guia` | Guía de aventuras (se le puede poner tecla en **Esc → Teclas → Retail UI**) |
+| `/guia` | Guía de aventuras (también con **Mayús+J**; se cambia en **Esc → Teclas → Retail UI**) |
 | `/bandas` o `/rui` | Bandas guardadas de todos tus personajes y accesos |
 | `/mochila` | Activa o desactiva la mochila unificada |
 
