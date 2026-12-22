@@ -154,6 +154,8 @@ local function MostrarMapa()
         end
         ShowUIPanel(WorldMapFrame)
     end
+    -- Si la guía está dentro del mapa, se cambia de vista
+    if DF.MapaGuia then DF.MapaGuia.VerMapa() end
     -- Después de abrirlo: al abrirse el juego pone tu zona
     M.IrAMapa(v.libro.mapa)
 end

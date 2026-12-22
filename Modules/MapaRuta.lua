@@ -169,6 +169,21 @@ local function ActivarVista()
     end)
 end
 
+-- El fondo del menú del juego deja ver lo de detrás (las filas del panel se leían a través)
+local opaco
+local function FondoOpaco()
+    local marco = DropDownList1MenuBackdrop
+    if not marco then return end
+    if not opaco then
+        opaco = marco:CreateTexture(nil, 'BACKGROUND')
+        opaco:SetPoint('TOPLEFT', 4, -4)
+        opaco:SetPoint('BOTTOMRIGHT', -4, 4)
+        opaco:SetTexture(0.04, 0.04, 0.05, 1)
+        DropDownList1:HookScript('OnHide', function() opaco:Hide() end)
+    end
+    opaco:Show()
+end
+
 function Mapa.AbrirMenu(ancla, opciones)
     -- Pulsar otra vez donde se abrió lo cierra
     if DropDownList1 and DropDownList1:IsShown() and anclaAbierta == ancla then
@@ -180,6 +195,7 @@ function Mapa.AbrirMenu(ancla, opciones)
     opcionesMenu = opciones
     UIDropDownMenu_Initialize(menu, IniciarMenu, 'MENU')
     ToggleDropDownMenu(1, nil, menu, ancla, 0, 0)
+    FondoOpaco()
     -- Cada botón del menú sabe su vista previa (el botón i es la opción i)
     elegido = false
     local hayVista = opciones.alSalir ~= nil
