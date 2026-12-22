@@ -225,6 +225,102 @@ local function BuscarPoderes()
 end
 Combate.BuscarPoderes = BuscarPoderes
 
+-----------------------------------
+-- La tecla con la que lanzas cada cosa desde tus barras, y la ayuda al pasar el ratón
+
+local teclas   -- nombre de hechizo u "item:id" -> tecla; nil cuando hay que volver a leer
+local BARRAS_JUEGO = {
+    { 'BonusActionButton', 'ACTIONBUTTON' }, { 'ActionButton', 'ACTIONBUTTON' },
+    { 'MultiBarBottomLeftButton', 'MULTIACTIONBAR1BUTTON' }, { 'MultiBarBottomRightButton', 'MULTIACTIONBAR2BUTTON' },
+    { 'MultiBarRightButton', 'MULTIACTIONBAR3BUTTON' }, { 'MultiBarLeftButton', 'MULTIACTIONBAR4BUTTON' },
+}
+local CORTAS = { { 'SHIFT%-', 'S' }, { 'CTRL%-', 'C' }, { 'ALT%-', 'A' }, { 'MOUSEWHEELUP', 'RA' },
+    { 'MOUSEWHEELDOWN', 'RB' }, { 'BUTTON', 'M' }, { 'NUMPAD', 'N' }, { 'SPACE', 'Esp' } }
+
+local function Abreviar(tecla)
+    if not tecla then return end
+    for _, c in ipairs(CORTAS) do tecla = tecla:gsub(c[1], c[2]) end
+    return tecla
+end
+
+-- Qué hay en una casilla de las barras: nombres de hechizo u objetos ("item:id")
+local function Contenido(casilla)
+    local tipo, id, libro, numero = GetActionInfo(casilla)
+    if tipo == 'spell' then
+        local nombre = numero and GetSpellInfo(numero) or (GetSpellName and id and GetSpellName(id, libro or 'spell'))
+        return nombre
+    elseif tipo == 'item' then
+        return 'item:' .. id
+    elseif tipo == 'macro' then
+        local hechizo = GetMacroSpell and GetMacroSpell(id)
+        local _, enlace = GetMacroItem and GetMacroItem(id)
+        local objeto = enlace and enlace:match('item:(%d+)')
+        return hechizo, objeto and 'item:' .. objeto
+    end
+end
+
+local function LeerTeclas()
+    teclas = {}
+    if not GetActionInfo or not GetBindingKey then return end
+    -- Con forma, sigilo o forma de las Sombras, la barra extra tapa a la principal
+    local extra = BonusActionBarFrame and BonusActionBarFrame:IsShown()
+    for _, barra in ipairs(BARRAS_JUEGO) do
+        local prefijo, accion = barra[1], barra[2]
+        if not (prefijo == 'ActionButton' and extra) and not (prefijo == 'BonusActionButton' and not extra) then
+            for i = 1, 12 do
+                local boton = _G[prefijo .. i]
+                local tecla = boton and Abreviar(GetBindingKey(accion .. i))
+                if tecla then
+                    local casilla = ActionButton_CalculateAction and ActionButton_CalculateAction(boton) or boton.action
+                    if casilla then
+                        local a, b = Contenido(casilla)
+                        if a and not teclas[a] then teclas[a] = tecla end
+                        if b and not teclas[b] then teclas[b] = tecla end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Lo que identifica a una entrada en las barras
+local function Buscada(e)
+    if e.tipo == 'hechizo' then return e.nombre end
+    local id = e.tipo == 'objeto' and e.id
+    if e.tipo == 'ranura' then id = GetInventoryItemLink('player', e.ranura):match('item:(%d+)') end
+    return id and 'item:' .. id
+end
+
+local function Tecla(e)
+    if not e or e.tipo == 'efecto' then return end
+    if e.tipo == 'ranura' and not GetInventoryItemLink('player', e.ranura) then return end
+    if not teclas then LeerTeclas() end
+    local que = Buscada(e)
+    if not que then return end
+    -- También vale una tecla puesta directamente al hechizo o al objeto, sin botón
+    return teclas[que] or (GetBindingKey and Abreviar(GetBindingKey((e.tipo == 'hechizo' and 'SPELL ' or 'ITEM ') .. que)))
+end
+Combate.Tecla = Tecla
+
+local function Ayuda(f)
+    local e = f.dato and f.dato.entrada
+    if not e or not GameTooltip then return end
+    GameTooltip_SetDefaultAnchor(GameTooltip, f)
+    local enlace = e.tipo == 'hechizo' and GetSpellLink and GetSpellLink(e.nombre)
+    if e.tipo == 'ranura' then
+        GameTooltip:SetInventoryItem('player', e.ranura)
+    elseif e.tipo == 'objeto' then
+        GameTooltip:SetHyperlink('item:' .. e.id)
+    elseif enlace then
+        GameTooltip:SetHyperlink(enlace)
+    else
+        GameTooltip:SetText(e.nombre or '')
+    end
+    local tecla = Tecla(e)
+    if tecla then GameTooltip:AddLine('Tecla: ' .. tecla, 0.4, 1, 0.4) end
+    GameTooltip:Show()
+end
+
 local function CrearIcono(tam)
     local f = CreateFrame('Frame', nil, partes.poderes)
     f:SetWidth(tam)
@@ -244,6 +340,10 @@ local function CrearIcono(tam)
     f.tiempo:SetPoint('CENTER', 0, 0)
     f.cargas = encima:CreateFontString(nil, 'OVERLAY', 'NumberFontNormalSmall')
     f.cargas:SetPoint('BOTTOMRIGHT', 0, 0)
+    f.tecla = encima:CreateFontString(nil, 'OVERLAY', 'NumberFontNormalSmallGray')
+    f.tecla:SetPoint('TOPRIGHT', 1, -1)
+    f:SetScript('OnEnter', Ayuda)
+    f:SetScript('OnLeave', function() if GameTooltip then GameTooltip:Hide() end end)
     f:Hide()
     return f
 end
@@ -274,6 +374,9 @@ local function Fila(grupo, lista, tam, y)
             f:SetPoint('BOTTOM', partes.poderes, 'BOTTOM', (i - (n + 1) / 2) * paso, y)
             f.textura:SetTexture(d.textura)
             f.cargas:SetText((d.cargas or 0) > 1 and d.cargas or '')
+            f.tecla:SetText(Tecla(d.entrada) or '')
+            -- En el modo edición el ratón es para arrastrar el panel
+            f:EnableMouse(not Editando())
             f:Show()
         elseif iconos[grupo][i] then
             iconos[grupo][i]:Hide()
@@ -571,6 +674,7 @@ local function Barra_Poderes(activos)
             end
         end
         if d then
+            d.entrada = e
             local destino = Combate.FilaDe(e) == 'cd' and largos or lista
             destino[#destino + 1] = d
         end
@@ -591,7 +695,8 @@ local function Efectos(orden)
     local lista = {}
     for _, a in ipairs(orden) do
         if a.duracion > 0 and a.duracion <= MAX_EFECTO and (not a.autor or a.autor == 'player') and not puestos[a.nombre] and not puestos[a.numero or 0] then
-            lista[#lista + 1] = { textura = a.textura, cargas = a.cargas, inicio = a.inicio, duracion = a.duracion, efecto = true }
+            lista[#lista + 1] = { textura = a.textura, cargas = a.cargas, inicio = a.inicio, duracion = a.duracion, efecto = true,
+                entrada = { tipo = 'efecto', nombre = a.nombre } }
         end
         if #lista >= 8 then break end
     end
@@ -680,6 +785,7 @@ local sucio, espera, repaso = true, 0, 0
 local motor = CreateFrame('Frame', 'DFCombateMotor')
 Combate.motor = motor
 for _, ev in ipairs({ 'PLAYER_ENTERING_WORLD', 'SPELLS_CHANGED', 'PLAYER_TARGET_CHANGED', 'PLAYER_FOCUS_CHANGED',
+    'ACTIONBAR_SLOT_CHANGED', 'ACTIONBAR_PAGE_CHANGED', 'UPDATE_BONUS_ACTIONBAR', 'UPDATE_BINDINGS', 'UPDATE_MACROS',
     'UNIT_AURA', 'SPELL_UPDATE_COOLDOWN', 'COMBAT_LOG_EVENT_UNFILTERED', 'ACTIVE_TALENT_GROUP_CHANGED', 'PLAYER_REGEN_DISABLED', 'PLAYER_REGEN_ENABLED' }) do
     motor:RegisterEvent(ev)
 end
@@ -691,6 +797,8 @@ motor:SetScript('OnEvent', function(_, ev, unidad, ...)
         if hechizo and Salto(evento, origen, destino, hechizo) then sucio = true end
         return
     end
+    -- Han cambiado las barras o las teclas: se vuelven a leer al pintar
+    if ev ~= 'UNIT_AURA' and ev ~= 'SPELL_UPDATE_COOLDOWN' then teclas = nil end
     if ev == 'PLAYER_ENTERING_WORLD' then Pegar(); BuscarPoderes()
     elseif ev == 'SPELLS_CHANGED' then BuscarPoderes()
     elseif ev == 'UNIT_AURA' and unidad ~= 'player' and unidad ~= 'target' and unidad ~= 'focus' then return end
