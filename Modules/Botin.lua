@@ -181,6 +181,9 @@ local IGNORADOS = {
     [43228] = true, -- Fragmento de Guardián de Piedra
     [44990] = true, -- Sello de campeón
     [43589] = true, -- Marca de Conquista del Invierno
+    -- Propios del servidor: salen como legendarios, pero le llegan directo a cada uno
+    [37711] = true, -- Emblema Carmesí
+    [37742] = true, -- Distintivo de Dragón
 }
 function Botin.Ignorado(enlace)
     return IGNORADOS[tonumber(IdObjeto(enlace) or '') or 0] == true
