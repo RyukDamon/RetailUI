@@ -357,20 +357,30 @@ end
 -- Arte de la Guía de aventura de Retail (Diario de encuentros, vía NewEra): la barra
 -- marrón del jefe con el hueco del busto, y la fila de un objeto con el marco del icono
 local GUIA = 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Guia'
-local ALTO_JEFE, ALTO_OBJETO = 46, 38
+local ALTO_JEFE, ALTO_OBJETO = 49, 38
 
--- Retrato del jefe: el busto de la Guía va grande a la izquierda; un icono redondo o la
--- calavera del mapa, más pequeños en el hueco
+-- El botón de jefe de la Guía de aventuras (hoja Textures\Guia\Diario), a la medida del panel
+local DIARIO = 'Interface\\AddOns\\RetailUI\\Textures\\Guia\\Diario'
+local BOTON = {
+    normal = { 0.00195313, 0.63671875, 0.21386719, 0.26757813 },
+    pulsado = { 0.00195313, 0.63671875, 0.10253906, 0.15625000 },
+    luz = { 0.00195313, 0.63671875, 0.15820313, 0.21191406 },
+}
+
+-- Retrato del jefe: el busto grande de la Guía asoma por encima del botón, como en su página;
+-- un icono redondo o la calavera del mapa, más pequeños en el hueco
 local function PonerRetrato(t, id, e)
     local retrato, cuadrado = Mapa.RetratoJefe(id, e)
     t:ClearAllPoints()
     if retrato and not cuadrado and retrato:find(RETRATOS, 1, true) then
-        t:SetWidth(76); t:SetHeight(38)
-        t:SetPoint('LEFT', 2, 1)
-    else
-        t:SetWidth(32); t:SetHeight(32)
-        t:SetPoint('LEFT', 12, 1)
+        t:SetWidth(110); t:SetHeight(55)
+        t:SetPoint('TOPLEFT', -3, 8)
+        t:SetTexture((retrato:gsub('\\Jefes\\', '\\JefesGrandes\\')))
+        t:SetTexCoord(0, 1, 0, 1)
+        return
     end
+    t:SetWidth(32); t:SetHeight(32)
+    t:SetPoint('LEFT', 30, 1)
     if retrato then Mapa.PonerRetratoEn(t, retrato, cuadrado)
     else
         local textura, recorte = Mapa.IconoTipo('jefe')
@@ -381,24 +391,32 @@ end
 local function NuevaFila(hijo)
     local b = CreateFrame('Button', nil, hijo)
     b:SetWidth(FILA - 10); b:SetHeight(ALTO_JEFE - 2)
-    b.fondo = b:CreateTexture(nil, 'BACKGROUND')
-    b.fondo:SetAllPoints()
-    b.fondo:SetTexture(GUIA)
-    b.fondo:SetTexCoord(0, 322 / 512, 0, 52 / 128)
+    local function Fondo(capa, coords)
+        local t = b:CreateTexture(nil, capa)
+        t:SetTexture(DIARIO)
+        t:SetTexCoord(unpack(coords))
+        t:SetAllPoints()
+        return t
+    end
+    b.fondo = Fondo('BACKGROUND', BOTON.normal)
+    b:SetNormalTexture(b.fondo)
+    b:SetPushedTexture(Fondo('BACKGROUND', BOTON.pulsado))
     -- El elegido: un brillo dorado encima de la barra
     b.luz = b:CreateTexture(nil, 'BORDER')
     b.luz:SetPoint('TOPLEFT', 3, -3); b.luz:SetPoint('BOTTOMRIGHT', -3, 3)
     b.luz:SetTexture(1, 0.75, 0.2, 0.22)
     b.luz:Hide()
-    b:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
-    b.retrato = b:CreateTexture(nil, 'ARTWORK')
+    local brillo = Fondo('HIGHLIGHT', BOTON.luz)
+    brillo:SetBlendMode('ADD')
+    b:SetHighlightTexture(brillo)
+    b.retrato = b:CreateTexture(nil, 'OVERLAY')
     -- Número del jefe, abajo a la izquierda del busto
     b.numero = Mapa.Texto(b, 'GameFontNormal', 12)
     b.numero:SetPoint('BOTTOMLEFT', 4, 3)
     b.numero:SetTextColor(1, 0.82, 0)
     b.texto = Mapa.Texto(b, 'GameFontHighlight', 12)
-    b.texto:SetPoint('LEFT', 84, 1)
-    b.texto:SetWidth(FILA - 10 - 84 - 46)
+    b.texto:SetPoint('LEFT', 94, 1)
+    b.texto:SetWidth(FILA - 10 - 94 - 36)
     b.piso = Mapa.Texto(b, 'GameFontDisableSmall', 10)
     b.piso:SetPoint('BOTTOMRIGHT', -10, 5)
     b.piso:SetTextColor(0.8, 0.72, 0.56)
@@ -1136,7 +1154,7 @@ local function CrearLista(p)
         self.vacio:Hide()
         self.info:SetText(string.format('%s jugadores  ·  nivel %s', datos[1], datos[2]))
         self.info:Show()
-        local y = -26
+        local y = -32
         if editor then y = editor.Refrescar(self, datos, y) end
         local hay = false
         for i, e in ipairs(datos[3]) do
