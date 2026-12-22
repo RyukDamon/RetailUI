@@ -264,13 +264,23 @@ if ChatFrame_OpenChat then
         end
     end)
 end
+-- Experiencia y reputación: la barra y las piezas que van aparte de ella
+local function AlfaEstado(e, alfa)
+    local nombres = e.estado == 'xp' and { 'MainMenuExpBar', 'ExhaustionTick', 'ExhaustionLevelFillBar' }
+        or { 'ReputationWatchBar', 'ReputationWatchBarOverlayFrame' }
+    for _, nombre in ipairs(nombres) do
+        local parte = _G[nombre]
+        if parte then parte:SetAlpha(alfa) end
+    end
+end
+
 desvanecer:SetScript('OnUpdate', function(_, transcurrido)
     espera = espera + transcurrido
     if espera < 0.1 or not S.db then return end
     espera = 0
     local cx, cy = I.Cursor()
     for _, e in ipairs(ELEMENTOS) do
-        if e.botones or e.soloRaton then
+        if e.botones or e.soloRaton or e.estado then
             local alfa = 1
             if AjustesBarra(e).raton and not S.activo and not GetCursorInfo() then
                 alfa = 0
@@ -280,9 +290,13 @@ desvanecer:SetScript('OnUpdate', function(_, transcurrido)
             -- Solo toca la transparencia de las barras que usan esta opción (o la usaron)
             if alfa < 1 or e.desvanecida then
                 e.desvanecida = alfa < 1
-                for _, nombre in ipairs(e.region) do
-                    local boton = _G[nombre]
-                    if boton then boton:SetAlpha(alfa) end
+                if e.estado then
+                    AlfaEstado(e, alfa)
+                else
+                    for _, nombre in ipairs(e.region) do
+                        local boton = _G[nombre]
+                        if boton then boton:SetAlpha(alfa) end
+                    end
                 end
                 if e.clave == 'mainbar' then AlfaAdornos(alfa) end
             end

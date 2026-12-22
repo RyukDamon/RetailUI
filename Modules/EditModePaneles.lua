@@ -213,7 +213,7 @@ end
 local function CrearPanelEstado()
     local p = CreateFrame('Frame', 'DFEditModeEstado', S.barra)
     p:SetWidth(760)
-    p:SetHeight(80)
+    p:SetHeight(108)
     p:SetPoint('TOP', S.barra, 'BOTTOM', 0, 2)
     p:SetBackdrop(FONDO_DIALOGO)
     p:EnableMouse(true)
@@ -261,6 +261,12 @@ local function CrearPanelEstado()
         p:Cargar(e)
     end)
     p.texto:SetPoint('TOPLEFT', 500, -42)
+    p.raton = Casilla('DFEditModeEstadoRaton', p, 'Mostrar solo al pasar el ratón', function(v)
+        local e = p.elemento
+        if not e then return end
+        S.db.barras[e.clave] = v and { raton = true } or nil
+    end)
+    p.raton:SetPoint('TOPLEFT', 16, -76)
     AgregarAcciones(p)
 
     function p:Cargar(e)
@@ -284,6 +290,7 @@ local function CrearPanelEstado()
         self.letra:SetValue(letra)
         self.letra:Mostrar(letra)
         self.texto:Poner(c.texto or 'raton')
+        self.raton:SetChecked(AjustesBarra(e).raton)
         self.cargando = false
         self.tipo = e.clave
         self:Show()

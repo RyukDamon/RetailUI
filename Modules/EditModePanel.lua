@@ -546,7 +546,7 @@ local function RestablecerUno(e)
         S.db.barras[e.clave] = nil
         RestaurarBotones(e)
     end
-    if e.soloRaton then S.db.barras[e.clave] = nil end
+    if e.soloRaton or e.estado then S.db.barras[e.clave] = nil end
     if e.grupos and DF.Grupos then DF.Grupos.Restablecer(e.grupos) end
     if e.auras then
         for k, v in pairs(AURAS_PRED[e.auras]) do S.db.auras[e.auras][k] = v end
