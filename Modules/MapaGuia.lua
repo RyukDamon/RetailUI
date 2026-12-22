@@ -1,6 +1,7 @@
--- La Guía de aventuras dentro de la ventana del mapa: una sola ventana con dos vistas. Las páginas
--- de la guía (cuadrícula, libro y pestañas) se cuelgan de un marco que tapa el mapa y el panel, y la
--- barra de ruta del mapa pasa a ser «Principal > mazmorra». En combate, con el mapa pequeño o sin
+-- La Guía de aventuras dentro de la ventana del mapa. Dos vistas además del mapa: la cuadrícula
+-- (tapa el mapa y el panel, con las pestañas Mazmorras y Bandas) y la portada de una mazmorra
+-- (ilustración y descripción sobre el mapa, con los jefes del panel al lado). Al pulsar un jefe se
+-- ve el mapa. Se abre con Mayús+J o con el botón del libro, al costado. En combate, con el mapa pequeño o sin
 -- el módulo del mapa, la guía sigue abriendo en su propia ventana.
 -- Se puede quitar este archivo: quedan las dos ventanas por separado.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -12,7 +13,8 @@ DF.MapaGuia = Vista
 
 local ANCHO, ALTO = 784, 428          -- lo que ocupan las páginas de la guía
 local sueltaAlternar = Guia.Alternar
-local tapa, marco, abajo, dentro
+local tapa, marco, dentro, boton
+local portada, hueco, viendo           -- la portada y el mapa que enseña
 local puntos = {}                      -- dónde estaba cada pieza en su ventana
 
 local function Sonido() if PlaySound then PlaySound('igCharacterInfoTab') end end
@@ -50,12 +52,12 @@ local function Meter(f)
             p:SetAllPoints(marco)
         end
     end
-    -- Mazmorras y Bandas siguen a las pestañas Mapa y Guía, colgando del borde de la ventana
-    for i, p in ipairs(f.pestanas) do
-        p:ClearAllPoints()
-        if i > 1 then p:SetPoint('TOPLEFT', f.pestanas[i - 1], 'TOPRIGHT', -16, 0)
-        elseif abajo then p:SetPoint('TOPLEFT', abajo[1], 'TOPRIGHT', 12, 0)
-        else p:SetPoint('TOPLEFT', marco, 'BOTTOMLEFT', 11, 2) end
+    -- Mazmorras y Bandas cuelgan del borde de la ventana
+    f.pestanas[1]:ClearAllPoints()
+    f.pestanas[1]:SetPoint('TOPLEFT', marco, 'BOTTOMLEFT', 11, 2)
+    for i = 2, #f.pestanas do
+        f.pestanas[i]:ClearAllPoints()
+        f.pestanas[i]:SetPoint('TOPLEFT', f.pestanas[i - 1], 'TOPRIGHT', -16, 0)
     end
 end
 
@@ -85,16 +87,26 @@ local function Escalar()
     if Guia.Acomodar then Guia.Acomodar(ancho) end
 end
 
-local function PintarAbajo()
-    if not (abajo and Guia.PintarPestana) then return end
-    Guia.PintarPestana(abajo[1], not dentro)
-    Guia.PintarPestana(abajo[2], dentro)
-    -- Dentro de la guía solo quedan Mapa, Mazmorras y Bandas, sin los botones del costado
-    if dentro then abajo[2]:Hide() else abajo[2]:Show() end
-    local costado = Mapa.pestanas
-    if costado then
-        if dentro then costado:Hide() elseif Mapa.panel and Mapa.panel:IsShown() then costado:Show() end
-    end
+-- En la cuadrícula no van los botones del costado
+local function Costado()
+    local c = Mapa.pestanas
+    if not c then return end
+    if dentro then c:Hide() elseif Mapa.panel and Mapa.panel:IsShown() then c:Show() end
+end
+
+-----------------------------------
+-- La portada de una mazmorra
+
+local function OcultarPortada()
+    if not viendo then return end
+    viendo = nil
+    local d = Guia.Ventana().libro.derecha
+    d:SetParent(Guia.Ventana().libro)
+    d:SetScale(1)
+    d:ClearAllPoints()
+    for _, a in ipairs(puntos[d] or {}) do d:SetPoint(unpack(a)) end
+    portada:Hide()
+    if boton then boton:SetChecked(false) end
 end
 
 local function RefrescarBarra()
@@ -103,12 +115,13 @@ end
 
 -- Vuelve a la vista del mapa
 function Vista.VerMapa()
+    OcultarPortada()
     if not dentro then return end
     dentro = false
     Devolver(Guia.Ventana())
     if Guia.Acomodar then Guia.Acomodar() end
     tapa:Hide()
-    PintarAbajo()
+    Costado()
     if CloseDropDownMenus then CloseDropDownMenus() end
     if Mapa.ventana and Mapa.ventana:IsShown() then
         Mapa.ventana.titulo:SetText(Mapa.panel and Mapa.panel:IsShown() and 'Mapa y registro de misiones' or 'Mapa del mundo')
@@ -124,18 +137,69 @@ local function VerGuia()
         f = Guia.Ventana()
     end
     f:Hide()
+    OcultarPortada()
     if not WorldMapFrame:IsShown() then ShowUIPanel(WorldMapFrame) end
     if not WorldMapFrame:IsShown() then return false end
     dentro = true
     tapa:Show()
     Escalar()
     Meter(f)
+    Guia.Inicio()
     Guia.Elegir()
-    PintarAbajo()
+    Costado()
     RefrescarBarra()
     return true
 end
 Vista.VerGuia = VerGuia
+
+-- La ilustración y la descripción sobre el mapa; los jefes, en el panel de al lado
+function Vista.VerPortada(mapa)
+    local f = Guia.Ventana()
+    local P = DF.GuiaMazmorra
+    if not (f and P and portada) then return end
+    Vista.VerMapa()
+    if not WorldMapFrame:IsShown() then ShowUIPanel(WorldMapFrame) end
+    if Mapa.IrAMapa then Mapa.IrAMapa(mapa) end
+    if Mapa.CambiarModo then Mapa.CambiarModo('jefes') end
+    -- Se rellena la página de la mazmorra y se le toma prestado el lado derecho
+    P.Abrir(f, mapa)
+    f.libro:Hide()
+    f.pagina:Show()
+    local d = f.libro.derecha
+    if not puntos[d] then
+        puntos[d] = {}
+        for k = 1, d:GetNumPoints() do puntos[d][k] = { d:GetPoint(k) } end
+    end
+    viendo = mapa
+    portada:Show()
+    local arriba, abajo = portada:GetTop(), portada:GetBottom()
+    local escala = arriba and abajo and math.max(0.5, (arriba - abajo) / ALTO) or 1
+    d:SetParent(hueco)
+    d:SetScale(escala)
+    d:ClearAllPoints()
+    d:SetPoint('CENTER', hueco, 'CENTER', 0, 0)
+    d:SetFrameLevel(hueco:GetFrameLevel() + 2)
+    d:Show()
+    if boton then boton:SetChecked(true) end
+end
+
+-- El botón del libro: portada de la mazmorra que se mira, o la cuadrícula
+local function Librito()
+    Sonido()
+    if dentro then Vista.VerMapa() return end
+    local mapa = Mapa.MapaActual and Mapa.MapaActual()
+    if not viendo and mapa and Guia.DondeEsta(mapa) and MapaGrande() then
+        if not Guia.Ventana() then sueltaAlternar(); Guia.Ventana():Hide() end
+        Vista.VerPortada(mapa)
+    elseif MapaGrande() then VerGuia()
+    else sueltaAlternar() end
+end
+
+-- Una tarjeta, o las flechas de la barra, abren la portada de la mazmorra
+local abrirSuelta = Guia.Abrir
+function Guia.Abrir(mapa)
+    if dentro then Sonido(); Vista.VerPortada(mapa) else abrirSuelta(mapa) end
+end
 
 function Guia.Alternar()
     if dentro then HideUIPanel(WorldMapFrame); Vista.VerMapa() return end
@@ -198,29 +262,54 @@ local function Crear()
     marco:SetWidth(ANCHO); marco:SetHeight(ALTO)
     marco:SetPoint('CENTER')
 
-    -- Pestañas «Mapa» y «Guía» colgando de la ventana, siempre a la vista
-    abajo = {}
-    for i, texto in ipairs({ 'Mapa', 'Guía' }) do
-        local p = CreateFrame('Button', 'RetailUIMapaAbajo' .. i, v)
-        p:SetFrameLevel(v:GetFrameLevel() + 12)
-        p:SetWidth(90)
-        p.texto = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-        p.texto:SetText(texto)
-        p.i = p:CreateTexture(nil, 'BACKGROUND'); p.i:SetPoint('BOTTOMLEFT'); p.i:SetWidth(35)
-        p.d = p:CreateTexture(nil, 'BACKGROUND'); p.d:SetPoint('BOTTOMRIGHT'); p.d:SetWidth(37)
-        p.c = p:CreateTexture(nil, 'BACKGROUND')
-        p.c:SetPoint('BOTTOMLEFT', p.i, 'BOTTOMRIGHT'); p.c:SetPoint('BOTTOMRIGHT', p.d, 'BOTTOMLEFT')
-        if i == 1 then p:SetPoint('TOPLEFT', v, 'BOTTOMLEFT', 19, 2)
-        else p:SetPoint('TOPLEFT', abajo[1], 'TOPRIGHT', -16, 0) end
-        abajo[i] = p
+    portada = CreateFrame('Frame', 'RetailUIMapaPortada', WorldMapFrame)
+    portada:SetPoint('TOPLEFT', v, 'TOPLEFT', 3, -62)
+    if Mapa.panel then portada:SetPoint('BOTTOMRIGHT', Mapa.panel, 'BOTTOMLEFT', 0, 0)
+    else portada:SetPoint('BOTTOMRIGHT', v, 'BOTTOMRIGHT', -3, 3) end
+    portada:SetFrameStrata('DIALOG')
+    portada:SetFrameLevel(1)
+    portada:EnableMouse(true)
+    local hoja = portada:CreateTexture(nil, 'BACKGROUND')
+    hoja:SetAllPoints()
+    hoja:SetTexture('Interface\\AddOns\\RetailUI\\Textures\\Guia\\Libro')
+    hoja:SetTexCoord(0.3833, 0.7666, 0, 0.830078125)
+    hueco = CreateFrame('Frame', nil, portada)
+    hueco:SetAllPoints()
+    portada:Hide()
+
+    -- El botón del libro, con los del costado
+    local c = Mapa.pestanas
+    if c and c.botones then
+        boton = CreateFrame('CheckButton', 'RetailUIMapaPestanaGuia', c)
+        boton:SetWidth(32); boton:SetHeight(32)
+        local orilla = boton:CreateTexture(nil, 'BACKGROUND')
+        orilla:SetTexture('Interface\\SpellBook\\SpellBook-SkillLineTab')
+        orilla:SetWidth(64); orilla:SetHeight(64)
+        orilla:SetPoint('TOPLEFT', -3, 11)
+        boton:SetNormalTexture('Interface\\Icons\\INV_Misc_Book_09')
+        boton:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square', 'ADD')
+        boton:SetCheckedTexture('Interface\\Buttons\\CheckButtonHilight', 'ADD')
+        boton.modo, boton.nombre = 'guia', 'Guía de aventuras'
+        boton:SetScript('OnEnter', function(self)
+            GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+            GameTooltip:SetText(self.nombre, 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        boton:SetScript('OnLeave', function() GameTooltip:Hide() end)
+        boton:SetScript('OnClick', Librito)
+        -- Otra pestaña del costado vuelve al mapa
+        for _, b in ipairs(c.botones) do b:HookScript('OnClick', OcultarPortada) end
+        c.botones[#c.botones + 1] = boton
+        if Mapa.AcomodarPestanas then Mapa.AcomodarPestanas() end
     end
-    abajo[1]:SetScript('OnClick', function() Sonido(); Vista.VerMapa() end)
-    abajo[2]:SetScript('OnClick', function()
-        if dentro then return end
-        Sonido()
-        if MapaGrande() then VerGuia() else sueltaAlternar() end
+
+    -- Pulsar un jefe, o cambiar de mapa, enseña el mapa
+    if Mapa.ElegirJefe then hooksecurefunc(Mapa, 'ElegirJefe', OcultarPortada) end
+    local cambios = CreateFrame('Frame', 'RetailUIMapaGuiaAvisos')
+    cambios:RegisterEvent('WORLD_MAP_UPDATE')
+    cambios:SetScript('OnEvent', function()
+        if viendo and Mapa.MapaActual and Mapa.MapaActual() ~= viendo then OcultarPortada() end
     end)
-    PintarAbajo()
 
     if Mapa.pestanas then
         Mapa.pestanas:HookScript('OnShow', function(self) if dentro then self:Hide() end end)
@@ -231,11 +320,10 @@ local function Crear()
     if subir then
         local original = subir:GetScript('OnClick')
         subir:SetScript('OnClick', function(...)
-            if dentro then Guia.Inicio(); RefrescarBarra() else original(...) end
+            if dentro then Vista.VerMapa() else original(...) end
         end)
     end
-    -- Las pestañas del mapa y cerrar el mapa devuelven la vista normal
-    if Mapa.CambiarModo then hooksecurefunc(Mapa, 'CambiarModo', Vista.VerMapa) end
+    -- Cerrar el mapa devuelve la vista normal
     WorldMapFrame:HookScript('OnHide', Vista.VerMapa)
 end
 Vista.Crear = Crear
