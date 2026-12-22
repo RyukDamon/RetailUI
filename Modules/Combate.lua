@@ -283,6 +283,7 @@ end
 --   { tipo = 'ranura', ranura }    lo que lleves puesto ahí (abalorio, guantes con ingeniería...)
 --   { tipo = 'objeto', id }        un objeto de las bolsas (poción, piedra de salud...)
 --   { tipo = 'efecto', nombre, textura, icd }  un efecto que salta solo (pasivos, tier, encantamientos)
+-- Con falta = true, un hechizo o un efecto solo sale cuando no está puesto
 -- Mientras no la cambies, se muestra la lista de tu clase y los abalorios de clic.
 
 local function Especializacion()
@@ -348,6 +349,13 @@ function Combate.Interna(i, segundos)
     Combate.Actualizar()
 end
 
+function Combate.SoloSiFalta(i, si)
+    if not Iniciar() then return end
+    local e = Propia()[i]
+    if e then e.falta = si and true or nil end
+    Combate.Actualizar()
+end
+
 function Combate.Restablecer()
     if not Iniciar() then return end
     personaje.barra[Especializacion()] = nil
@@ -410,11 +418,30 @@ function Combate.Dato(e, activos)
     return d
 end
 
+-- Tus perjuicios puestos en el objetivo, por nombre (también los que no terminan)
+local function EnObjetivo()
+    local puestos = {}
+    if not UnitExists('target') then return puestos end
+    for i = 1, 80 do
+        local nombre = UnitDebuff('target', i, 'PLAYER')
+        if not nombre then break end
+        puestos[nombre] = true
+    end
+    return puestos
+end
+
+-- "Puesto": lo tienes tú o se lo pusiste al objetivo
 local function Barra_Poderes(activos)
     local lista = {}
+    local objetivo = EnObjetivo()
     for _, e in ipairs(Combate.Lista()) do
-        local d = Combate.Dato(e, activos)
-        if d then lista[#lista + 1] = d end
+        local d
+        if not (e.falta and (activos[e.nombre] or objetivo[e.nombre])) then d = Combate.Dato(e, activos) end
+        if d then
+            -- Es un recordatorio: que se vea a todo color
+            if e.falta then d.apagado = nil end
+            lista[#lista + 1] = d
+        end
     end
     return lista
 end

@@ -297,7 +297,7 @@ local function CrearFila(i)
     f.icono:SetPoint('LEFT', 0, 0)
     f.nombre = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
     f.nombre:SetPoint('LEFT', 26, 0)
-    f.nombre:SetWidth(240)
+    f.nombre:SetWidth(200)
     f.nombre:SetHeight(12)
     f.nombre:SetJustifyH('LEFT')
     local function Flecha(x, dibujo, ayuda, alClic)
@@ -308,6 +308,16 @@ local function CrearFila(i)
     f.quitar = Flecha(0, 'Interface\\Buttons\\UI-Panel-MinimizeButton-Up', 'Quitar', function() Combate.Quitar(f.indice); Refrescar() end)
     f.bajar = Flecha(-24, 'Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up', 'Mover a la derecha', function() Combate.Mover(f.indice, 1); Refrescar() end)
     f.subir = Flecha(-44, 'Interface\\Buttons\\UI-ScrollBar-ScrollUpButton-Up', 'Mover a la izquierda', function() Combate.Mover(f.indice, -1); Refrescar() end)
+    f.falta = CreateFrame('CheckButton', nil, f, 'UICheckButtonTemplate')
+    f.falta:SetWidth(22)
+    f.falta:SetHeight(22)
+    f.falta:SetPoint('RIGHT', -124, 0)
+    f.falta.ayuda = 'Solo si falta: el icono sale únicamente cuando no lo tienes puesto (ni tú ni tu objetivo).'
+    Ayuda(f.falta)
+    f.falta:SetScript('OnClick', function(self)
+        Combate.SoloSiFalta(f.indice, self:GetChecked())
+        Refrescar()
+    end)
     -- Reutilización interna de un efecto que salta solo (el juego no la dice)
     f.icd = Caja(f, 'DFPoderesInterna' .. i, 36)
     f.icd:SetPoint('RIGHT', -70, 0)
@@ -350,6 +360,12 @@ function Refrescar()
             f.indice = n
             f.icono:SetTexture(Textura(e))
             f.nombre:SetText(Nombre(e))
+            if e.tipo == 'hechizo' or e.tipo == 'efecto' then
+                f.falta:SetChecked(e.falta)
+                f.falta:Show()
+            else
+                f.falta:Hide()
+            end
             if e.tipo == 'efecto' then
                 f.icd:SetText(e.icd and tostring(e.icd) or '')
                 f.icd:Show()
@@ -361,7 +377,7 @@ function Refrescar()
             f:Hide()
         end
     end
-    ventana.enBarra:SetText('En la barra: ' .. #lista .. (#lista > FILAS and '  (rueda del ratón para ver el resto)' or ''))
+    ventana.enBarra:SetText('En la barra: ' .. #lista .. (#lista > FILAS and '  (rueda: ver más)' or ''))
     local libres = Disponibles()
     for i = 1, COLUMNAS * FILAS_REJILLA do
         local b, e = ventana.iconos[i], libres[i]
@@ -402,6 +418,9 @@ local function Crear()
     guia:SetWidth(404)
     guia:SetJustifyH('LEFT')
     ventana.enBarra = Texto(ventana, 'GameFontNormalSmall', 18, -82)
+    local columna = Texto(ventana, 'GameFontNormalSmall', 0, -82, 'Solo si falta')
+    columna:ClearAllPoints()
+    columna:SetPoint('TOP', ventana, 'TOPRIGHT', -151, -82)
     ventana.filas, ventana.iconos = {}, {}
     for i = 1, FILAS do ventana.filas[i] = CrearFila(i) end
     Texto(ventana, 'GameFontNormalSmall', 18, -338, 'Para agregar (poderes, piezas puestas y efectos que ya te saltaron)')
