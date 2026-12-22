@@ -352,7 +352,7 @@ local options = {
                 corto = {
                     type = 'toggle',
                     name = 'Chat corto',
-                    desc = 'Los canales salen solo con su número (7.) o su letra (H. hermandad, G. grupo, B. banda) y los nombres sin corchetes, en el color de su clase.',
+                    desc = 'Los canales salen solo con su número ([7.]) o su letra ([H.] hermandad, [G.] grupo, [B.] banda) y los nombres en el color de su clase.',
                     width = 'full',
                     disabled = function() return not (DF.ChatCorto and DF.ChatCorto.Ajustes()) end,
                     get = function()
@@ -360,6 +360,48 @@ local options = {
                         return c and c.activado
                     end,
                     set = function(_, v) DF.ChatCorto.Cambiar('activado', v and true or false) end,
+                },
+                repetidos = {
+                    type = 'toggle',
+                    name = 'Ocultar mensajes repetidos',
+                    desc = 'En canales, decir, gritar y emociones, el mismo mensaje de la misma persona no vuelve a salir durante un rato. Si cambia el texto, sale.',
+                    width = 'full',
+                    order = 101,
+                    disabled = function() return not (DF.ChatCorto and DF.ChatCorto.Ajustes()) end,
+                    get = function()
+                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
+                        return c and c.repetidos
+                    end,
+                    set = function(_, v) DF.ChatCorto.Cambiar('repetidos', v and true or false) end,
+                },
+                minutos = {
+                    type = 'range',
+                    name = 'Minutos sin repetir',
+                    desc = 'Pasado este tiempo, un mensaje igual vuelve a salir una vez.',
+                    min = 1, max = 60, step = 1,
+                    order = 102,
+                    disabled = function()
+                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
+                        return not (c and c.repetidos)
+                    end,
+                    get = function()
+                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
+                        return c and c.minutos
+                    end,
+                    set = function(_, v) DF.ChatCorto.Cambiar('minutos', v) end,
+                },
+                historial = {
+                    type = 'toggle',
+                    name = 'Recuperar mensajes con las flechas',
+                    desc = 'Con Enter y flecha arriba vuelve lo que enviaste, con su destinatario, para editarlo y enviarlo de nuevo.',
+                    width = 'full',
+                    order = 103,
+                    disabled = function() return not (DF.ChatCorto and DF.ChatCorto.Ajustes()) end,
+                    get = function()
+                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
+                        return c and c.historial
+                    end,
+                    set = function(_, v) DF.ChatCorto.Cambiar('historial', v and true or false) end,
                 },
             },
         },

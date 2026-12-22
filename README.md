@@ -37,6 +37,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Seguimiento de misiones** al estilo Retail.
 - **Ventana de botín** moderna, **barras de tirada** y **historial de botín** por jefe (con base de datos de jefes y objetos).
 - **Medidor de combate** (daño, sanación, interrupciones y disipaciones), con combates guardados, total, detalle por hechizo y compartir en el chat.
+- **Chat**: canales reducidos a `[7.] [Nombre]: mensaje`, mensajes repetidos ocultos durante los minutos que elijas y **Enter + flecha arriba** para recuperar y editar lo que enviaste.
 - **Personaje** (tecla **C**): equipo en fichas con nombre, nivel, encantamiento y gemas en su color, en tres vistas (también una contraída, del ancho de una página); modelo 3D con el fondo de tu raza, el título (clic para cambiarlo), GearScore y nivel de objeto; munición dentro de la ficha del arma a distancia; estadísticas en secciones plegables, con iconos, explicación al pasar el ratón y resistencias; conjuntos de equipo. Pestañas para el **libro de hechizos** (**P**), los **talentos** (**N**), las monedas (repartidas entre los personajes de la cuenta), las habilidades y la reputación, como en Retail.
 - **Inspección** en su propia ventana, al lado de la tuya: equipo en fichas, modelo, hermandad, GearScore y sus talentos (con su código para copiarlos).
 - **Libro de hechizos** con el arte y el tamaño de Retail.
@@ -117,6 +118,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - Imágenes de cuerpo entero de los jefes (`Textures\Jefes3D`): miniaturas 3D de Wowhead; los modelos son de Blizzard. El botín y las habilidades que faltaban (`Datos\BotinAzeroth.lua`) salen de la base de datos de [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk) (GPL v2). El fondo de banda (`Textures\Guia\Fondos`) es de Retail, vía wago.tools.
 - Retratos, habilidades y botín de jefes que faltaban (`Datos\JefesExtra.lua`): de RetailJournal335.
 - **Blizzard Entertainment**: el arte de la Guía de aventuras (`Textures\Guia`: tarjetas, ilustraciones, fondos, el libro y la hoja del diario) es el de Retail, sacado de New Era UI y de los archivos del juego (**wago.tools**), igual que los nombres y descripciones de las mazmorras (`Datos\Guia.lua`).
+- **ElvUI**: la idea de recuperar los mensajes enviados con las flechas sin pulsar Alt (`Modules\ChatCorto.lua`, con código propio).
 - **Blizzard Entertainment**: texturas e iconos del juego.
 
 Todo lo demás (ventana de botín, historial, medidor, talentos, profesiones, mochila, mapa, seguimiento, bandas guardadas, aspecto, modo edición, escala y la traducción al español) es trabajo de **Ryuk**.
