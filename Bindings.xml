@@ -28,4 +28,5 @@
 	<Binding name="RECOUNT_HIDE_MAIN">Recount.MainWindow:Hide()</Binding>
 	<Binding name="RECOUNT_TOGGLE_MAIN">if Recount.MainWindow:IsShown() then Recount.MainWindow:Hide() else Recount.MainWindow:Show();Recount:RefreshMainWindow() end</Binding>
 	<Binding name="RECOUNT_TOGGLE_PAUSE">Recount:SetGlobalDataCollect(not Recount.db.profile.GlobalDataCollect)</Binding>
+	<Binding name="RETAILUI_GUIA" header="RETAILUI">if RetailUIGuia then RetailUIGuia() end</Binding>
 </Bindings>

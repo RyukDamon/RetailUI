@@ -159,6 +159,10 @@ Modules\BuscadorMazmorras.lua
 Modules\BuscadorJcJ.lua
 Modules\Seguimiento.lua
 
+# Guía de aventuras: ventana con las mazmorras y bandas (/guia); se puede quitar
+Datos\Guia.lua
+Modules\Guia.lua
+
 # Marcos de banda estilo Retail (créditos en README.md)
 Bandas\embeds.xml
 Bandas\locales.xml

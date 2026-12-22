@@ -33,6 +33,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Mochila unificada** con buscador, monedas, llavero, brillo por calidad y nivel de objeto.
 - **Mapa en ventana** como en Retail: lista de misiones integrada, buscador, filtros, zoom con la rueda, puntos de mazmorras, transportes, servicios y NPC de las capitales.
 - **Mapas de mazmorras y bandas** con los jefes numerados y sus retratos de la Guía de aventura (incluidas las 50 de Clásico y BC con sus pisos). Cada jefe tiene su página con **botín** por dificultad (filtrado por clase y rol, con marca BiS), **habilidades** por rol y **modelo 3D**.
+- **Guía de aventuras** (en construcción): ventana con las mazmorras y bandas de Clásico, BC y Rasganorte en tarjetas, como la de Retail.
 - **Seguimiento de misiones** al estilo Retail.
 - **Ventana de botín** moderna, **barras de tirada** y **historial de botín** por jefe (con base de datos de jefes y objetos).
 - **Medidor de combate** (daño, sanación, interrupciones y disipaciones), con combates guardados, total, detalle por hechizo y compartir en el chat.
@@ -58,6 +59,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 | `/personaje` | Ventana de personaje (también con la tecla **C**) |
 | `/talentos` | Ventana de talentos (también con la tecla **N**) |
 | `/hechizos` | Libro de hechizos (también con la tecla **P**) |
+| `/guia` | Guía de aventuras (se le puede poner tecla en **Esc → Teclas → Retail UI**) |
 | `/bandas` o `/rui` | Bandas guardadas de todos tus personajes y accesos |
 | `/mochila` | Activa o desactiva la mochila unificada |
 
@@ -108,6 +110,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **Atlas** (GPL v2), de Dan Gilbert y su equipo: la lista numerada de jefes de cada mazmorra y banda (`Datos\Jefes.lua`). Las posiciones de los jefes en el mapa son de **wotlkdb.com**.
 - **Wowhead**: el formato de los códigos de talentos es el de su calculadora de WotLK.
 - **Blizzard Entertainment**: el arte del Buscador de grupo (`Textures\Buscador`: columna azul, botones rojos, pestañas, roles, filas de JcJ y columna de honor) es el de la ventana del Buscador de grupo de Retail, sacado de New Era UI y de los archivos del juego (**wago.tools**); las medidas y la disposición siguen el código de la interfaz de Blizzard publicado en **wow-ui-source** (Gethe).
+- **Blizzard Entertainment**: el arte de la Guía de aventuras (`Textures\Guia`: tarjetas, fondos de expansión y la hoja del diario) es el de Retail, sacado de New Era UI y de los archivos del juego (**wago.tools**), igual que los nombres de las mazmorras (`Datos\Guia.lua`).
 - **Blizzard Entertainment**: texturas e iconos del juego.
 
 Todo lo demás (ventana de botín, historial, medidor, talentos, profesiones, mochila, mapa, seguimiento, bandas guardadas, aspecto, modo edición, escala y la traducción al español) es trabajo de **Ryuk**.
