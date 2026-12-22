@@ -757,9 +757,6 @@ local function CrearFicha(f, hijo)
     d.pergamino:SetTexture(GUIA .. 'Libro'); d.pergamino:SetTexCoord(0.42, 0.73, 0.06, 0.77)
     d.fondo = d.caja:CreateTexture(nil, 'BORDER')
     d.fondo:SetPoint('TOPLEFT', 3, -3); d.fondo:SetPoint('BOTTOMRIGHT', -3, 3)
-    -- La parte usada del arte es 394x428 de 512; se recorta arriba y abajo a la forma del recuadro
-    local alto = 394 * (ALTO_MODELO - 6) / (FILA - 22)
-    d.fondo:SetTexCoord(0, 394 / 512, (428 - alto) / 1024, (428 + alto) / 1024)
     d.placa = d.caja:CreateTexture(nil, 'OVERLAY')
     d.placa:SetPoint('BOTTOM', 0, 4); d.placa:SetWidth(FILA - 24); d.placa:SetHeight(28)
     d.placa:SetTexture(GUIA .. 'Diario'); d.placa:SetTexCoord(0.34570313, 0.84570313, 0.42871094, 0.49121094)
@@ -959,7 +956,11 @@ local function CrearFicha(f, hijo)
         for _, m in ipairs(e.miembros or {}) do nombres[#nombres + 1] = m[1] end
         self.datos:SetText(table.concat(partes, '  ·  ') .. (#nombres > 0 and ('\n' .. table.concat(nombres, ', ')) or ''))
         if Posicion(id, e) then self.verMapa:Show() else self.verMapa:Hide() end
-        local y = -50 - (#nombres > 0 and 26 or 12)
+        -- Las pestañas van debajo del texto, ocupe las líneas que ocupe (unas 40 letras por línea)
+        local lineas = 1
+        if #nombres > 0 then lineas = lineas + math.ceil(#table.concat(nombres, ', ') / 40) end
+        local alto = math.max(self.datos:GetHeight() or 0, lineas * 12)
+        local y = -(32 + math.max(self.nombre:GetHeight() or 0, 15) + 3 + alto + 8)
         -- Modelo si el juego conoce la criatura (o DBM trae su archivo); si no, el busto de la
         -- Guía; sin ninguno de los dos, la pestaña Modelo no sale
         local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
@@ -990,6 +991,10 @@ local function CrearFicha(f, hijo)
                 self.pergamino:Show()
             else
                 self.fondo:Hide(); self.pergamino:Hide()
+            end
+            -- Los nombres largos van con letra más chica para que entren en la placa
+            if self.rotulo.SetFont then
+                self.rotulo:SetFont('Fonts\\MORPHEUS.ttf', #e.nombre > 40 and 11 or #e.nombre > 26 and 13 or 17)
             end
             self.rotulo:SetText(e.nombre)
             self.retrato:ClearAllPoints()
