@@ -138,8 +138,22 @@ local function MenuEntrada(pin, p)
         Mapa.RefrescarPuntos()
     end
     local opciones = { { texto = p.nombre, titulo = true } }
-    -- Cofre y portal: solo se mueven o se quitan
+    -- Cofres y portales: se mueven, se quitan o se cambian por otro de los suyos
     if p.suelto then
+        opciones[#opciones + 1] = { texto = 'Cambiar icono...', ir = function()
+            local iconos = { { texto = 'Icono', titulo = true } }
+            iconos.alSalir = function() Mapa.RefrescarPuntos() end
+            for _, clave in ipairs(C.ORDEN_SUELTOS) do
+                local s = C.SUELTOS[clave]
+                if s.grupo == C.SUELTOS[p.suelto].grupo then
+                    iconos[#iconos + 1] = { texto = s[4] or s[1], marcado = clave == p.suelto, ir = function()
+                        EntradasEditables(p.mapa)[p.indice][4] = clave
+                        Mapa.RefrescarPuntos()
+                    end, vista = function() VistaIcono(pin, p, { clave, s[1], s[2] }) end }
+                end
+            end
+            Mapa.AbrirMenu(pin, iconos)
+        end }
         opciones[#opciones + 1] = { texto = 'Quitarlo', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end }
         Mapa.AbrirMenu(pin, opciones)
         return

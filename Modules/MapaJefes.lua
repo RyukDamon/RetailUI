@@ -322,16 +322,21 @@ local ICONOS = {
     { 'tele', 'Teletransportador', 'tele' },
     { 'orbe', 'Orbe de teletransporte', 'orbe' },
     { 'teleRunico', 'Teletransportador rúnico', 'teleRunico' },
+    { 'ascensor', 'Ascensor de la Ciudadela', 'ascensor' },
 }
--- Puntos sueltos que se ponen como una entrada (cuarto campo = su clave): { nombre, tipo de punto, ayuda }
+-- Puntos sueltos que se ponen como una entrada (cuarto campo = su clave): { nombre, tipo de punto,
+-- ayuda, nombre en los menús }. Los del mismo grupo se pueden cambiar entre sí
 SUELTOS = {
-    cofre = { 'Cofre', 'cofre', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!' },
-    portalCiudad = { 'Portal', 'portalCiudad', 'Un portal de mago: úsalo para ir a la ciudad.', 'Portal a una ciudad (azul)' },
-    portalCiudadRojo = { 'Portal', 'portalCiudadRojo', 'Un portal de mago: úsalo para ir a la ciudad.', 'Portal a una ciudad (rojo)' },
-    cofreICC = { 'Cofre', 'cofreICC', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre de la Ciudadela' },
-    cofreMetal = { 'Cofre', 'cofreMetal', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre reforzado' },
+    cofre = { 'Cofre', 'cofre', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', grupo = 'cofre' },
+    portalCiudad = { 'Portal', 'portalCiudad', 'Un portal de mago: úsalo para ir a la ciudad.', 'Portal a una ciudad (azul)', grupo = 'portal' },
+    portalCiudadRojo = { 'Portal', 'portalCiudadRojo', 'Un portal de mago: úsalo para ir a la ciudad.', 'Portal a una ciudad (rojo)', grupo = 'portal' },
+    orbe = { 'Orbe de teletransporte', 'orbe', 'Úsalo para ir a otra zona.', grupo = 'portal' },
+    teleRunico = { 'Teletransportador', 'teleRunico', 'Úsalo para ir a otra zona.', 'Teletransportador rúnico', grupo = 'portal' },
+    ascensor = { 'Ascensor', 'ascensor', 'Sube y baja entre los niveles.', 'Ascensor de la Ciudadela', grupo = 'portal' },
+    cofreICC = { 'Cofre', 'cofreICC', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre de la Ciudadela', grupo = 'cofre' },
+    cofreMetal = { 'Cofre', 'cofreMetal', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre reforzado', grupo = 'cofre' },
 }
-local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo' }
+local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo', 'orbe', 'teleRunico', 'ascensor' }
 local function IconoDe(clave)
     for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
     return ICONOS[1]

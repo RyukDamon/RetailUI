@@ -52,6 +52,7 @@ local TIPOS = {
     teleRunico = { 0, 'Teletransportador rúnico', 'puntosJefes', 'teleRunico' },
     cofreICC   = { 0, 'Cofre de la Ciudadela', 'puntosJefes', 'cofreICC' },
     cofreMetal = { 0, 'Cofre reforzado', 'puntosJefes', 'cofreMetal' },
+    ascensor   = { 0, 'Ascensor de la Ciudadela', 'puntosJefes', 'ascensor' },
     boat       = { 3, 'Barco', 'puntosTransporte' },
     zepp       = { 4, 'Zepelín', 'puntosTransporte' },
     tram       = { 4, 'Tranvía', 'puntosTransporte' },
