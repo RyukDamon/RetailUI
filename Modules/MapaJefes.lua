@@ -475,7 +475,7 @@ Mapa.RegistrarFuente('jefes', {
             if s and EnPiso(en[3] or 0, piso) then
                 local textura, recorte = Mapa.IconoTipo(s[2])
                 lista[#lista + 1] = { x = en[1], y = en[2], tipo = 'entrada', clase = en[4], suelto = en[4],
-                    nombre = s[1], mapa = id, indice = k, escala = TamanoJefes(), icono = textura, recorte = recorte,
+                    nombre = s[1], mapa = id, indice = k, escala = TamanoJefes() * (en[7] or 1), tamano = en[7] or 1, icono = textura, recorte = recorte,
                     Tooltip = TooltipEntrada, Clic = ClicEntrada, Mover = Editando() and editor.MoverEntrada or nil }
             elseif EnPiso(en[3] or 0, piso) then
                 local c, ic = Clase(en[4]), IconoDe(en[6])
@@ -486,7 +486,7 @@ Mapa.RegistrarFuente('jefes', {
                     tipo = destino and 'paso' or c[1] == 'salida' and 'salida' or 'entrada', clase = c[1], iconoElegido = ic[1],
                     nombre = nombre, mapa = id, indice = k, destino = destino, numero = destino and ('→' .. destino) or nil,
                     -- El color solo tiñe el icono de entrada; los demás iconos se ven tal cual
-                    color = not ic[1] and c[3] or nil, escala = TamanoJefes(),
+                    color = not ic[1] and c[3] or nil, escala = TamanoJefes() * (en[7] or 1), tamano = en[7] or 1,
                     icono = ic[3] and (Mapa.IconoTipo(ic[3])) or nil, recorte = ic[3] and select(2, Mapa.IconoTipo(ic[3])) or nil,
                     Tooltip = TooltipEntrada, Clic = ClicEntrada, Mover = Editando() and editor.MoverEntrada or nil }
             end

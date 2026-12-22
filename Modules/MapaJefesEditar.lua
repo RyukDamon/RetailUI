@@ -151,6 +151,21 @@ local function VistaIcono(pin, p, ic)
     pin.icono:SetVertexColor(unpack(color or { 1, 1, 1 }))
 end
 
+-- Tamaño de un punto respecto a los jefes (séptimo campo de la entrada; nil = normal)
+local TAMANOS = { { 0.6, 'Muy pequeño' }, { 0.8, 'Pequeño' }, { 1, 'Normal' }, { 1.3, 'Grande' }, { 1.6, 'Muy grande' } }
+local function OpcionTamano(pin, p)
+    return { texto = 'Tamaño...', ir = function()
+        local lista = { { texto = 'Tamaño del icono', titulo = true } }
+        for _, t in ipairs(TAMANOS) do
+            lista[#lista + 1] = { texto = t[2], marcado = t[1] == p.tamano, ir = function()
+                EntradasEditables(p.mapa)[p.indice][7] = t[1] ~= 1 and t[1] or nil
+                Mapa.RefrescarPuntos()
+            end }
+        end
+        Mapa.AbrirMenu(pin, lista)
+    end }
+end
+
 local function MenuEntrada(pin, p)
     local function Cambiar(clase, destino)
         local en = EntradasEditables(p.mapa)[p.indice]
@@ -184,6 +199,7 @@ local function MenuEntrada(pin, p)
                 end)
             end }
         end
+        opciones[#opciones + 1] = OpcionTamano(pin, p)
         opciones[#opciones + 1] = { texto = 'Quitarlo', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end }
         Mapa.AbrirMenu(pin, opciones)
         return
@@ -232,6 +248,7 @@ local function MenuEntrada(pin, p)
             MenuPisos(pin, function(d) Cambiar('paso', d) end)
         end }
     end
+    opciones[#opciones + 1] = OpcionTamano(pin, p)
     opciones[#opciones + 1] = { texto = 'Quitarlo', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end }
     Mapa.AbrirMenu(pin, opciones)
 end

@@ -312,6 +312,13 @@ def main():
                         while len(partes) < 2:
                             partes.append('nil')
                         extra = ', ' + ', '.join(partes) + ', "%s"' % icono
+                    tam = en[6] if len(en) > 6 else None
+                    if tam:
+                        # Tamaño del icono: séptimo campo
+                        partes = extra.split(', ')[1:] if extra else []
+                        while len(partes) < 3:
+                            partes.append('nil')
+                        extra = ', ' + ', '.join(partes) + ', %s' % numero(tam)
                     l.append('{ %s, %s, %d%s }' % (numero(en[0]), numero(en[1]), piso, extra))
                 nueva = ('    }, { ' + ', '.join(l) + ' } },') if l else '    } },'
                 if lineas[datos['cierre']] != nueva:
