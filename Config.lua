@@ -633,6 +633,14 @@ local options = {
                     get = function() local c = DF.Combate and DF.Combate.Ajustes(); return c and c.soloCombate end,
                     set = function(_, v) DF.Combate.Cambiar('soloCombate', v and true or false) end,
                 },
+                clic = {
+                    type = 'toggle',
+                    name = 'Lanzar con clic sobre los iconos de poderes',
+                    width = 'full',
+                    order = 8,
+                    get = function() local c = DF.Combate and DF.Combate.Ajustes(); return c and c.clic end,
+                    set = function(_, v) DF.Combate.Cambiar('clic', v and true or false) end,
+                },
             },
         },
         profesiones = {

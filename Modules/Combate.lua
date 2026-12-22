@@ -13,7 +13,7 @@ local Combate = {}
 DF.Combate = Combate
 
 local PREDETERMINADO = {
-    activado = true, objetivo = true, foco = true, perjuicios = true,
+    activado = true, objetivo = true, foco = true, perjuicios = true, clic = true,
     poderes = true, efectos = true, soloCombate = true,
 }
 local db
@@ -358,11 +358,16 @@ local function Medir(f, tam)
     f.borde:SetPoint('BOTTOMRIGHT', tam * 0.36, -tam * 0.36)
 end
 
+-- Fila centrada sobre la barra; con muchos poderes los iconos se achican para caber
+local function Paso(n, tam)
+    local paso = math.min(tam + 3, ANCHO_MAXIMO / math.max(n, 1))
+    return paso, paso - 3
+end
+
 local function Fila(grupo, lista, tam, y)
     local n = #lista
-    -- Fila centrada sobre la barra; con muchos poderes los iconos se achican para caber
-    local paso = math.min(tam + 3, ANCHO_MAXIMO / math.max(n, 1))
-    tam = paso - 3
+    local paso
+    paso, tam = Paso(n, tam)
     for i = 1, math.max(n, #iconos[grupo]) do
         local d = lista[i]
         if d then
@@ -704,11 +709,94 @@ local function Efectos(orden)
 end
 
 -----------------------------------
+-- Lanzar con un clic. El juego no deja tocar en combate los botones que lanzan cosas, así que
+-- son botones invisibles aparte, puestos encima de cada icono y preparados fuera de combate.
+-- No se anclan a nuestros marcos: eso los volvería protegidos y ya no se podrían mover.
+
+local botones, firma = {}, nil
+
+local function Orden(e)
+    if e.tipo == 'hechizo' then return '/cast ' .. e.nombre end
+    if e.tipo == 'ranura' then return '/use ' .. e.ranura end
+    if e.tipo == 'objeto' then return '/use item:' .. e.id end
+end
+
+local function CrearBoton(i)
+    local b = CreateFrame('Button', 'DFPoderBoton' .. i, UIParent, 'SecureActionButtonTemplate')
+    b:SetFrameStrata('HIGH')
+    b:RegisterForClicks('LeftButtonUp')
+    b:SetScript('OnEnter', Ayuda)
+    b:SetScript('OnLeave', function() if GameTooltip then GameTooltip:Hide() end end)
+    b:Hide()
+    return b
+end
+
+-- Dónde va cada botón: el mismo reparto que los iconos, aunque ahora no se vean
+local function Sitios(activos)
+    local sitios = {}
+    local parte = partes.poderes
+    local cx, abajo = parte:GetCenter(), parte:GetBottom()
+    if not cx or not abajo then return sitios end
+    local escala = parte:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local rotacion, largos = Barra_Poderes(activos)
+    for _, fila in ipairs({ { rotacion, 0 }, { largos, Y_LARGOS } }) do
+        local n = #fila[1]
+        local paso, tam = Paso(n, ICONO)
+        for i, d in ipairs(fila[1]) do
+            local orden = Orden(d.entrada)
+            if orden then
+                sitios[#sitios + 1] = { entrada = d.entrada, orden = orden, tam = tam * escala,
+                    x = (cx + (i - (n + 1) / 2) * paso) * escala, y = (abajo + fila[2]) * escala }
+            end
+        end
+    end
+    return sitios
+end
+
+local function Botones(activos)
+    if not InCombatLockdown or InCombatLockdown() then return end
+    local sitios = {}
+    if db.activado and db.poderes and db.clic and not Editando() then sitios = Sitios(activos) end
+    local partesFirma = { tostring(db.soloCombate) }
+    for _, s in ipairs(sitios) do
+        partesFirma[#partesFirma + 1] = ('%s@%.0f,%.0f,%.0f'):format(s.orden, s.x, s.y, s.tam)
+    end
+    local nueva = table.concat(partesFirma, ';')
+    if nueva == firma then return end
+    firma = nueva
+    for i = 1, math.max(#sitios, #botones) do
+        local s = sitios[i]
+        local b = botones[i]
+        if s then
+            if not b then b = CrearBoton(i); botones[i] = b end
+            b.dato = { entrada = s.entrada }
+            b:SetAttribute('type', 'macro')
+            b:SetAttribute('macrotext', s.orden)
+            b:SetWidth(s.tam)
+            b:SetHeight(s.tam)
+            b:ClearAllPoints()
+            b:SetPoint('BOTTOM', UIParent, 'BOTTOMLEFT', s.x, s.y)
+            UnregisterStateDriver(b, 'visibility')
+            if db.soloCombate then
+                RegisterStateDriver(b, 'visibility', '[combat] show; hide')
+            else
+                b:Show()
+            end
+        elseif b then
+            UnregisterStateDriver(b, 'visibility')
+            b:Hide()
+        end
+    end
+end
+Combate.botones = botones
+
+-----------------------------------
 -- Actualizar
 
 function Combate.Actualizar()
     if not db then return end
     local activos, orden = LeerEfectos()
+    Botones(activos)
     -- Apagado o fuera de combate solo se vacía: ocultar o mostrar el panel es cosa del modo edición
     if not db.activado or (db.soloCombate and not UnitAffectingCombat('player') and not Editando()) then
         for _, grupo in pairs(barras) do for _, b in ipairs(grupo) do b:Hide() end end
@@ -805,7 +893,8 @@ motor:SetScript('OnEvent', function(_, ev, unidad, ...)
     sucio = true
 end)
 motor:SetScript('OnUpdate', function(_, dt)
-    if not db or not db.activado then return end
+    -- Apagado el panel, falta una pasada para retirar los botones de clic
+    if not db or (not db.activado and not sucio) then return end
     espera, repaso = espera + dt, repaso + dt
     if espera < 0.05 then return end
     espera = 0
