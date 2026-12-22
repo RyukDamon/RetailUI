@@ -120,6 +120,7 @@ Modules\ChatIconos.lua
 Modules\Herramientas.lua
 Modules\BaseBotin.lua
 Modules\Botin.lua
+Modules\BotinDados.lua
 Modules\Despojo.lua
 Modules\Medidor.lua
 Modules\Centro.lua

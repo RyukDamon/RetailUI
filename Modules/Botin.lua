@@ -293,7 +293,7 @@ local function Banda()
     return tostring(jugadores) .. (heroico and ' H' or '')
 end
 
-local function Nueva(enlace, modo)
+local function Nueva(enlace, modo, callada)
     local e = {
         hora = time(), zona = GetRealZoneText and GetRealZoneText() or '', jefe = JefePara(enlace),
         enlace = enlace, modo = modo, tiradas = {}, banda = Banda(), pj = UnitName('player'),
@@ -303,7 +303,7 @@ local function Nueva(enlace, modo)
     table.insert(historial, 1, e)
     while #historial > (db.maximo or 300) do table.remove(historial) end
     -- Cayó algo nuevo: la ventana aparece sola
-    if db.abrirAlTirar and Botin.Abrir then Botin.Abrir(true, true) end
+    if not callada and db.abrirAlTirar and Botin.Abrir then Botin.Abrir(true, true) end
     return e
 end
 
@@ -336,6 +336,7 @@ end
 
 local function Refrescar()
     if Botin.ventana and Botin.ventana:IsShown() then Botin.ventana:Refrescar() end
+    if DF.BotinDados then DF.BotinDados.Refrescar() end
 end
 
 function Botin.Mensaje(texto)
@@ -463,33 +464,52 @@ function Botin.UnirRepartos()
 end
 
 -- Tiradas de dados: el líder (o un ayudante) enlaza un objeto y la gente tira /roll
-function Botin.Anuncio(texto, autor)
+-- Lo que pide el aviso, fuera del enlace: tipo de tirada y si es una ronda de dados
+local function LeerAviso(texto, canal)
+    local resto = texto:gsub('|c%x+|Hitem:.-|h%[.-%]|h|r', ' '):gsub('%s+', ' '):gsub('^ ', ''):gsub(' $', '')
+    local palabras = ' ' .. resto:lower():gsub('%p', ' ') .. ' '
+    local function Dice(p) return palabras:find(' ' .. p .. ' ', 1, true) ~= nil end
+    local tipo = (Dice('codicia') or Dice('greed')) and 'Codicia' or Dice('dual') and 'Dual' or Dice('main') and 'Main' or nil
+    local ronda = canal == 'CHAT_MSG_RAID_WARNING' or tipo ~= nil or Dice('dados') or Dice('roll') or Dice('tiren')
+    return resto, tipo, ronda
+end
+
+function Botin.Anuncio(texto, autor, canal)
     local enlace = texto:match('|c%x+|Hitem:.-|h%[.-%]|h|r')
     if not enlace or Botin.Ignorado(enlace) then return end
     if GetNumRaidMembers() > 0 then
         local permitido = false
         for i = 1, GetNumRaidMembers() do
-            local nombre, rango = GetRaidRosterInfo(i)
-            if nombre == autor and rango and rango > 0 then permitido = true end
+            local nombre, rango, _, _, _, _, _, _, _, _, maestro = GetRaidRosterInfo(i)
+            if nombre == autor and ((rango and rango > 0) or maestro) then permitido = true end
         end
         if not permitido then return end
     end
     local id = IdObjeto(enlace)
     local anterior = dados and dados.entrada
     -- El mismo enlace repetido antes de que nadie tire no es otra ronda
-    if anterior and IdObjeto(anterior.enlace) == id and GetTime() - dados.desde < 60
-        and (anterior.nuevaRonda or not next(anterior.tiradas)) then return end
+    local aviso, tipo, ronda = LeerAviso(texto, canal)
+    -- La fila cuyo botón Main / Dual / Codicia se acaba de pulsar
+    local pulsada = Botin.elegida
+    pulsada = pulsada and GetTime() - pulsada.hora < 10 and IdObjeto(pulsada.entrada.enlace) == id and pulsada.entrada
+    if anterior and IdObjeto(anterior.enlace) == id and GetTime() - dados.desde < 60 and anterior.tipo == tipo
+        and (not pulsada or pulsada == anterior) and (anterior.nuevaRonda or not next(anterior.tiradas)) then return end
+    Botin.elegida = nil
     if anterior then anterior.cerrado = true end
-    local e = Recogido(id)
+    local ventanaDados = ronda and DF.BotinDados
+    local e = pulsada or Recogido(id)
     if e then
         -- Lo que ya se ve no cambia hasta que alguien tire
         e.modo, e.cerrado, e.nuevaRonda = 'dados', false, true
     else
-        e = Nueva(enlace, 'dados')
+        e = Nueva(enlace, 'dados', ventanaDados)
     end
     dados = { entrada = e, desde = GetTime() }
-    e.anunciadoPor = autor
-    if db.abrirAlTirar then
+    e.anunciadoPor, e.tipo = autor, tipo
+    if ventanaDados then
+        ventanaDados.Mostrar(e, aviso)
+        Botin.Ver(e)
+    elseif db.abrirAlTirar then
         Botin.Abrir(true, true)
         Botin.Ver(e)
     end
@@ -986,6 +1006,7 @@ local function CrearVentana()
             elseif r.seccion then
                 f.icono:Hide(); f.fondo:Hide(); f.elegida:Hide()
                 f.nombre:SetText(''); f.ganador:SetText('')
+                if DF.BotinDados then DF.BotinDados.Fila(f) end
                 f.seccion:SetText(r.seccion)
                 f:Show()
             else
@@ -996,6 +1017,7 @@ local function CrearVentana()
                 if e.todosPasaron then f.icono:SetVertexColor(0.6, 0.6, 0.6) else f.icono:SetVertexColor(1, 1, 1) end
                 f.nombre:SetText((e.enlace:gsub('[%[%]]', '')))
                 f.ganador:SetText(Resultado(e))
+                if DF.BotinDados then DF.BotinDados.Fila(f, e) end
                 if self.detalle.entrada == e then f.elegida:Show() else f.elegida:Hide() end
                 f:Show()
             end
@@ -1041,6 +1063,9 @@ StaticPopupDialogs['DF_BORRAR_BOTIN'] = {
 }
 
 -- Lo que se comparte: el botín del encuentro que se está viendo
+-- Para la ventana de dados (BotinDados)
+Botin.Marco, Botin.Jugadores, Botin.Color = Marco, Jugadores, Color
+
 function Botin.Lineas()
     local filas, clave = Filas()
     local lineas, cabecera = {}, nil
@@ -1124,7 +1149,7 @@ eventos:SetScript('OnEvent', function(_, evento, a1, a2, a3, a4, a5, a6, a7, a8)
             Botin.Murio(a6, a7)
         end
     elseif evento ~= 'PLAYER_LOGIN' then
-        Botin.Anuncio(a1, a2)
+        Botin.Anuncio(a1, a2, evento)
     end
 end)
 
