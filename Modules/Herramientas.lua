@@ -235,7 +235,9 @@ function H.Material(f, conRetrato)
             m.fondo = f:CreateTexture(nil, 'BACKGROUND')
             m.fondo:SetTexture(ROCA)
             Mosaico(m.fondo)
-            m.fondo:SetPoint('TOPLEFT', 2, -21)
+            -- Sin retrato, la línea de metal izquierda cae 5 puntos dentro del marco (con
+            -- retrato, 1): el fondo empieza tapado por ella y no sobresale
+            m.fondo:SetPoint('TOPLEFT', conRetrato and 2 or 6, -21)
             m.fondo:SetPoint('BOTTOMRIGHT', -2, 2)
             -- La franja oscura del título ya viene dibujada en el borde de metal.
             -- El borde de metal va por encima del contenido, como en las ventanas del juego
