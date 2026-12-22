@@ -273,7 +273,7 @@ local function PintarIcono(f, ahora)
     end
     f.tiempo:SetText(activo and Tiempo(queda) or '')
     -- En reutilización se ve apagado; listo para usar, a todo color
-    if f.textura.SetDesaturated then f.textura:SetDesaturated(d.apagado or (activo and not d.efecto)) end
+    if f.textura.SetDesaturated then f.textura:SetDesaturated(d.apagado or d.puesto or (activo and not d.efecto)) end
     f:SetAlpha(d.apagado and 0.45 or 1)
 end
 
@@ -283,7 +283,7 @@ end
 --   { tipo = 'ranura', ranura }    lo que lleves puesto ahí (abalorio, guantes con ingeniería...)
 --   { tipo = 'objeto', id }        un objeto de las bolsas (poción, piedra de salud...)
 --   { tipo = 'efecto', nombre, textura, icd }  un efecto que salta solo (pasivos, tier, encantamientos)
--- Con falta = true, un hechizo o un efecto solo sale cuando no está puesto
+-- Con tiempo = true, un hechizo o un efecto ya puesto se ve en gris con lo que le queda
 -- Mientras no la cambies, se muestra la lista de tu clase y los abalorios de clic.
 
 local function Especializacion()
@@ -358,10 +358,10 @@ function Combate.Interna(i, segundos)
     Combate.Actualizar()
 end
 
-function Combate.SoloSiFalta(i, si)
+function Combate.ConTiempo(i, si)
     if not Iniciar() then return end
     local e = Propia()[i]
-    if e then e.falta = si and true or nil end
+    if e then e.tiempo, e.falta = si and true or nil, nil end
     Combate.Actualizar()
 end
 
@@ -432,25 +432,32 @@ local function EnObjetivo()
     local puestos = {}
     if not UnitExists('target') then return puestos end
     for i = 1, 80 do
-        local nombre = UnitDebuff('target', i, 'PLAYER')
+        local nombre, _, _, cargas, _, duracion, fin = UnitDebuff('target', i, 'PLAYER')
         if not nombre then break end
-        puestos[nombre] = true
+        duracion = duracion or 0
+        puestos[nombre] = { cargas = cargas, duracion = duracion, inicio = duracion > 0 and fin - duracion or 0 }
     end
     return puestos
 end
 
--- "Puesto": lo tienes tú o se lo pusiste al objetivo
 local function Barra_Poderes(activos)
     local lista = {}
     local objetivo = EnObjetivo()
     for _, e in ipairs(Combate.Lista()) do
-        local d
-        if not (e.falta and (activos[e.nombre] or objetivo[e.nombre])) then d = Combate.Dato(e, activos) end
-        if d then
-            -- Es un recordatorio: que se vea a todo color
-            if e.falta then d.apagado = nil end
-            lista[#lista + 1] = d
+        local d = Combate.Dato(e, activos)
+        -- "falta" es como se guardaba esta casilla al principio
+        if d and (e.tiempo or e.falta) then
+            local puesto = objetivo[e.nombre] or activos[e.nombre]
+            if puesto then
+                -- Ya está puesto (en tu objetivo o en ti): en gris, con lo que le queda
+                d = { textura = d.textura, inicio = puesto.inicio, duracion = puesto.duracion,
+                    cargas = puesto.cargas, puesto = true }
+            else
+                -- Falta: a todo color, para que se note
+                d.apagado = nil
+            end
         end
+        if d then lista[#lista + 1] = d end
     end
     return lista
 end
