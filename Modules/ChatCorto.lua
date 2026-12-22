@@ -6,7 +6,7 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local ChatCorto = {}
 DF.ChatCorto = ChatCorto
 
-local PREDETERMINADO = { activado = true, repetidos = true, minutos = 5, historial = true }
+local PREDETERMINADO = { activado = true, repetidos = true, minutos = 5, historial = true, iconos = true, emojis = true }
 local db
 
 -- Letra para los canales con nombre (hermandad, grupo, banda...)

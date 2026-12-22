@@ -403,6 +403,32 @@ local options = {
                     end,
                     set = function(_, v) DF.ChatCorto.Cambiar('historial', v and true or false) end,
                 },
+                iconos = {
+                    type = 'toggle',
+                    name = 'Iconos de Horda y Alianza',
+                    desc = 'En los mensajes, [H] y [A] se ven como los logos de cada facción.',
+                    width = 'full',
+                    order = 104,
+                    disabled = function() return not (DF.ChatCorto and DF.ChatCorto.Ajustes()) end,
+                    get = function()
+                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
+                        return c and c.iconos
+                    end,
+                    set = function(_, v) DF.ChatCorto.Cambiar('iconos', v and true or false) end,
+                },
+                emojis = {
+                    type = 'toggle',
+                    name = 'Emojis',
+                    desc = 'Las caritas escritas sueltas en un mensaje (:) xD :| <3) se ven como emojis. No cambia los nombres.',
+                    width = 'full',
+                    order = 105,
+                    disabled = function() return not (DF.ChatCorto and DF.ChatCorto.Ajustes()) end,
+                    get = function()
+                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
+                        return c and c.emojis
+                    end,
+                    set = function(_, v) DF.ChatCorto.Cambiar('emojis', v and true or false) end,
+                },
             },
         },
         grupos = {
