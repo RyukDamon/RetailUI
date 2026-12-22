@@ -20,6 +20,28 @@ local Aviso = DF.Herramientas.Aviso
 
 local function Clave() return (GetRealmName() or '?') .. ' - ' .. (UnitName('player') or '?') end
 
+-- En Corona de Hielo y Sagrario Rubí el heroico se cambia dentro y la banda guardada
+-- puede seguir figurando como normal: se anota al combatir en heroico
+local function AnotarHeroico(yo)
+    if not GetInstanceInfo then return end
+    local nombre, tipo, dificultad, _, jugadores, dinamica, esDinamica = GetInstanceInfo()
+    if tipo ~= 'raid' or not esDinamica then return end
+    if dinamica ~= 1 and (dificultad or 1) < 3 then return end
+    yo.heroicas = yo.heroicas or {}
+    yo.heroicas[nombre .. ':' .. (jugadores or '?')] = time()
+end
+
+local SEMANA = 7 * 86400
+
+-- ¿Este bloqueo del personaje p es heroico?
+local function Heroico(p, b)
+    if not b.banda then return (b.dificultad or 1) > 1 end
+    if (b.dificultad or 1) > 2 then return true end
+    -- Lo anotado solo vale para la semana de ese bloqueo
+    local visto = p and p.heroicas and p.heroicas[b.nombre .. ':' .. (b.jugadores or '?')]
+    return visto ~= nil and visto > b.expira - SEMANA
+end
+
 -- Lee los bloqueos del personaje que está jugando
 function Centro.Leer()
     if not global then return end
@@ -56,10 +78,8 @@ local function Tiempo(s)
     return m .. 'm'
 end
 
-local function Dificultad(b)
-    if b.texto and b.texto ~= '' then return b.texto end
-    local heroico = (b.banda and (b.dificultad or 1) > 2) or (not b.banda and (b.dificultad or 1) > 1)
-    return (b.jugadores or '?') .. (heroico and ' heroico' or ' normal')
+local function Dificultad(p, b)
+    return (b.jugadores or '?') .. (Heroico(p, b) and ' Heroico' or ' Normal')
 end
 
 local function Color(nombre, clase)
@@ -68,7 +88,8 @@ local function Color(nombre, clase)
     return string.format('|cff%02x%02x%02x%s|r', c.r * 255, c.g * 255, c.b * 255, nombre)
 end
 
--- Líneas para mostrar: { texto izquierda, texto derecha, es cabecera }
+-- Líneas para mostrar. Cabecera de personaje: { nombre, resumen, true }
+-- Banda guardada: { nombre, tiempo, false, dificultad, id }
 function Centro.Lineas()
     local lineas, ahora = {}, time()
     local lista = {}
@@ -88,9 +109,10 @@ function Centro.Lineas()
         lineas[#lineas + 1] = { Color(p.nombre or '?', p.clase) .. ' |cff999999' .. (p.nivel or '') .. ' - ' .. (p.reino or '') .. '|r',
             #vigentes > 0 and ('|cffffd100' .. #vigentes .. ' guardada' .. (#vigentes > 1 and 's' or '') .. '|r') or '|cff777777libre|r', true }
         for _, b in ipairs(vigentes) do
-            local izq = '   ' .. (b.banda and '|cffff8040' or '|cff80c0ff') .. b.nombre .. '|r |cffbbbbbb' .. Dificultad(b) .. '|r'
+            local izq = '   ' .. (b.banda and '|cffff8040' or '|cff80c0ff') .. b.nombre .. '|r'
             if b.extendido then izq = izq .. ' |cff40ff40(extendida)|r' end
-            lineas[#lineas + 1] = { izq, '|cffffffffID ' .. (b.id or '?') .. '|r  |cff999999' .. Tiempo(b.expira - ahora) .. '|r' }
+            lineas[#lineas + 1] = { izq, '|cff999999' .. Tiempo(b.expira - ahora) .. '|r', false,
+                (Heroico(p, b) and '|cffff6060' or '|cffbbbbbb') .. Dificultad(p, b) .. '|r', '|cffffffff' .. (b.id or '?') .. '|r' }
         end
     end
     return lineas
@@ -115,11 +137,14 @@ Centro.ACCESOS = ACCESOS
 -- Ventana
 
 local ALTO_LINEA = 16
+local ANCHO_MINIMO = 440
+-- Columnas, medidas desde el borde derecho de la fila (el tiempo va pegado a ese borde)
+local COL_DIFICULTAD, COL_ID, COL_NOMBRE = -184, -108, -192
 
 local function CrearVentana()
     local H = DF.Herramientas
     local v = CreateFrame('Frame', 'DFCentro', UIParent)
-    v:SetWidth(db.ancho or 440)
+    v:SetWidth(math.max(db.ancho or ANCHO_MINIMO, ANCHO_MINIMO))
     v:SetHeight(db.alto or 380)
     v:SetFrameStrata('HIGH')
     v:SetToplevel(true)
@@ -166,8 +191,24 @@ local function CrearVentana()
     end)
     actualizar:SetPoint('TOPRIGHT', -14, -33)
 
+    -- Títulos de las columnas, en el mismo sitio que las de cada fila
+    local titulos = CreateFrame('Frame', nil, v)
+    titulos:SetHeight(ALTO_LINEA)
+    titulos:SetPoint('TOPLEFT', 14, -55)
+    titulos:SetPoint('RIGHT', v, 'RIGHT', -34, 0)
+    local function Titulo(texto, punto, relativo, x)
+        local t = titulos:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+        t:SetPoint(punto, titulos, relativo, x, 0)
+        t:SetText(texto)
+        return t
+    end
+    v.titulos = {
+        Titulo('Banda o mazmorra', 'LEFT', 'LEFT', 0), Titulo('Dificultad', 'LEFT', 'RIGHT', COL_DIFICULTAD),
+        Titulo('ID', 'LEFT', 'RIGHT', COL_ID), Titulo('Falta', 'RIGHT', 'RIGHT', 0),
+    }
+
     v.desplazar = CreateFrame('ScrollFrame', 'DFCentroDesplazar', v, 'FauxScrollFrameTemplate')
-    v.desplazar:SetPoint('TOPLEFT', 12, -56)
+    v.desplazar:SetPoint('TOPLEFT', 12, -72)
     v.desplazar:SetPoint('BOTTOMRIGHT', -32, 22)
     H.FondoBarra(v.desplazar)
     v.desplazar:SetScript('OnVerticalScroll', function(self, x)
@@ -181,12 +222,16 @@ local function CrearVentana()
     for i = 1, 60 do
         local f = CreateFrame('Frame', nil, v)
         f:SetHeight(ALTO_LINEA)
-        f:SetPoint('TOPLEFT', 14, -58 - (i - 1) * ALTO_LINEA)
+        f:SetPoint('TOPLEFT', 14, -74 - (i - 1) * ALTO_LINEA)
         f:SetPoint('RIGHT', v, 'RIGHT', -34, 0)
         f.izq = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
         f.izq:SetPoint('LEFT')
-        f.izq:SetPoint('RIGHT', -110, 0)
         f.izq:SetJustifyH('LEFT')
+        f.izq:SetHeight(ALTO_LINEA)
+        f.dif = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+        f.dif:SetPoint('LEFT', f, 'RIGHT', COL_DIFICULTAD, 0)
+        f.id = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+        f.id:SetPoint('LEFT', f, 'RIGHT', COL_ID, 0)
         f.der = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
         f.der:SetPoint('RIGHT')
         f.fondo = f:CreateTexture(nil, 'BACKGROUND')
@@ -200,7 +245,7 @@ local function CrearVentana()
         local lineas = Centro.Lineas()
         local alto = self:GetHeight()
         if type(alto) ~= 'number' then alto = db.alto or 380 end
-        local visibles = math.max(1, math.min(#self.filas, math.floor((alto - 80) / ALTO_LINEA)))
+        local visibles = math.max(1, math.min(#self.filas, math.floor((alto - 96) / ALTO_LINEA)))
         FauxScrollFrame_Update(self.desplazar, #lineas, visibles, ALTO_LINEA)
         local desde = FauxScrollFrame_GetOffset(self.desplazar)
         for i, f in ipairs(self.filas) do
@@ -208,6 +253,10 @@ local function CrearVentana()
             if l then
                 f.izq:SetText(l[1])
                 f.der:SetText(l[2] or '')
+                f.dif:SetText(l[4] or '')
+                f.id:SetText(l[5] or '')
+                -- La cabecera del personaje no usa columnas: el nombre llega más lejos
+                f.izq:SetPoint('RIGHT', f, 'RIGHT', l[3] and -110 or COL_NOMBRE, 0)
                 if l[3] then f.fondo:Show() else f.fondo:Hide() end
                 f:Show()
             else
@@ -216,7 +265,7 @@ local function CrearVentana()
         end
     end
 
-    H.Agarre(v, 360, 220, function(self) self:Refrescar() end, function(self)
+    H.Agarre(v, ANCHO_MINIMO, 220, function(self) self:Refrescar() end, function(self)
         db.ancho, db.alto = math.floor(self:GetWidth() + 0.5), math.floor(self:GetHeight() + 0.5)
     end)
     v:ClearAllPoints()
@@ -309,7 +358,7 @@ local function CrearBoton()
         for _, b in ipairs(yo and yo.bloqueos or {}) do
             if b.expira > time() then
                 n = n + 1
-                GameTooltip:AddDoubleLine(b.nombre .. ' |cffbbbbbb' .. Dificultad(b) .. '|r', 'ID ' .. (b.id or '?'), 1, 0.82, 0, 1, 1, 1)
+                GameTooltip:AddDoubleLine(b.nombre .. ' |cffbbbbbb' .. Dificultad(yo, b) .. '|r', 'ID ' .. (b.id or '?'), 1, 0.82, 0, 1, 1, 1)
             end
         end
         if n == 0 then GameTooltip:AddLine('Sin bandas guardadas', 0.6, 0.6, 0.6) end
@@ -458,12 +507,17 @@ local eventos = CreateFrame('Frame')
 eventos:RegisterEvent('PLAYER_LOGIN')
 eventos:RegisterEvent('UPDATE_INSTANCE_INFO')
 eventos:RegisterEvent('PLAYER_LEVEL_UP')
+eventos:RegisterEvent('PLAYER_REGEN_DISABLED')
 eventos:SetScript('OnEvent', function(_, evento)
     if not Iniciar() then return end
     if evento == 'PLAYER_LOGIN' then
         Centro.Leer()
         if RequestRaidInfo then RequestRaidInfo() end
         if db.boton then Centro.MostrarBoton(true) end
+    elseif evento == 'PLAYER_REGEN_DISABLED' then
+        local yo = global.personajes[Clave()]
+        if yo then AnotarHeroico(yo) end
+        if Centro.ventana and Centro.ventana:IsShown() then Centro.ventana:Refrescar() end
     else
         Centro.Leer()
     end
