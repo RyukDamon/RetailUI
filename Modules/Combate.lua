@@ -22,17 +22,33 @@ local ultimo = {}    -- cuándo saltó por última vez cada efecto (para su reut
 
 local ANCHO, ALTO_BARRA, PASO = 230, 18, 20
 local ICONO, ICONO_EFECTO = 30, 26
-local Y_LARGOS, Y_EFECTOS, Y_BARRAS = 34, 68, 98   -- alturas fijas: nada salta al aparecer o irse algo
+local Y_LARGOS, Y_EFECTOS, Y_BARRAS = 34, 68, 98   -- filas de iconos y, encima, las barras del objetivo
 local MAX_OBJETIVO, MAX_FOCO, MAX_PERJUICIOS = 6, 5, 4
 local ANCHO_MAXIMO = 396             -- ancho máximo de una fila de iconos
 local MAX_EFECTO = 30                -- un efecto "corto" dura como mucho esto (segundos)
 
-local panel = CreateFrame('Frame', 'DFCombate', UIParent)
-panel:SetWidth(ANCHO)
--- El alto no cambia al sumar filas: así no se mueve la posición ya guardada
-panel:SetHeight(64 + MAX_OBJETIVO * PASO)
-panel:SetPoint('BOTTOM', UIParent, 'BOTTOM', 0, 257)
-Combate.panel = panel
+-- Cuatro partes que se mueven por separado en el modo edición. "punto" y x, y: dónde nace
+-- cada una respecto a la parte de arriba de la barra de lanzamiento
+local PARTES = {
+    poderes = { marco = 'DFCombatePoderes', clave = 'combate_poderes', ancho = ANCHO, alto = 96, punto = 'BOTTOM', x = 0, y = 4 },
+    objetivo = { marco = 'DFCombateObjetivo', clave = 'combate_objetivo', ancho = ANCHO, alto = MAX_OBJETIVO * PASO,
+        punto = 'BOTTOM', x = 0, y = 4 + Y_BARRAS },
+    foco = { marco = 'DFCombateFoco', clave = 'combate_foco', ancho = 170, alto = MAX_FOCO * PASO,
+        punto = 'BOTTOMLEFT', x = ANCHO / 2 + 14, y = -18 },
+    perjuicios = { marco = 'DFCombatePerjuicios', clave = 'combate_perjuicios', ancho = ANCHO, alto = MAX_PERJUICIOS * PASO,
+        punto = 'TOP', x = 0, y = -38 },
+}
+local BASE = 253   -- altura de la barra de lanzamiento si no está la del addon
+
+local partes = {}
+for nombre, p in pairs(PARTES) do
+    local f = CreateFrame('Frame', p.marco, UIParent)
+    f:SetWidth(p.ancho)
+    f:SetHeight(p.alto)
+    f:SetPoint(p.punto, UIParent, 'BOTTOM', p.x, BASE + p.y)
+    partes[nombre] = f
+end
+Combate.partes = partes
 
 local barras = { objetivo = {}, foco = {}, perjuicios = {} }
 local iconos = { poderes = {}, largos = {}, efectos = {} }
@@ -65,8 +81,8 @@ end
 -----------------------------------
 -- Barras
 
-local function CrearBarra(ancho)
-    local b = CreateFrame('Frame', nil, panel)
+local function CrearBarra(ancho, parte)
+    local b = CreateFrame('Frame', nil, parte)
     b:SetWidth(ancho)
     b:SetHeight(ALTO_BARRA)
     b:SetBackdrop({ bgFile = 'Interface\\Buttons\\WHITE8X8', edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
@@ -97,14 +113,14 @@ local function Barra(grupo, i)
     if b then return b end
     local paso = (i - 1) * PASO
     if grupo == 'foco' then
-        b = CrearBarra(170)
-        b:SetPoint('BOTTOMLEFT', panel, 'BOTTOMRIGHT', 14, paso - 22)
+        b = CrearBarra(170, partes.foco)
+        b:SetPoint('BOTTOM', partes.foco, 'BOTTOM', 0, paso)
     elseif grupo == 'perjuicios' then
-        b = CrearBarra(ANCHO)
-        b:SetPoint('TOP', panel, 'BOTTOM', 0, -42 - paso)
+        b = CrearBarra(ANCHO, partes.perjuicios)
+        b:SetPoint('TOP', partes.perjuicios, 'TOP', 0, -paso)
     else
-        b = CrearBarra(ANCHO)
-        b:SetPoint('BOTTOM', panel, 'BOTTOM', 0, Y_BARRAS + paso)
+        b = CrearBarra(ANCHO, partes.objetivo)
+        b:SetPoint('BOTTOM', partes.objetivo, 'BOTTOM', 0, paso)
     end
     barras[grupo][i] = b
     return b
@@ -211,7 +227,7 @@ end
 Combate.BuscarPoderes = BuscarPoderes
 
 local function CrearIcono(tam)
-    local f = CreateFrame('Frame', nil, panel)
+    local f = CreateFrame('Frame', nil, partes.poderes)
     f:SetWidth(tam)
     f:SetHeight(tam)
     f.textura = f:CreateTexture(nil, 'ARTWORK')
@@ -256,7 +272,7 @@ local function Fila(grupo, lista, tam, y)
             f.dato = d
             Medir(f, tam)
             f:ClearAllPoints()
-            f:SetPoint('BOTTOM', panel, 'BOTTOM', (i - (n + 1) / 2) * paso, y)
+            f:SetPoint('BOTTOM', partes.poderes, 'BOTTOM', (i - (n + 1) / 2) * paso, y)
             f.textura:SetTexture(d.textura)
             f.cargas:SetText((d.cargas or 0) > 1 and d.cargas or '')
             f:Show()
@@ -644,13 +660,17 @@ function Combate.Cambiar(campo, valor)
     Combate.Actualizar()
 end
 
--- Mientras no se mueva en el modo edición, va pegado encima de la barra de lanzamiento
+-- Mientras no se muevan en el modo edición, van pegadas a la barra de lanzamiento
 local function Pegar()
     local barra = _G.ImprovedUICastBar
+    if not barra then return end
     local marcos = DF.EditMode and DF.EditMode.profile and DF.EditMode.profile.marcos
-    if not barra or (marcos and marcos.combate) then return end
-    panel:ClearAllPoints()
-    panel:SetPoint('BOTTOM', barra, 'TOP', 0, 4)
+    for nombre, p in pairs(PARTES) do
+        if not (marcos and marcos[p.clave]) then
+            partes[nombre]:ClearAllPoints()
+            partes[nombre]:SetPoint(p.punto, barra, 'TOP', p.x, p.y)
+        end
+    end
 end
 
 local sucio, espera, repaso = true, 0, 0

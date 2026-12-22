@@ -38,7 +38,7 @@ local function CrearPanelGeneral()
         if DF.Mochila and DF.Mochila.Cambiar then DF.Mochila.Cambiar('huecos', v) end
     end)
     p.huecos:SetPoint('TOPLEFT', 330, -36)
-    -- Solo para el panel de combate: elegir los poderes de su barra
+    -- Solo para los poderes de combate: elegir los de su barra
     p.elegir = Boton(p, 'Elegir poderes', 140, function()
         if DF.Combate and DF.Combate.Elegir then DF.Combate.Elegir() end
     end)
@@ -46,7 +46,7 @@ local function CrearPanelGeneral()
     function p:Cargar(e)
         self.elemento = e
         self.titulo:SetText(e.nombre)
-        if e.clave == 'combate' and DF.Combate and DF.Combate.Elegir then self.elegir:Show() else self.elegir:Hide() end
+        if e.clave == 'combate_poderes' and DF.Combate and DF.Combate.Elegir then self.elegir:Show() else self.elegir:Hide() end
         if e.soloRaton then
             self.raton:SetChecked(AjustesBarra(e).raton)
             self.raton:Show()

@@ -95,8 +95,11 @@ local ELEMENTOS = {
         region = { 'WorldStateAlwaysUpFrame', 'AlwaysUpFrame1', 'AlwaysUpFrame2', 'AlwaysUpFrame3' } },
     -- Tiradas de botín (necesidad, codicia, pasar): las barras salen hacia abajo desde aquí
     { clave = 'tiradas', nombre = 'Tiradas de botín', marco = 'DFTiradasAncla', libre = true },
-    -- Daños en el tiempo, poderes y perjuicios junto a la barra de lanzamiento (Modules\Combate.lua)
-    { clave = 'combate', nombre = 'Panel de combate', marco = 'DFCombate', libre = true },
+    -- Panel de combate (Modules\Combate.lua): cuatro partes que se mueven por separado
+    { clave = 'combate_poderes', nombre = 'Poderes de combate', marco = 'DFCombatePoderes', libre = true },
+    { clave = 'combate_objetivo', nombre = 'Daños en el objetivo', marco = 'DFCombateObjetivo', libre = true },
+    { clave = 'combate_foco', nombre = 'Daños en el foco', marco = 'DFCombateFoco', libre = true },
+    { clave = 'combate_perjuicios', nombre = 'Perjuicios en ti', marco = 'DFCombatePerjuicios', libre = true },
 
     { clave = 'buffs', nombre = 'Beneficios', marco = 'DFBeneficios', libre = true, auras = 'buffs', padre = 'minimap' },
     { clave = 'debuffs', nombre = 'Perjuicios', marco = 'DFPerjuicios', padre = 'buffs', libre = true, auras = 'debuffs' },
