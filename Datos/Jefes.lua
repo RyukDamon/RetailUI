@@ -26,6 +26,8 @@ DF.Jefes = {
     [521] = { "5", "78-80", { -- CoTStratholme
         { n = 1, nombre = "Cromi", npc = 26527, x = 0.451, y = 0.581, piso = 2, icono = "Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Jefes\\1378984.blp" },
         { n = 2, nombre = "Cromi", npc = 27915, x = 0.608, y = 0.399, piso = 2, icono = "Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Jefes\\1379005.blp" },
+        { n = 6, nombre = "Gancho Carnicero (Oleada 5)", npc = 26529 },
+        { n = 7, nombre = "Salramm el Modelador de Carne (Oleada 10)", npc = 26530 },
         { n = 3, nombre = "Cronolord Época", npc = 26532, x = 0.658, y = 0.250, piso = 2 },
         { n = 4, nombre = "Corruptor Infinito (Heroico)", npc = 32273, x = 0.502, y = 0.434, piso = 2, miembros = { { "Guardián del Tiempo", 32281 } }, icono = "Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Jefes\\607590.blp" },
         { n = 5, nombre = "Mal'Ganis", npc = 26533, x = 0.322, y = 0.460, piso = 2, miembros = { { "Cromi", 30997 } } },
@@ -595,6 +597,9 @@ DF.Jefes = {
         { n = 6, nombre = "Jonathan Revah", npc = 20372, x = 0.420, y = 0.500, piso = 0, miembros = { { "Jerry Carter", 20376 }, { "Thomas Yance <Vendedor ambulante>", 18672 }, { "Zhaorí Dalaran envejecido", 18664 }, { "Don Carlos", 28132 }, { "Guerrero", 28163 }, { "Kel'Thuzad <Los Kirin Tor>", 20350 }, { "Helcular", 20353 }, { "Granjero Kent", 20368 }, { "Sally Melenablanca", 20357 }, { "Renault Mograine", 20358 }, { "Pequeño Jimmy Vishas", 20359 }, { "Herod el Matón", 20360 }, { "Nat Pagle", 20344 }, { "Hal McAllister", 20342 }, { "Zixil <Aspirante a mercader>", 20419 }, { "Robovigilante Mark 0 <Protector>", 20420 }, { "Capitán Edward Hanes", 20400 }, { "Capitán Sanders", 20351 }, { "Comandante Mograine", 20345 }, { "Isillien", 20346 }, { "Abbendis", 20347 }, { "Ribalimpia", 20348 }, { "Tirión Vardín", 20349 }, { "Arcanista Doan", 20352 }, { "Taelan (Arriba)", 20361 }, { "Posadero Kelly <Camarero>", 20377 }, { "Frances Lin <Camarera>", 20401 }, { "Jefe Jessen <Especialidad en carne y bazofia>", 20378 }, { "Stalvan Mantoniebla (Arriba)", 20355 }, { "Phin Odelic <Los Kirin Tor> (Arriba)", 20370 }, { "Magistrado Henry Maleb", 20373 }, { "Raleigh el Auténtico", 20380 }, { "Nathanos Marris", 20354 }, { "Maestro cervecero Bilger", 20379 }, { "Tabernera Monica", 18649 }, { "Julie Pozo de Miel", 18656 }, { "Jay Lemieux", 18655 }, { "Joven Blanchy", 18651 } } },
     } },
     [733] = { "5", "68-70", { -- CoTBlackMorass
+        { n = 2, nombre = "Cronolord Deja", npc = 17879 },
+        { n = 3, nombre = "Temporus", npc = 17880 },
+        { n = 4, nombre = "Aeonus", npc = 17881 },
         { n = 1, nombre = "El Portal Oscuro", x = 0.477, y = 0.743, piso = 0, miembros = { { "Medivh", 15608 } } },
     } },
     [730] = { "5", "68-70", { -- TempestKeepMechanar

@@ -54,7 +54,7 @@ local function Meter(f)
     for i, p in ipairs(f.pestanas) do
         p:ClearAllPoints()
         if i > 1 then p:SetPoint('TOPLEFT', f.pestanas[i - 1], 'TOPRIGHT', -16, 0)
-        elseif abajo then p:SetPoint('TOPLEFT', abajo[2], 'TOPRIGHT', 12, 0)
+        elseif abajo then p:SetPoint('TOPLEFT', abajo[1], 'TOPRIGHT', 12, 0)
         else p:SetPoint('TOPLEFT', marco, 'BOTTOMLEFT', 11, 2) end
     end
 end
@@ -89,6 +89,12 @@ local function PintarAbajo()
     if not (abajo and Guia.PintarPestana) then return end
     Guia.PintarPestana(abajo[1], not dentro)
     Guia.PintarPestana(abajo[2], dentro)
+    -- Dentro de la guía solo quedan Mapa, Mazmorras y Bandas, sin los botones del costado
+    if dentro then abajo[2]:Hide() else abajo[2]:Show() end
+    local costado = Mapa.pestanas
+    if costado then
+        if dentro then costado:Hide() elseif Mapa.panel and Mapa.panel:IsShown() then costado:Show() end
+    end
 end
 
 local function RefrescarBarra()
@@ -215,6 +221,10 @@ local function Crear()
         if MapaGrande() then VerGuia() else sueltaAlternar() end
     end)
     PintarAbajo()
+
+    if Mapa.pestanas then
+        Mapa.pestanas:HookScript('OnShow', function(self) if dentro then self:Hide() end end)
+    end
 
     -- El botón « de la barra vuelve a las tarjetas
     local subir = Mapa.ruta and Mapa.ruta.subir

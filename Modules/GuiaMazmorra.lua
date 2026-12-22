@@ -52,19 +52,36 @@ end
 -----------------------------------
 -- Jefes
 
--- Los mismos que se ven en el mapa (los que tienen sitio); si no hay ninguno, los que son criaturas
+-- Personajes de eventos que Atlas cuenta como jefes
+local DE_EVENTO = { 'Cromi', 'Festival lunar', 'Amor en el aire', 'El Portal Oscuro' }
+
+local function DeEvento(e)
+    for _, texto in ipairs(DE_EVENTO) do
+        if e.nombre:find(texto, 1, true) then return true end
+    end
+end
+
+-- Los jefes de verdad: los que están en el mapa o tienen retrato, botín o habilidades
 function Pagina.Jefes(mapa)
     local datos = DF.Jefes and DF.Jefes[mapa]
-    local lista, todos = {}, {}
+    local lista = {}
     if not datos then return lista end
-    local M = DF.Mapa
+    local M, H = DF.Mapa, DF.HabilidadesJefes
     for _, e in ipairs(datos[3]) do
         local x
         if M and M.PosicionJefe then x = M.PosicionJefe(mapa, e) else x = e.x end
-        if x then lista[#lista + 1] = e end
-        if e.npc or e.miembros then todos[#todos + 1] = e end
+        local sabido = (DF.RetratosJefes and DF.RetratosJefes[mapa] and DF.RetratosJefes[mapa][e.n])
+            or (DF.BotinJefes and DF.BotinJefes[mapa] and DF.BotinJefes[mapa][e.n])
+            or (H and H.por and e.npc and H.por[e.npc])
+        if (x or sabido) and not DeEvento(e) then lista[#lista + 1] = e end
     end
-    return #lista > 0 and lista or todos
+    -- Sin datos de ninguno: las criaturas de la lista
+    if #lista == 0 then
+        for _, e in ipairs(datos[3]) do
+            if (e.npc or e.miembros) and not DeEvento(e) then lista[#lista + 1] = e end
+        end
+    end
+    return lista
 end
 
 local function Busto(mapa, e)
