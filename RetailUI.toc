@@ -166,6 +166,7 @@ Modules\Guia.lua
 # Página de cada mazmorra de la guía: jefes, ilustración y mapa; se puede quitar
 Modules\GuiaMazmorra.lua
 # La guía dentro de la ventana del mapa; se puede quitar
+Modules\GuiaPortada.lua
 Modules\MapaGuia.lua
 
 # Marcos de banda estilo Retail (créditos en README.md)

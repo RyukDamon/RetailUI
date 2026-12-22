@@ -14,7 +14,7 @@ DF.MapaGuia = Vista
 local ANCHO, ALTO = 784, 428          -- lo que ocupan las páginas de la guía
 local sueltaAlternar = Guia.Alternar
 local tapa, marco, dentro, boton
-local portada, hueco, viendo           -- la portada y el mapa que enseña
+local portada, viendo                  -- la portada y el mapa que enseña
 local puntos = {}                      -- dónde estaba cada pieza en su ventana
 
 local function Sonido() if PlaySound then PlaySound('igCharacterInfoTab') end end
@@ -100,11 +100,6 @@ end
 local function OcultarPortada()
     if not viendo then return end
     viendo = nil
-    local d = Guia.Ventana().libro.derecha
-    d:SetParent(Guia.Ventana().libro)
-    d:SetScale(1)
-    d:ClearAllPoints()
-    for _, a in ipairs(puntos[d] or {}) do d:SetPoint(unpack(a)) end
     portada:Hide()
     if boton then boton:SetChecked(false) end
 end
@@ -152,34 +147,16 @@ local function VerGuia()
 end
 Vista.VerGuia = VerGuia
 
--- La ilustración y la descripción sobre el mapa; los jefes, en el panel de al lado
+-- La portada sobre el mapa; los jefes, en el panel de al lado
 function Vista.VerPortada(mapa)
-    local f = Guia.Ventana()
-    local P = DF.GuiaMazmorra
-    if not (f and P and portada) then return end
+    if not (portada and DF.GuiaPortada) then return end
     Vista.VerMapa()
     if not WorldMapFrame:IsShown() then ShowUIPanel(WorldMapFrame) end
     if Mapa.IrAMapa then Mapa.IrAMapa(mapa) end
     if Mapa.CambiarModo then Mapa.CambiarModo('jefes') end
-    -- Se rellena la página de la mazmorra y se le toma prestado el lado derecho
-    P.Abrir(f, mapa)
-    f.libro:Hide()
-    f.pagina:Show()
-    local d = f.libro.derecha
-    if not puntos[d] then
-        puntos[d] = {}
-        for k = 1, d:GetNumPoints() do puntos[d][k] = { d:GetPoint(k) } end
-    end
     viendo = mapa
     portada:Show()
-    local arriba, abajo = portada:GetTop(), portada:GetBottom()
-    local escala = arriba and abajo and math.max(0.5, (arriba - abajo) / ALTO) or 1
-    d:SetParent(hueco)
-    d:SetScale(escala)
-    d:ClearAllPoints()
-    d:SetPoint('CENTER', hueco, 'CENTER', 0, 0)
-    d:SetFrameLevel(hueco:GetFrameLevel() + 2)
-    d:Show()
+    DF.GuiaPortada.Mostrar(mapa)
     if boton then boton:SetChecked(true) end
 end
 
@@ -269,13 +246,10 @@ local function Crear()
     portada:SetFrameStrata('DIALOG')
     portada:SetFrameLevel(1)
     portada:EnableMouse(true)
-    local hoja = portada:CreateTexture(nil, 'BACKGROUND')
-    hoja:SetAllPoints()
-    hoja:SetTexture('Interface\\AddOns\\RetailUI\\Textures\\Guia\\Libro')
-    hoja:SetTexCoord(0.3833, 0.7666, 0, 0.830078125)
-    hueco = CreateFrame('Frame', nil, portada)
-    hueco:SetAllPoints()
     portada:Hide()
+    if DF.GuiaPortada then
+        DF.GuiaPortada.Crear(portada, function() Sonido(); OcultarPortada() end)
+    end
 
     -- El botón del libro, con los del costado
     local c = Mapa.pestanas
