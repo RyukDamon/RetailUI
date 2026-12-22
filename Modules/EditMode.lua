@@ -82,7 +82,10 @@ local ELEMENTOS = {
     { clave = 'micro', nombre = 'Micromenú', marco = 'pUiMicroMenu', region = MICRO, soloRaton = true },
     { clave = 'bags', nombre = 'Bolsas', marco = 'MainMenuBarBackpackButton', region = BOLSAS, escala = BOLSAS, padre = 'micro',
         soloRaton = true },
-    { clave = 'castbar', nombre = 'Barra de lanzamiento', marco = 'ImprovedUICastBar' },
+    -- Con la franja del nombre del hechizo, que va debajo y no es hija de la barra
+    { clave = 'castbar', nombre = 'Barra de lanzamiento', marco = 'ImprovedUICastBar',
+        region = { 'ImprovedUICastBar', 'ImprovedUICastbarNameBackgroundFrame' },
+        escala = { 'ImprovedUICastBar', 'ImprovedUICastbarNameBackgroundFrame' } },
 
     -- margen: lo que dibuja fuera de su marco (las barras del seguimiento Retail salen 30 a la izquierda)
     { clave = 'quests', nombre = 'Misiones', marco = 'WatchFrame', libre = true, mantenerTamano = true, margen = { 30, 4, 2, 0 } },
@@ -221,6 +224,25 @@ local PREDETERMINADO = {
 
 local Aviso = DF.Herramientas.Aviso
 
+-- El cuadro de la barra de lanzamiento pasó a incluir el nombre del hechizo (15 más
+-- abajo): las posiciones ya guardadas se pasan a la medida nueva para que no se muevan
+function Editor.CastbarConNombre(perfil)
+    if perfil.castbarConNombre then return end
+    perfil.castbarConNombre = true
+    local conf = perfil.marcos.castbar
+    if not conf then return end
+    local alto = 15 * (conf.escala or 1)
+    if conf.pegadoA then
+        conf.dy = math.floor(conf.dy - alto + 0.5)
+    elseif conf.punto and not conf.punto:find('TOP') then
+        conf.y = math.floor(conf.y - (conf.punto:find('BOTTOM') and alto or alto / 2) + 0.5)
+    end
+    -- Lo que iba pegado a ella se mide desde su borde de abajo, que ahora está más abajo
+    for _, otro in pairs(perfil.marcos) do
+        if otro.pegadoA == 'castbar' then otro.dy = math.floor(otro.dy + alto + 0.5) end
+    end
+end
+
 local function Iniciar()
     if db then return true end
     if not DF.db then return false end
@@ -245,6 +267,7 @@ local function Iniciar()
         if not db.misiones.ancho then db.misiones = Copiar(PREDETERMINADO.misiones) end
         db.versionPredeterminado = VERSION_PREDETERMINADO
     end
+    Editor.CastbarConNombre(db)
     -- Al pasar de barras de Retail a las del juego (o al revés) se guarda el lugar de
     -- las barras del modo que se deja y se trae el del otro (o su lugar de fábrica)
     local modo = (RetailUI_Apagada and RetailUI_Apagada('Barras')) and 'juego' or 'retail'
