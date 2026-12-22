@@ -111,6 +111,180 @@ local function Caja(padre, nombre, ancho)
     return c
 end
 
+-----------------------------------
+-- Buscador: todo lo que tienes que coincida con lo escrito
+
+local MAX_RESULTADOS = 8
+local ACENTOS = { ['á'] = 'a', ['é'] = 'e', ['í'] = 'i', ['ó'] = 'o', ['ú'] = 'u', ['ü'] = 'u', ['ñ'] = 'n',
+    ['Á'] = 'a', ['É'] = 'e', ['Í'] = 'i', ['Ó'] = 'o', ['Ú'] = 'u', ['Ü'] = 'u', ['Ñ'] = 'n' }
+
+-- Sin mayúsculas ni acentos, para que "vampirico" encuentre "vampírico"
+local function Simple(t)
+    return (t:gsub('\195[\128-\191]', ACENTOS):lower())
+end
+
+-- Libro de hechizos, talentos, piezas puestas, objetos de las bolsas con uso y efectos vistos
+local function TodoLoTuyo()
+    local lista, nombres = {}, {}
+    local function Sumar(nombre, clase, textura, entrada)
+        if nombre and not nombres[nombre] then
+            nombres[nombre] = true
+            lista[#lista + 1] = { nombre = nombre, clase = clase, textura = textura or SIN_ICONO, entrada = entrada }
+        end
+    end
+    for t = 1, GetNumSpellTabs and GetNumSpellTabs() or 0 do
+        local _, _, desde, cuantos = GetSpellTabInfo(t)
+        for i = desde + 1, desde + cuantos do
+            local nombre = GetSpellName(i, 'spell')
+            if nombre then
+                local textura = GetSpellTexture(i, 'spell')
+                if IsPassiveSpell(i, 'spell') then
+                    Sumar(nombre, 'Pasivo', textura, { tipo = 'efecto', nombre = nombre, textura = textura })
+                else
+                    Sumar(nombre, 'Poder', textura, { tipo = 'hechizo', nombre = nombre })
+                end
+            end
+        end
+    end
+    for t = 1, GetNumTalentTabs and GetNumTalentTabs() or 0 do
+        for i = 1, GetNumTalents(t) do
+            local nombre, textura, _, _, rango = GetTalentInfo(t, i)
+            if rango and rango > 0 then
+                Sumar(nombre, 'Talento', textura, { tipo = 'efecto', nombre = nombre, textura = textura })
+            end
+        end
+    end
+    for ranura = 1, 19 do
+        local enlace = GetInventoryItemLink('player', ranura)
+        if enlace then
+            Sumar(enlace:match('%[(.-)%]'), RANURAS[ranura] or 'Equipo', GetInventoryItemTexture('player', ranura),
+                { tipo = 'ranura', ranura = ranura })
+        end
+    end
+    for bolsa = 0, 4 do
+        for hueco = 1, GetContainerNumSlots and GetContainerNumSlots(bolsa) or 0 do
+            local enlace = GetContainerItemLink(bolsa, hueco)
+            local id = enlace and tonumber(enlace:match('item:(%d+)'))
+            if id and GetItemSpell(enlace) then
+                Sumar(enlace:match('%[(.-)%]'), 'Objeto', GetItemIcon(id), { tipo = 'objeto', id = id })
+            end
+        end
+    end
+    for nombre, textura in pairs(Combate.Vistos()) do
+        Sumar(nombre, 'Efecto', textura, { tipo = 'efecto', nombre = nombre, textura = textura })
+    end
+    return lista
+end
+
+-- Los que empiezan por lo escrito van primero; el resto, por orden alfabético
+function Combate.Buscar(texto)
+    local buscado = Simple(strtrim(texto or ''))
+    local salida = {}
+    if buscado == '' then return salida end
+    for _, r in ipairs(TodoLoTuyo()) do
+        local donde = Simple(r.nombre):find(buscado, 1, true)
+        if donde then
+            r.primero = donde == 1
+            salida[#salida + 1] = r
+        end
+    end
+    table.sort(salida, function(a, b)
+        if a.primero ~= b.primero then return a.primero end
+        return a.nombre < b.nombre
+    end)
+    return salida
+end
+
+local encontrados, desde = {}, 0
+
+local function PintarResultados()
+    local lista = ventana.resultados
+    desde = math.max(0, math.min(desde, #encontrados - MAX_RESULTADOS))
+    local puestos = {}
+    for _, e in ipairs(Combate.Lista()) do puestos[Combate.Clave(e)] = true end
+    for i = 1, MAX_RESULTADOS do
+        local f, r = lista.filas[i], encontrados[i + desde]
+        if r then
+            f.resultado = r
+            f.icono:SetTexture(r.textura)
+            f.nombre:SetText(r.nombre)
+            f.clase:SetText(puestos[Combate.Clave(r.entrada)] and '|cff33ff33en la barra|r' or r.clase)
+            f:Show()
+        else
+            f.resultado = nil
+            f:Hide()
+        end
+    end
+    if #encontrados > 0 then
+        lista:SetHeight(math.min(#encontrados, MAX_RESULTADOS) * 20 + 10)
+        lista:Show()
+    else
+        lista:Hide()
+    end
+end
+
+local function Buscado()
+    encontrados, desde = Combate.Buscar(ventana.caja:GetText()), 0
+    PintarResultados()
+end
+
+local function Elegido(entrada)
+    Combate.Agregar(entrada)
+    ventana.caja:SetText('')
+    ventana.caja:ClearFocus()
+    encontrados = {}
+    ventana.resultados:Hide()
+    Refrescar()
+end
+
+-- Intro o Agregar: el primer resultado; si no hay ninguno, un efecto con ese nombre
+local function Escrito()
+    local nombre = strtrim(ventana.caja:GetText() or '')
+    if nombre == '' then return end
+    local r = Combate.Buscar(nombre)[1]
+    Elegido(r and r.entrada or { tipo = 'efecto', nombre = nombre })
+end
+
+local function CrearResultados(caja)
+    local lista = CreateFrame('Frame', 'DFPoderesResultados', ventana)
+    lista:SetWidth(320)
+    lista:SetPoint('TOPLEFT', caja, 'BOTTOMLEFT', -6, -2)
+    lista:SetFrameStrata('TOOLTIP')
+    lista:SetClampedToScreen(true)
+    lista:SetBackdrop({ bgFile = 'Interface\\Buttons\\WHITE8X8', edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+        edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    lista:SetBackdropColor(0.05, 0.05, 0.05, 1)
+    lista:EnableMouse(true)
+    lista:EnableMouseWheel(true)
+    lista:SetScript('OnMouseWheel', function(_, d)
+        desde = desde - d
+        PintarResultados()
+    end)
+    lista.filas = {}
+    for i = 1, MAX_RESULTADOS do
+        local f = CreateFrame('Button', nil, lista)
+        f:SetWidth(310)
+        f:SetHeight(20)
+        f:SetPoint('TOPLEFT', 5, -5 - (i - 1) * 20)
+        f:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+        f.icono = f:CreateTexture(nil, 'ARTWORK')
+        f.icono:SetWidth(18)
+        f.icono:SetHeight(18)
+        f.icono:SetPoint('LEFT', 0, 0)
+        f.clase = f:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+        f.clase:SetPoint('RIGHT', -4, 0)
+        f.nombre = f:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+        f.nombre:SetPoint('LEFT', 24, 0)
+        f.nombre:SetWidth(210)
+        f.nombre:SetHeight(12)
+        f.nombre:SetJustifyH('LEFT')
+        f:SetScript('OnClick', function(self) if self.resultado then Elegido(self.resultado.entrada) end end)
+        lista.filas[i] = f
+    end
+    lista:Hide()
+    return lista
+end
+
 local function CrearFila(i)
     local f = CreateFrame('Frame', nil, ventana)
     f:SetWidth(408)
@@ -233,18 +407,20 @@ local function Crear()
     Texto(ventana, 'GameFontNormalSmall', 18, -338, 'Para agregar (poderes, piezas puestas y efectos que ya te saltaron)')
     for i = 1, COLUMNAS * FILAS_REJILLA do ventana.iconos[i] = CrearIcono(i) end
 
-    -- Un efecto que todavía no te ha saltado se puede escribir a mano
-    Texto(ventana, 'GameFontHighlightSmall', 18, -468, 'Efecto por nombre:')
-    local caja = Caja(ventana, 'DFPoderesNombre', 200)
-    caja:SetPoint('TOPLEFT', 140, -462)
-    local function Escrito()
-        local nombre = strtrim(caja:GetText() or '')
-        if nombre ~= '' then Combate.Agregar({ tipo = 'efecto', nombre = nombre }) end
-        caja:SetText('')
-        caja:ClearFocus()
-        Refrescar()
-    end
+    -- Buscador; lo que todavía no aparezca se agrega con su nombre exacto
+    Texto(ventana, 'GameFontHighlightSmall', 18, -468, 'Buscar para agregar:')
+    local caja = Caja(ventana, 'DFPoderesNombre', 190)
+    caja:SetPoint('TOPLEFT', 146, -462)
+    ventana.caja = caja
+    ventana.resultados = CrearResultados(caja)
+    caja:SetScript('OnTextChanged', Buscado)
     caja:SetScript('OnEnterPressed', Escrito)
+    caja:SetScript('OnEscapePressed', function(self)
+        self:SetText('')
+        self:ClearFocus()
+        ventana.resultados:Hide()
+    end)
+    ventana:SetScript('OnHide', function() ventana.resultados:Hide() end)
     local agregar = DF.Herramientas.BotonTexto(ventana, 'Agregar', 80, Escrito)
     agregar:SetPoint('TOPLEFT', 346, -461)
     local restablecer = DF.Herramientas.BotonTexto(ventana, 'Restablecer', 110, function() Combate.Restablecer(); Refrescar() end,
