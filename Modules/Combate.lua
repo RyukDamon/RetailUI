@@ -342,6 +342,15 @@ function Combate.Mover(i, paso)
     Combate.Actualizar()
 end
 
+-- Lleva la entrada i al puesto j; las de en medio se corren una
+function Combate.MoverA(i, j)
+    if not Iniciar() then return end
+    local lista = Propia()
+    if i == j or not lista[i] or not lista[j] then return end
+    table.insert(lista, j, table.remove(lista, i))
+    Combate.Actualizar()
+end
+
 function Combate.Interna(i, segundos)
     if not Iniciar() then return end
     local e = Propia()[i]

@@ -285,12 +285,72 @@ local function CrearResultados(caja)
     return lista
 end
 
+-----------------------------------
+-- Ordenar arrastrando una fila
+
+local arrastre   -- índice de la entrada que se está llevando
+
+-- Puesto de la lista que está bajo el ratón (se queda en los visibles, o uno más allá
+-- del borde para que la lista vaya corriendo)
+local function Destino()
+    local total = #Combate.Lista()
+    local _, y = GetCursorPosition()
+    y = y / ventana:GetEffectiveScale()
+    local arriba = ventana.filas[1]:GetTop()
+    if not arriba then return arrastre end
+    local n = math.floor((arriba - y) / 23) + 1
+    n = math.max(0, math.min(n, FILAS + 1)) + desplazado
+    return math.max(1, math.min(n, total))
+end
+
+local function Marcar(n)
+    local f = ventana.filas[n - desplazado]
+    ventana.marca:ClearAllPoints()
+    if not f then ventana.marca:Hide(); return end
+    -- La línea va donde quedará: debajo si baja, encima si sube
+    ventana.marca:SetPoint('CENTER', f, n > arrastre and 'BOTTOM' or 'TOP', 0, 0)
+    ventana.marca:Show()
+end
+
+local espera = 0
+local function Siguiendo(_, dt)
+    local n = Destino()
+    espera = espera + (dt or 0)
+    if espera > 0.12 and (n <= desplazado or n > desplazado + FILAS) then
+        espera = 0
+        desplazado = n <= desplazado and n - 1 or n - FILAS
+        Refrescar()
+    end
+    Marcar(n)
+end
+
+local function Empezar(f)
+    if GetCursorInfo() then return end
+    arrastre, espera = f.indice, 0
+    f:SetAlpha(0.4)
+    ventana.motor:SetScript('OnUpdate', Siguiendo)
+end
+
+local function Terminar(f)
+    if not arrastre then return end
+    local de, a = arrastre, Destino()
+    arrastre = nil
+    f:SetAlpha(1)
+    ventana.motor:SetScript('OnUpdate', nil)
+    ventana.marca:Hide()
+    Combate.MoverA(de, a)
+    Refrescar()
+end
+
 local function CrearFila(i)
     local f = CreateFrame('Frame', nil, ventana)
     f:SetWidth(408)
     f:SetHeight(22)
     f:SetPoint('TOPLEFT', 16, -100 - (i - 1) * 23)
     Arrastrable(f)
+    f:RegisterForDrag('LeftButton')
+    f:SetScript('OnDragStart', Empezar)
+    f:SetScript('OnDragStop', Terminar)
     f.icono = f:CreateTexture(nil, 'ARTWORK')
     f.icono:SetWidth(20)
     f.icono:SetHeight(20)
@@ -414,7 +474,7 @@ local function Crear()
     ventana.titulo:SetPoint('TOP', 0, -7)
     ventana.titulo:SetText('Elegir poderes')
     local guia = Texto(ventana, 'GameFontHighlightSmall', 18, -36,
-        'Arrastra aquí un hechizo del libro, una pieza puesta o un objeto de las bolsas. Cada especialización guarda su propia barra.')
+        'Arrastra aquí un hechizo del libro, una pieza puesta o un objeto de las bolsas. Para ordenar, arrastra una fila. Cada especialización guarda su barra.')
     guia:SetWidth(404)
     guia:SetJustifyH('LEFT')
     ventana.enBarra = Texto(ventana, 'GameFontNormalSmall', 18, -82)
@@ -423,6 +483,15 @@ local function Crear()
     columna:SetPoint('TOP', ventana, 'TOPRIGHT', -151, -82)
     ventana.filas, ventana.iconos = {}, {}
     for i = 1, FILAS do ventana.filas[i] = CrearFila(i) end
+    ventana.motor = CreateFrame('Frame', nil, ventana)
+    local capa = CreateFrame('Frame', nil, ventana)
+    capa:SetAllPoints()
+    capa:SetFrameLevel(ventana:GetFrameLevel() + 8)
+    ventana.marca = capa:CreateTexture(nil, 'OVERLAY')
+    ventana.marca:SetTexture(1, 0.82, 0, 1)
+    ventana.marca:SetWidth(408)
+    ventana.marca:SetHeight(2)
+    ventana.marca:Hide()
     Texto(ventana, 'GameFontNormalSmall', 18, -338, 'Para agregar (poderes, piezas puestas y efectos que ya te saltaron)')
     for i = 1, COLUMNAS * FILAS_REJILLA do ventana.iconos[i] = CrearIcono(i) end
 
