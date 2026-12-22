@@ -1,5 +1,5 @@
 -- Qué efecto dispara cada abalorio, anillo o encantamiento, y cada cuánto puede volver a saltar.
--- Datos de LibInternalCooldowns-1.0 (la librería de SexyCooldown); la Filacteria, añadida aparte.
+-- Datos de LibInternalCooldowns-1.0 (la librería de SexyCooldown); la Filacteria y el Catalejo de Muradin, añadidos aparte.
 local addon = select(2, ...)
 
 -- hechizo del efecto = objetos que lo disparan
@@ -69,6 +69,8 @@ addon.PROCS_OBJETO = {
     [71560] = { 50363 },
     [71561] = { 50363 },
     [71584] = { 50358 },
+    [71570] = { 50340 },   -- Catalejo de Muradin: cargas que se acumulan
+    [71572] = { 50345 },   -- Catalejo de Muradin (heroico)
     [71601] = { 50353 },
     [71605] = { 50360 },
     [71610] = { 50359 },
@@ -114,6 +116,8 @@ addon.PROCS_INTERNA = {
     [71559] = 105,
     [71560] = 105,
     [71561] = 105,
+    [71570] = 0,           -- sin reutilización: se ve mientras dura, con sus cargas
+    [71572] = 0,
     [71605] = 100,
     [71636] = 100,
     [72412] = 60,
