@@ -108,14 +108,17 @@ local function OrdenarBeneficios()
         -- Los consolidados van dentro de su propio recuadro: el juego los coloca
         if b and not b.consolidated and b:GetParent() ~= ConsolidatedBuffsContainer then
             if plegado and Largo(b) then
+                -- No ocupa casilla: así los cortos quedan juntos, sin huecos
                 b:Hide()
-            elseif i < maximo then
-                if plegado then b:Show() end
-                ColocarAura(b, 'buffs', i)
             else
-                b:Hide()
+                if i < maximo then
+                    if plegado then b:Show() end
+                    ColocarAura(b, 'buffs', i)
+                else
+                    b:Hide()
+                end
+                i = i + 1
             end
-            i = i + 1
         end
     end
     -- La flecha para ocultar los beneficios va al costado del primer icono
