@@ -185,6 +185,14 @@ end
 -----------------------------------
 -- Barras que solo se ven al pasar el mouse
 
+-- Lo que dibuja la barra principal además de sus botones: gárgolas y flechas, borde,
+-- fondo y separadores. No se puede apagar pUiMainBar entera porque de ella cuelgan las demás.
+local function AlfaAdornos(alfa)
+    local partes = { pUiMainBarArt, pUiMainBar and pUiMainBar.BorderArt, pUiMainBar and pUiMainBar.Background }
+    for _, parte in pairs(partes) do parte:SetAlpha(alfa) end
+    for _, divisor in ipairs(addon and addon.divisoresBarra or {}) do divisor:SetAlpha(alfa) end
+end
+
 local desvanecer = CreateFrame('Frame')
 local espera = 0
 
@@ -276,7 +284,7 @@ desvanecer:SetScript('OnUpdate', function(_, transcurrido)
                     local boton = _G[nombre]
                     if boton then boton:SetAlpha(alfa) end
                 end
-                if e.clave == 'mainbar' and pUiMainBarArt then pUiMainBarArt:SetAlpha(alfa) end
+                if e.clave == 'mainbar' then AlfaAdornos(alfa) end
             end
         elseif e.chat or e.clave == 'quests' then
             local c = e.chat and S.db.chats[e.clave] or (e.clave == 'quests' and S.db.misiones)

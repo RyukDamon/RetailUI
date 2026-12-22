@@ -130,6 +130,12 @@ addon.functions.SetThreeSlice = function(button)
 	parent.divider_mid:SetPoint('CENTER', parent.divider_top, 0, -15)
 	parent.divider_mid:SetPoint('CENTER', parent.divider_bottom, 0, 15)
 	parent.divider_mid:set_atlas('!ui-hud-actionbar-frame-divider-threeslice-center', true)
+
+	-- Se apuntan todos: cada botón pisa los campos de arriba, y para ocultar la barra hacen falta
+	addon.divisoresBarra = addon.divisoresBarra or {}
+	for _, divisor in ipairs({ parent.divider_top, parent.divider_mid, parent.divider_bottom }) do
+		table.insert(addon.divisoresBarra, divisor)
+	end
 end
 
 addon.functions.SetNumPagesButton = function(self, parent, direct, yOffset)
