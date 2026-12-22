@@ -259,11 +259,29 @@ local function Visible(e)
 end
 Botin.Visible = Visible
 
+-- Tamaño y dificultad de la estancia: "10", "25 H", "5 H"; nil fuera de una
+local function Banda()
+    if not GetInstanceInfo then return end
+    local _, tipo, dificultad, _, jugadores, dinamica, esDinamica = GetInstanceInfo()
+    if tipo ~= 'raid' and tipo ~= 'party' then return end
+    local heroico
+    if tipo == 'party' then
+        heroico = dificultad == 2
+    elseif esDinamica then
+        heroico = dinamica == 1 -- Corona de Hielo y Sagrario Rubí
+    else
+        heroico = (dificultad or 0) >= 3
+    end
+    return tostring(jugadores) .. (heroico and ' H' or '')
+end
+
 local function Nueva(enlace, modo)
     local e = {
         hora = time(), zona = GetRealZoneText and GetRealZoneText() or '', jefe = JefePara(enlace),
-        enlace = enlace, modo = modo, tiradas = {},
+        enlace = enlace, modo = modo, tiradas = {}, banda = Banda(), pj = UnitName('player'),
     }
+    -- La limpieza no se parte al cambiar entre normal y heroico entre jefes
+    if e.banda and e.jefe:find('^Limpieza') then e.banda = e.banda:gsub(' H$', '') end
     table.insert(historial, 1, e)
     while #historial > (db.maximo or 300) do table.remove(historial) end
     -- Cayó algo nuevo: la ventana aparece sola
@@ -482,9 +500,14 @@ local function Color(nombre, clase)
     return nombre
 end
 
--- Un encuentro: el mismo jefe el mismo día
+-- Un encuentro: el mismo jefe el mismo día, en el mismo tamaño y dificultad y con
+-- el mismo personaje (así la 10 y la 25 no se juntan)
 local function Clave(e)
-    return (e.jefe or '?') .. date(' %d/%m', e.hora)
+    return (e.jefe or '?') .. date(' %d/%m ', e.hora) .. (e.banda or '') .. ' ' .. (e.pj or '')
+end
+
+local function Titulo(x)
+    return x.jefe .. (x.banda and (' (' .. x.banda .. ')') or '')
 end
 
 local function Encuentros()
@@ -493,7 +516,7 @@ local function Encuentros()
         local k = Clave(e)
         if Visible(e) and not vistos[k] then
             vistos[k] = true
-            lista[#lista + 1] = { clave = k, jefe = e.jefe or '?', hora = e.hora }
+            lista[#lista + 1] = { clave = k, jefe = e.jefe or '?', hora = e.hora, banda = e.banda }
         end
     end
     return lista
@@ -679,7 +702,7 @@ local function CrearVentana()
             if i > 30 then break end
             local info = UIDropDownMenu_CreateInfo()
             local clave = x.clave
-            info.text = x.jefe .. '  |cff999999' .. date('%d/%m %H:%M', x.hora) .. '|r'
+            info.text = Titulo(x) .. '  |cff999999' .. date('%d/%m %H:%M', x.hora) .. '|r'
             info.checked = clave == actual
             info.func = function() encuentro = clave; v.detalle.entrada = nil; v.detalle:Hide(); v:Refrescar() end
             UIDropDownMenu_AddButton(info)
@@ -783,7 +806,7 @@ local function CrearVentana()
         local filas, actual = Filas()
         local primero
         for _, x in ipairs(Encuentros()) do if x.clave == actual then primero = x end end
-        UIDropDownMenu_SetText(self.menu, primero and (primero.jefe .. '  |cff999999' .. date('%H:%M', primero.hora) .. '|r') or 'Sin jefes todavía')
+        UIDropDownMenu_SetText(self.menu, primero and (Titulo(primero) .. '  |cff999999' .. date('%H:%M', primero.hora) .. '|r') or 'Sin jefes todavía')
         self.vacio:SetText(#filas == 0 and 'Aquí se muestran las tiradas de botín de mazmorras y bandas' or '')
         -- El desplegable sigue el ancho de la ventana
         local ancho = self:GetWidth()
@@ -865,7 +888,7 @@ function Botin.Lineas()
         if r.entrada then lineas[#lineas + 1] = r.entrada.enlace .. ': ' .. ResultadoPlano(r.entrada) end
     end
     if #lineas == 0 then return {} end
-    table.insert(lineas, 1, 'Retail UI - Botín de ' .. (cabecera and cabecera.jefe or '?')
+    table.insert(lineas, 1, 'Retail UI - Botín de ' .. (cabecera and Titulo(cabecera) or '?')
         .. (cabecera and (' (' .. date('%H:%M', cabecera.hora) .. ')') or '') .. ':')
     return lineas
 end
