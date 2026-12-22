@@ -6,7 +6,8 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local ChatCorto = {}
 DF.ChatCorto = ChatCorto
 
-local PREDETERMINADO = { activado = true, repetidos = true, minutos = 5, historial = true, iconos = true, emojis = true, contorno = true }
+local PREDETERMINADO = { activado = true, repetidos = true, minutos = 5, historial = true, iconos = true, emojis = true, contorno = true,
+    canalesClaros = true, color = { 1, 1, 1 } }
 local db
 
 -- Letra para los canales con nombre (hermandad, grupo, banda...)
@@ -110,13 +111,26 @@ local function Contorno()
     end
 end
 
+-- Los canales pueden salir en un color propio (blanco) para que resalten con el contorno.
+-- Se pinta solo al mostrar: no se cambian los colores guardados del juego
+local function EsDeCanal(texto)
+    if type(texto) ~= 'string' then return false end
+    local t = texto:lower()
+    return t:find('|hchannel:channel:', 1, true) ~= nil and t:find('|hplayer:', 1, true) ~= nil
+end
+
 local enganchados = {}
 local function Enganchar(marco)
     if not marco or enganchados[marco] then return end
     enganchados[marco] = true
     local original = marco.AddMessage
     marco.AddMessage = function(self, texto, ...)
+        local canal = db and db.canalesClaros and EsDeCanal(texto)
         if db and db.activado then texto = ChatCorto.Acortar(texto) end
+        if canal then
+            local c = db.color
+            return original(self, texto, c[1], c[2], c[3], select(4, ...))
+        end
         return original(self, texto, ...)
     end
 end
