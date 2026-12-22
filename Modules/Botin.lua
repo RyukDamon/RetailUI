@@ -123,6 +123,21 @@ local function JefeReciente()
     return jefeActual and GetTime() - jefeHora < 600 and jefeActual or nil
 end
 
+-- Nombres que la base o el servidor dan en inglés o escritos de dos maneras. Se
+-- aplica al anotar y al mostrar, así también se corrige lo que ya estaba guardado
+local ALIAS = {
+    ['Rotface'] = 'Carapútrea', ['Festergut'] = 'Panzachancro', ['Razorscale'] = 'Tajoescama',
+    ['Patchwerk'] = 'Remendejo', ['Meathook'] = 'Gancho', ['Grand Champions'] = 'Grandes Campeones',
+    ['Chrono-Lord Epoch'] = 'Cronolord Época', ['Ingvar the Plunderer'] = 'Ingvar el Desvalijador',
+    ['Varos Cloudstrider'] = 'Varos Zancanubes', ['Guardian-Ley Eregos'] = 'Guardián-Ley Eregos',
+    ['Reina de sangre Lana’thel'] = "Reina de Sangre Lana'thel", ['Devoradora de almas'] = 'Devoraalmas',
+}
+local function Nombre(n)
+    n = n and n:gsub('%s+$', '')
+    return n and (ALIAS[n] or n)
+end
+Botin.Nombre = Nombre
+
 -- ¿Está ese nombre entre los jefes de la base?
 local nombres
 local function EsNombreDeJefe(nombre)
@@ -130,14 +145,14 @@ local function EsNombreDeJefe(nombre)
     if not base then return true end
     if not nombres then
         nombres = {}
-        for _, n in pairs(base.jefes) do nombres[n] = true end
+        for _, n in pairs(base.jefes) do nombres[n] = true; nombres[Nombre(n)] = true end
     end
     return nombres[nombre] == true
 end
 
 local function Derrotado(nombre)
     if not nombre or nombre == '' then return end
-    jefeActual, jefeHora = nombre, GetTime()
+    jefeActual, jefeHora = Nombre(nombre), GetTime()
 end
 Botin.Derrotado = Derrotado
 
@@ -167,7 +182,7 @@ local function JefeDeObjeto(enlace)
     local id = tonumber(IdObjeto(enlace) or '')
     local n = base and id and base.objetos[id]
     -- "Anub'arak H" es el mismo jefe en heroico
-    return n and base.jefes[n] and (base.jefes[n]:gsub(' H$', ''):gsub('%s+$', ''))
+    return n and base.jefes[n] and Nombre((base.jefes[n]:gsub(' H$', '')))
 end
 Botin.JefeDeObjeto = JefeDeObjeto
 
@@ -503,11 +518,11 @@ end
 -- Un encuentro: el mismo jefe el mismo día, en el mismo tamaño y dificultad y con
 -- el mismo personaje (así la 10 y la 25 no se juntan)
 local function Clave(e)
-    return (e.jefe or '?') .. date(' %d/%m ', e.hora) .. (e.banda or '') .. ' ' .. (e.pj or '')
+    return (Nombre(e.jefe) or '?') .. date(' %d/%m ', e.hora) .. (e.banda or '') .. ' ' .. (e.pj or '')
 end
 
 local function Titulo(x)
-    return x.jefe .. (x.banda and (' (' .. x.banda .. ')') or '')
+    return (Nombre(x.jefe) or '?') .. (x.banda and (' (' .. x.banda .. ')') or '')
 end
 
 local function Encuentros()
@@ -516,11 +531,44 @@ local function Encuentros()
         local k = Clave(e)
         if Visible(e) and not vistos[k] then
             vistos[k] = true
-            lista[#lista + 1] = { clave = k, jefe = e.jefe or '?', hora = e.hora, banda = e.banda }
+            lista[#lista + 1] = { clave = k, jefe = e.jefe or '?', hora = e.hora, banda = e.banda, zona = e.zona, pj = e.pj }
         end
     end
     return lista
 end
+
+-- La lista de arriba va ordenada por noche: un grupo por estancia, tamaño, día y
+-- personaje, con sus jefes dentro y la limpieza al final
+local function Grupos()
+    local grupos, por = {}, {}
+    for _, x in ipairs(Encuentros()) do
+        local zona = x.zona
+        if not zona or zona == '' then zona = 'Sin zona' end
+        local tam = x.banda and x.banda:gsub(' H$', '')
+        local k = zona .. date(' %d/%m ', x.hora) .. (tam or '') .. ' ' .. (x.pj or '')
+        local g = por[k]
+        if not g then
+            local titulo = zona .. (tam and (' (' .. tam .. ')') or '') .. ' - ' .. date('%d/%m', x.hora)
+            if x.pj and x.pj ~= UnitName('player') then titulo = titulo .. ' - ' .. x.pj end
+            g = { clave = k, titulo = titulo, encuentros = {}, limpieza = {} }
+            por[k] = g
+            grupos[#grupos + 1] = g
+        end
+        local nombre = Nombre(x.jefe)
+        local limpieza = nombre:find('^Limpieza') ~= nil
+        if limpieza then nombre = 'Limpieza' elseif nombre == x.zona then nombre = 'Sin jefe identificado' end
+        local texto = nombre .. ((x.banda and x.banda:find(' H$')) and ' |cffff6060H|r' or '')
+            .. '  |cff999999' .. date('%H:%M', x.hora) .. '|r'
+        local lista = limpieza and g.limpieza or g.encuentros
+        lista[#lista + 1] = { clave = x.clave, texto = texto }
+    end
+    for _, g in ipairs(grupos) do
+        for _, x in ipairs(g.limpieza) do g.encuentros[#g.encuentros + 1] = x end
+        g.limpieza = nil
+    end
+    return grupos
+end
+Botin.Grupos = Grupos
 
 local function Resultado(e)
     if e.todosPasaron then return '|cff999999Todos pasaron|r' end
@@ -696,16 +744,48 @@ local function CrearVentana()
     v.menu = CreateFrame('Frame', 'DFBotinFiltro', v, 'UIDropDownMenuTemplate')
     v.menu:SetPoint('TOPLEFT', -8, -30)
     UIDropDownMenu_SetWidth(v.menu, 250)
-    UIDropDownMenu_Initialize(v.menu, function()
-        local _, actual, lista = Filas()
-        for i, x in ipairs(lista) do
-            if i > 30 then break end
+    -- La última noche, a la vista; las anteriores, cada una en su submenú
+    UIDropDownMenu_Initialize(v.menu, function(_, nivel)
+        nivel = nivel or 1
+        local _, actual = Filas()
+        local grupos = Grupos()
+        local function Titular(texto)
             local info = UIDropDownMenu_CreateInfo()
-            local clave = x.clave
-            info.text = Titulo(x) .. '  |cff999999' .. date('%d/%m %H:%M', x.hora) .. '|r'
-            info.checked = clave == actual
-            info.func = function() encuentro = clave; v.detalle.entrada = nil; v.detalle:Hide(); v:Refrescar() end
-            UIDropDownMenu_AddButton(info)
+            info.text, info.isTitle, info.notCheckable = texto, true, true
+            UIDropDownMenu_AddButton(info, nivel)
+        end
+        local function Jefes(g)
+            for i, x in ipairs(g.encuentros) do
+                if i > 30 then break end
+                local info = UIDropDownMenu_CreateInfo()
+                local clave = x.clave
+                info.text = x.texto
+                info.checked = clave == actual
+                info.func = function()
+                    encuentro = clave; v.detalle.entrada = nil; v.detalle:Hide(); v:Refrescar()
+                    if CloseDropDownMenus then CloseDropDownMenus() end
+                end
+                UIDropDownMenu_AddButton(info, nivel)
+            end
+        end
+        if nivel > 1 then
+            for _, g in ipairs(grupos) do
+                if g.clave == UIDROPDOWNMENU_MENU_VALUE then Jefes(g) end
+            end
+            return
+        end
+        if not grupos[1] then return end
+        Titular(grupos[1].titulo)
+        Jefes(grupos[1])
+        if grupos[2] then Titular('Anteriores') end
+        for i = 2, math.min(#grupos, 15) do
+            local g = grupos[i]
+            local info = UIDropDownMenu_CreateInfo()
+            info.text, info.value, info.hasArrow = g.titulo, g.clave, true
+            for _, x in ipairs(g.encuentros) do
+                if x.clave == actual then info.checked = true end
+            end
+            UIDropDownMenu_AddButton(info, nivel)
         end
     end)
 
