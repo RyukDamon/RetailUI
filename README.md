@@ -119,6 +119,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - Retratos, habilidades y botín de jefes que faltaban (`Datos\JefesExtra.lua`): de RetailJournal335.
 - **Blizzard Entertainment**: el arte de la Guía de aventuras (`Textures\Guia`: tarjetas, ilustraciones, fondos, el libro y la hoja del diario) es el de Retail, sacado de New Era UI y de los archivos del juego (**wago.tools**), igual que los nombres y descripciones de las mazmorras (`Datos\Guia.lua`).
 - **Twemoji** ([jdecked/twemoji](https://github.com/jdecked/twemoji), licencia CC-BY 4.0): los emojis del chat (`Textures\Chat\Emoji`), tomados ya convertidos de New Era UI, de Ashgaroth, del que sale también la idea.
+- **Blizzard Entertainment**: los logos de la Horda y la Alianza del chat (`Textures\Chat`) son los de la ventana de JcJ de Retail, sacados de New Era UI.
 - **ElvUI**: la idea de recuperar los mensajes enviados con las flechas sin pulsar Alt (`Modules\ChatCorto.lua`, con código propio).
 - **Blizzard Entertainment**: texturas e iconos del juego.
 

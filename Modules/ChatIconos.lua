@@ -10,10 +10,10 @@ DF.ChatIconos = Iconos
 local RUTA = '|TInterface\\AddOns\\RetailUI\\Textures\\Chat\\Emoji\\'
 local function Emoji(nombre) return RUTA .. nombre .. ':0|t' end
 
--- El logo ocupa solo la esquina de la textura: se recorta como hace el juego con el honor
+-- Logos de facción de Retail, incluidos en el addon (los del juego salían borrosos)
 local FACCIONES = {
-    ['%[H%]'] = '|TInterface\\PVPFrame\\PVP-Currency-Horde:16:16:0:0:64:64:2:38:2:38|t',
-    ['%[A%]'] = '|TInterface\\PVPFrame\\PVP-Currency-Alliance:16:16:0:0:64:64:2:38:2:38|t',
+    ['%[H%]'] = '|TInterface\\AddOns\\RetailUI\\Textures\\Chat\\Horda:16:16|t',
+    ['%[A%]'] = '|TInterface\\AddOns\\RetailUI\\Textures\\Chat\\Alianza:16:16|t',
 }
 
 local CARITAS = {
