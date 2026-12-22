@@ -468,8 +468,8 @@ local function PonerRetrato(t, id, e)
     if Mapa.Senal(id, e) then
         local textura, recorte, cuadrado = Mapa.IconoSenal(id, e)
         t:ClearAllPoints()
-        t:SetWidth(24); t:SetHeight(24)
-        t:SetPoint('LEFT', 34, 0)
+        t:SetWidth(30); t:SetHeight(30)
+        t:SetPoint('LEFT', 31, 0)
         t:SetTexCoord(unpack(recorte))
         if cuadrado and SetPortraitToTexture then SetPortraitToTexture(t, textura) else t:SetTexture(textura) end
         return

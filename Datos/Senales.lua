@@ -5,7 +5,7 @@ local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 DF.Senales = {
     [520] = {
         [1] = { 'INV_Misc_Note_01', 'Objeto de misión' }, -- Investigación de Berinand
-        [4] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Ancestro Igasho (Festival lunar)
+        [4] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Igasho (Festival lunar)
     },
     [521] = {
         [1] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión' }, -- Cromi
@@ -15,13 +15,13 @@ DF.Senales = {
         [6] = { 'INV_Torch_Thrown', 'Blandón' }, -- Blandón Ahn'kahet
     },
     [523] = {
-        [2] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Ancestro Jarten (Festival lunar, Abajo)
+        [2] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Jarten (Festival lunar, Abajo)
     },
     [524] = {
-        [4] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Ancestro Chogan'gada (Festival lunar)
+        [4] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Chogan'gada (Festival lunar)
     },
     [526] = {
-        [1] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Ancestro Yurauk (Festival lunar)
+        [1] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Yurauk (Festival lunar)
         [4] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Personaje de la historia' }, -- Brann Barbabronce
     },
     [528] = {
@@ -31,14 +31,14 @@ DF.Senales = {
         [6] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión' }, -- Prospector Doren
     },
     [530] = {
-        [3] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Ancestro Ohanzee (Festival lunar)
+        [3] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Ohanzee (Festival lunar)
     },
     [533] = {
-        [3] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Ancestro Nurgen (Festival lunar)
+        [3] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Nurgen (Festival lunar)
     },
     [534] = {
         [2] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión' }, -- Kurzel
-        [4] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Ancestro Kilias (Festival lunar)
+        [4] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Kilias (Festival lunar)
         [7] = { 'INV_Torch_Thrown', 'Blandón de misión' }, -- El blandón de Drakuru
     },
     [601] = {
@@ -51,7 +51,7 @@ DF.Senales = {
         [1] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión' }, -- Lady Jaina Valiente (Alianza)
     },
     [687] = {
-        [8] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Ancestro Cantoestelar (Festival lunar)
+        [8] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Cantoestelar (Festival lunar)
     },
     [688] = {
         [2] = { 'INV_Scroll_03', 'Objeto de misión' }, -- Manuscrito de Lorgalis
@@ -134,7 +134,7 @@ DF.Senales = {
         [1] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Personaje: inicia la escolta' }, -- Discípulo de Naralex
     },
     [750] = {
-        [12] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Ancestro Parterroca (Festival lunar)
+        [12] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Ancestro Parterroca (Festival lunar)
     },
     [755] = {
         [5] = { 'INV_Misc_Book_09', 'Libro de misión' }, -- Dracónico para torpes (Capítulo VII)
@@ -156,7 +156,7 @@ DF.Senales = {
         [3] = { 'Interface\\GossipFrame\\GossipGossipIcon', 'Personaje de la historia' }, -- Mortacechador Vincent
     },
     [765] = {
-        [5] = { 'INV_Misc_ElvenCoins', 'Solo en el Festival lunar' }, -- Elder Farwhisper (Festival lunar)
+        [5] = { 'Interface\\AddOns\\RetailUI\\Textures\\Mapa\\Senales\\lunar', 'Solo en el Festival lunar' }, -- Elder Farwhisper (Festival lunar)
         [13] = { 'Interface\\GossipFrame\\AvailableQuestIcon', 'Personaje de misión' }, -- Aurius
     },
     [781] = {
