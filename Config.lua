@@ -488,6 +488,13 @@ local options = {
             name = 'Panel de combate',
             order = 2.746,
             args = {
+                elegir = {
+                    type = 'execute',
+                    name = 'Elegir poderes',
+                    desc = 'Ventana para poner, quitar y ordenar lo que sale en la barra de poderes de cada especialización.',
+                    order = 0.5,
+                    func = function() if DF.Combate and DF.Combate.Elegir then DF.Combate.Elegir() end end,
+                },
                 activado = {
                     type = 'toggle',
                     name = 'Activado',

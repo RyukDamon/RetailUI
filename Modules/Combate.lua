@@ -1,7 +1,7 @@
 -- Panel de combate de RetailUI: todo lo importante junto a la barra de lanzamiento.
 --   arriba:  tus daños en el tiempo sobre el objetivo
 --   a la derecha: tus daños en el tiempo sobre el foco
---   encima de la barra: tus poderes y abalorios (reutilización) y los efectos cortos activos
+--   encima de la barra: la barra de poderes (la que tú elijas) y los efectos cortos activos
 --   debajo:  los perjuicios que tienes tú
 -- La idea de las barras viene del módulo Buff de Quartz; el código es propio.
 -- Se puede quitar (junto con Datos\Poderes.lua) sin romper nada.
@@ -16,11 +16,14 @@ local PREDETERMINADO = {
     poderes = true, efectos = true, soloCombate = true,
 }
 local db
+local personaje      -- barra de poderes por especialización y efectos vistos
+local ultimo = {}    -- cuándo saltó por última vez cada efecto (para su reutilización interna)
 
 local ANCHO, ALTO_BARRA, PASO = 230, 18, 20
 local ICONO, ICONO_EFECTO = 30, 26
 local Y_EFECTOS, Y_BARRAS = 34, 64   -- alturas fijas: nada salta al aparecer o irse algo
 local MAX_OBJETIVO, MAX_FOCO, MAX_PERJUICIOS = 6, 5, 4
+local ANCHO_MAXIMO = 396             -- ancho máximo de una fila de iconos
 local MAX_EFECTO = 30                -- un efecto "corto" dura como mucho esto (segundos)
 
 local panel = CreateFrame('Frame', 'DFCombate', UIParent)
@@ -42,6 +45,17 @@ local function Tiempo(s)
     if s >= 60 then return string.format('%dm', math.ceil(s / 60)) end
     if s >= 3 then return string.format('%d', math.ceil(s)) end
     return string.format('%.1f', s)
+end
+
+local function Iniciar()
+    if db or not DF.db then return db end
+    local espacio = DF.db:RegisterNamespace('Combate', { profile = PREDETERMINADO, char = {} })
+    db = espacio.profile
+    -- La barra elegida y los efectos vistos son de cada personaje
+    personaje = espacio.char or {}
+    personaje.barra = personaje.barra or {}
+    personaje.vistos = personaje.vistos or {}
+    return db
 end
 
 -----------------------------------
@@ -207,8 +221,6 @@ local function CrearIcono(tam)
     encima:SetFrameLevel(f:GetFrameLevel() + 3)
     f.borde = encima:CreateTexture(nil, 'OVERLAY')
     f.borde:SetTexture('Interface\\Buttons\\UI-Quickslot2')
-    f.borde:SetPoint('TOPLEFT', -tam * 0.36, tam * 0.36)
-    f.borde:SetPoint('BOTTOMRIGHT', tam * 0.36, -tam * 0.36)
     f.tiempo = encima:CreateFontString(nil, 'OVERLAY', 'NumberFontNormal')
     f.tiempo:SetPoint('CENTER', 0, 0)
     f.cargas = encima:CreateFontString(nil, 'OVERLAY', 'NumberFontNormalSmall')
@@ -217,16 +229,28 @@ local function CrearIcono(tam)
     return f
 end
 
+local function Medir(f, tam)
+    if f.tam == tam then return end
+    f.tam = tam
+    f:SetWidth(tam)
+    f:SetHeight(tam)
+    f.borde:ClearAllPoints()
+    f.borde:SetPoint('TOPLEFT', -tam * 0.36, tam * 0.36)
+    f.borde:SetPoint('BOTTOMRIGHT', tam * 0.36, -tam * 0.36)
+end
+
 local function Fila(grupo, lista, tam, y)
     local n = #lista
-    -- Fila centrada sobre la barra
-    local paso = tam + 3
+    -- Fila centrada sobre la barra; con muchos poderes los iconos se achican para caber
+    local paso = math.min(tam + 3, ANCHO_MAXIMO / math.max(n, 1))
+    tam = paso - 3
     for i = 1, math.max(n, #iconos[grupo]) do
         local d = lista[i]
         if d then
             local f = iconos[grupo][i]
             if not f then f = CrearIcono(tam); iconos[grupo][i] = f end
             f.dato = d
+            Medir(f, tam)
             f:ClearAllPoints()
             f:SetPoint('BOTTOM', panel, 'BOTTOM', (i - (n + 1) / 2) * paso, y)
             f.textura:SetTexture(d.textura)
@@ -249,37 +273,162 @@ local function PintarIcono(f, ahora)
     end
     f.tiempo:SetText(activo and Tiempo(queda) or '')
     -- En reutilización se ve apagado; listo para usar, a todo color
-    if f.textura.SetDesaturated then f.textura:SetDesaturated(activo and not d.efecto) end
+    if f.textura.SetDesaturated then f.textura:SetDesaturated(d.apagado or (activo and not d.efecto)) end
+    f:SetAlpha(d.apagado and 0.45 or 1)
 end
 
-local function Reutilizacion()
+-----------------------------------
+-- La barra de poderes: cada entrada es
+--   { tipo = 'hechizo', nombre }   un poder del libro
+--   { tipo = 'ranura', ranura }    lo que lleves puesto ahí (abalorio, guantes con ingeniería...)
+--   { tipo = 'objeto', id }        un objeto de las bolsas (poción, piedra de salud...)
+--   { tipo = 'efecto', nombre, textura, icd }  un efecto que salta solo (pasivos, tier, encantamientos)
+-- Mientras no la cambies, se muestra la lista de tu clase y los abalorios de clic.
+
+local function Especializacion()
+    return GetActiveTalentGroup and GetActiveTalentGroup() or 1
+end
+
+function Combate.Clave(e)
+    return e.tipo .. ':' .. tostring(e.nombre or e.ranura or e.id)
+end
+
+function Combate.PorDefecto()
     local lista = {}
-    for _, p in ipairs(conocidos) do
-        local inicio, duracion = GetSpellCooldown(p.nombre)
-        -- 1,5 s o menos es la reutilización global: no cuenta
-        if not duracion or duracion <= 1.5 then inicio, duracion = 0, 0 end
-        lista[#lista + 1] = { textura = p.textura, inicio = inicio, duracion = duracion }
-    end
-    -- Abalorios que se activan con clic
+    for _, p in ipairs(conocidos) do lista[#lista + 1] = { tipo = 'hechizo', nombre = p.nombre } end
     for ranura = 13, 14 do
         local enlace = GetInventoryItemLink('player', ranura)
-        if enlace and GetItemSpell(enlace) then
-            local inicio, duracion = GetInventoryItemCooldown('player', ranura)
-            if not duracion or duracion <= 1.5 then inicio, duracion = 0, 0 end
-            lista[#lista + 1] = { textura = GetInventoryItemTexture('player', ranura), inicio = inicio, duracion = duracion }
-        end
+        if enlace and GetItemSpell(enlace) then lista[#lista + 1] = { tipo = 'ranura', ranura = ranura } end
     end
     return lista
 end
 
--- Efectos cortos tuyos: beneficios que se activan solos (abalorios, talentos) y los que usas
-local function Efectos()
-    local lista = {}
+function Combate.Lista()
+    if not Iniciar() then return {} end
+    return personaje.barra[Especializacion()] or Combate.PorDefecto()
+end
+
+-- La lista de esta especialización, ya guardada, para poder cambiarla
+local function Propia()
+    local n = Especializacion()
+    personaje.barra[n] = personaje.barra[n] or Combate.PorDefecto()
+    return personaje.barra[n]
+end
+
+function Combate.Agregar(entrada)
+    if not Iniciar() then return end
+    local lista = Propia()
+    for _, e in ipairs(lista) do
+        if Combate.Clave(e) == Combate.Clave(entrada) then return end
+    end
+    lista[#lista + 1] = entrada
+    Combate.Actualizar()
+    return true
+end
+
+function Combate.Quitar(i)
+    if not Iniciar() then return end
+    table.remove(Propia(), i)
+    Combate.Actualizar()
+end
+
+function Combate.Mover(i, paso)
+    if not Iniciar() then return end
+    local lista = Propia()
+    local j = i + paso
+    if not lista[i] or not lista[j] then return end
+    lista[i], lista[j] = lista[j], lista[i]
+    Combate.Actualizar()
+end
+
+function Combate.Interna(i, segundos)
+    if not Iniciar() then return end
+    local e = Propia()[i]
+    if e then e.icd = (segundos and segundos > 0) and segundos or nil end
+    Combate.Actualizar()
+end
+
+function Combate.Restablecer()
+    if not Iniciar() then return end
+    personaje.barra[Especializacion()] = nil
+    Combate.Actualizar()
+end
+
+function Combate.Conocidos() return conocidos end
+function Combate.Vistos() Iniciar(); return personaje and personaje.vistos or {} end
+
+-- Tus beneficios actuales por nombre; de paso apunta los cortos para poder elegirlos luego
+local function LeerEfectos()
+    local activos, orden = {}, {}
     for i = 1, 40 do
         local nombre, _, textura, cargas, _, duracion, fin, autor = UnitBuff('player', i)
         if not nombre then break end
-        if duracion and duracion > 0 and duracion <= MAX_EFECTO and (not autor or autor == 'player') then
-            lista[#lista + 1] = { textura = textura, cargas = cargas, inicio = fin - duracion, duracion = duracion, efecto = true }
+        duracion, fin = duracion or 0, fin or 0
+        local d = { nombre = nombre, textura = textura, cargas = cargas, duracion = duracion,
+            inicio = duracion > 0 and fin - duracion or 0, autor = autor }
+        activos[nombre] = d
+        orden[#orden + 1] = d
+        if duracion > 0 and duracion <= 60 then
+            personaje.vistos[nombre] = textura
+            ultimo[nombre] = d.inicio
+        end
+    end
+    return activos, orden
+end
+
+-- Lo que se dibuja de una entrada; nil si ahora no toca (poder de otra rama, ranura vacía)
+function Combate.Dato(e, activos)
+    local d = { inicio = 0, duracion = 0 }
+    if e.tipo == 'hechizo' then
+        if not GetSpellInfo(e.nombre) then return end
+        d.textura = select(3, GetSpellInfo(e.nombre))
+        d.inicio, d.duracion = GetSpellCooldown(e.nombre)
+    elseif e.tipo == 'ranura' then
+        d.textura = GetInventoryItemTexture('player', e.ranura)
+        if not d.textura then return end
+        d.inicio, d.duracion = GetInventoryItemCooldown('player', e.ranura)
+    elseif e.tipo == 'objeto' then
+        d.textura = GetItemIcon(e.id)
+        d.inicio, d.duracion = GetItemCooldown(e.id)
+        d.cargas = GetItemCount(e.id, nil, true)
+        d.apagado = d.cargas == 0
+    else
+        local a = activos and activos[e.nombre]
+        d.textura = a and a.textura or (personaje and personaje.vistos[e.nombre]) or e.textura
+            or 'Interface\\Icons\\INV_Misc_QuestionMark'
+        if a then
+            d.inicio, d.duracion, d.cargas, d.efecto = a.inicio, a.duracion, a.cargas, true
+        elseif e.icd and ultimo[e.nombre] and ultimo[e.nombre] + e.icd > GetTime() then
+            d.inicio, d.duracion = ultimo[e.nombre], e.icd
+        else
+            d.apagado = true
+        end
+        return d
+    end
+    -- 1,5 s o menos es la reutilización global: no cuenta
+    if not d.duracion or d.duracion <= 1.5 then d.inicio, d.duracion = 0, 0 end
+    return d
+end
+
+local function Barra_Poderes(activos)
+    local lista = {}
+    for _, e in ipairs(Combate.Lista()) do
+        local d = Combate.Dato(e, activos)
+        if d then lista[#lista + 1] = d end
+    end
+    return lista
+end
+
+-- Efectos cortos tuyos que no estén ya en la barra
+local function Efectos(orden)
+    local puestos = {}
+    for _, e in ipairs(Combate.Lista()) do
+        if e.tipo == 'efecto' then puestos[e.nombre] = true end
+    end
+    local lista = {}
+    for _, a in ipairs(orden) do
+        if a.duracion > 0 and a.duracion <= MAX_EFECTO and (not a.autor or a.autor == 'player') and not puestos[a.nombre] then
+            lista[#lista + 1] = { textura = a.textura, cargas = a.cargas, inicio = a.inicio, duracion = a.duracion, efecto = true }
         end
         if #lista >= 8 then break end
     end
@@ -320,9 +469,10 @@ function Combate.Actualizar()
     Llenar('foco', db.foco and foco or {}, MAX_FOCO)
     Llenar('perjuicios', db.perjuicios and perjuicios or {}, MAX_PERJUICIOS)
 
+    local activos, orden = LeerEfectos()
     local ver = MostrarIconos()
-    Fila('poderes', (ver and db.poderes) and Reutilizacion() or {}, ICONO, 0)
-    Fila('efectos', (ver and db.efectos) and Efectos() or {}, ICONO_EFECTO, Y_EFECTOS)
+    Fila('poderes', (ver and db.poderes) and Barra_Poderes(activos) or {}, ICONO, 0)
+    Fila('efectos', (ver and db.efectos) and Efectos(orden) or {}, ICONO_EFECTO, Y_EFECTOS)
     Combate.Refrescar()
 end
 
@@ -343,12 +493,6 @@ end
 
 -----------------------------------
 -- Arranque
-
-local function Iniciar()
-    if db or not DF.db then return db end
-    db = DF.db:RegisterNamespace('Combate', { profile = PREDETERMINADO }).profile
-    return db
-end
 
 function Combate.Ajustes()
     return Iniciar()
@@ -373,7 +517,7 @@ local sucio, espera, repaso = true, 0, 0
 local motor = CreateFrame('Frame', 'DFCombateMotor')
 Combate.motor = motor
 for _, ev in ipairs({ 'PLAYER_ENTERING_WORLD', 'SPELLS_CHANGED', 'PLAYER_TARGET_CHANGED', 'PLAYER_FOCUS_CHANGED',
-    'UNIT_AURA', 'SPELL_UPDATE_COOLDOWN', 'PLAYER_REGEN_DISABLED', 'PLAYER_REGEN_ENABLED' }) do
+    'UNIT_AURA', 'SPELL_UPDATE_COOLDOWN', 'ACTIVE_TALENT_GROUP_CHANGED', 'PLAYER_REGEN_DISABLED', 'PLAYER_REGEN_ENABLED' }) do
     motor:RegisterEvent(ev)
 end
 motor:SetScript('OnEvent', function(_, ev, unidad)

@@ -196,6 +196,8 @@ Modules\VistaPrevia.lua
 # Panel de combate junto a la barra de lanzamiento (daños en el tiempo, poderes, perjuicios); se puede quitar
 Datos\Poderes.lua
 Modules\Combate.lua
+# Ventana para elegir los poderes de esa barra; se puede quitar
+Modules\CombateElegir.lua
 
 # Recount integrado (créditos en README.md) y su piel de Retail UI
 Modules\RecountGuardia.lua
