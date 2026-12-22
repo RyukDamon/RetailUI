@@ -97,6 +97,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **_NPCScan** (Saiket): la forma de saber si el juego conoce una criatura (un enlace `unit:` en un tooltip oculto), que la página del jefe usa para decidir entre el modelo 3D y el busto.
 - **Quartz** (Nymbia y Nevcairiel): la idea de las barras de daños en el tiempo junto a la barra de lanzamiento (`Modules\Combate.lua`, con código propio).
 - **LibInternalCooldowns-1.0** (incluida en SexyCooldown): los datos de qué efecto dispara cada abalorio y encantamiento y su reutilización interna (`Datos\Abalorios.lua`).
+- **wowsims/wotlk** (licencia MIT): más abalorios, anillos y armas con efecto y sus reutilizaciones (`Datos\Abalorios.lua`).
 - **Blizzard Entertainment**: los fondos de los árboles de talentos (`Textures\Talentos\Fondos`) son los de cada especialización de la ventana de talentos de Retail (la franja con el personaje); los marcos de los nodos (`Textures\Talentos\Nodos`) salen de New Era UI. Los del caballero de la Muerte se bajaron de los archivos del juego.
 - **Blizzard Entertainment**: el arte del libro de hechizos (`Textures\Libro`: hojas, cinta, franja de madera, marcos de los iconos, placas y separador) es el del libro de Retail, sacado de New Era UI.
 - **Blizzard Entertainment**: los iconos redondos de las profesiones (`Textures\Profesiones`) son los de Retail, sacados de New Era UI.

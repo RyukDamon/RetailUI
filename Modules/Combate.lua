@@ -331,7 +331,11 @@ local function ProcsDe(ranura)
         end
     end
     for hechizo, dato in pairs(addon.PROCS_ENCANTAMIENTO or {}) do
-        if dato[1] == encantamiento and dato[2] == ranura then lista[hechizo] = true end
+        if dato[1] == encantamiento then
+            for i = 2, #dato do
+                if dato[i] == ranura then lista[hechizo] = true end
+            end
+        end
     end
     return lista, objeto
 end

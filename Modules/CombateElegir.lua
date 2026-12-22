@@ -6,8 +6,8 @@ if not Combate then return end
 
 local FILAS, COLUMNAS, FILAS_REJILLA = 10, 12, 3
 local RANURAS = { [13] = 'Abalorio 1', [14] = 'Abalorio 2', [10] = 'Guantes', [6] = 'Cinturón', [8] = 'Botas', [15] = 'Capa',
-    [16] = 'Arma', [11] = 'Anillo 1', [12] = 'Anillo 2' }
-local ORDEN_RANURAS = { 13, 14, 10, 6, 8, 15, 16, 11, 12 }
+    [16] = 'Arma', [17] = 'Mano izquierda', [18] = 'A distancia o reliquia', [11] = 'Anillo 1', [12] = 'Anillo 2' }
+local ORDEN_RANURAS = { 13, 14, 10, 6, 8, 15, 16, 17, 18, 11, 12 }
 local SIN_ICONO = 'Interface\\Icons\\INV_Misc_QuestionMark'
 
 local ventana
