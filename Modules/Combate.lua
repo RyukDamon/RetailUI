@@ -288,6 +288,71 @@ end
 -- Con tiempo = true, un hechizo o un efecto ya puesto se ve en gris con lo que le queda
 -- Mientras no la cambies, se muestra la lista de tu clase y los abalorios de clic.
 
+-----------------------------------
+-- Abalorios, anillos y encantamientos que saltan solos (datos en Datos\Abalorios.lua):
+-- el registro de combate avisa cuándo salta cada uno y desde ahí corre su reutilización
+
+local saltos = {}   -- ranura -> { objeto, hechizo, inicio, interna }
+
+local function ObjetoEn(ranura)
+    local enlace = GetInventoryItemLink('player', ranura)
+    if not enlace then return end
+    local id, encantamiento = enlace:match('item:(%d+):?(%d*)')
+    return tonumber(id), tonumber(encantamiento)
+end
+
+-- Los hechizos que puede disparar lo que llevas en esa ranura
+local function ProcsDe(ranura)
+    local objeto, encantamiento = ObjetoEn(ranura)
+    local lista = {}
+    if not objeto then return lista, objeto end
+    for hechizo, objetos in pairs(addon.PROCS_OBJETO or {}) do
+        for _, id in ipairs(objetos) do
+            if id == objeto then lista[hechizo] = true end
+        end
+    end
+    for hechizo, dato in pairs(addon.PROCS_ENCANTAMIENTO or {}) do
+        if dato[1] == encantamiento and dato[2] == ranura then lista[hechizo] = true end
+    end
+    return lista, objeto
+end
+Combate.ProcsDe = ProcsDe
+
+function Combate.TieneProc(ranura)
+    return next((ProcsDe(ranura))) ~= nil
+end
+
+local RANURAS_PROC = { 13, 14, 11, 12, 15, 16, 1, 2, 3, 5, 6, 7, 8, 9, 10, 17, 18 }
+local NO_SALTA = { SPELL_AURA_REMOVED = true, SPELL_AURA_REMOVED_DOSE = true, SPELL_AURA_BROKEN = true,
+    SPELL_AURA_BROKEN_SPELL = true, SPELL_CAST_FAILED = true, SPELL_DISPEL = true, SPELL_STOLEN = true }
+
+local function Salto(evento, origen, destino, hechizo)
+    local yo = UnitGUID('player')
+    if not yo or NO_SALTA[evento] or evento:sub(1, 6) ~= 'SPELL_' then return end
+    if origen ~= yo and not (destino == yo and (not origen or origen == destino)) then return end
+    if not ((addon.PROCS_OBJETO or {})[hechizo] or (addon.PROCS_ENCANTAMIENTO or {})[hechizo]) then return end
+    local ahora = GetTime()
+    for _, ranura in ipairs(RANURAS_PROC) do
+        local procs, objeto = ProcsDe(ranura)
+        local s = saltos[ranura]
+        -- Mientras no termine su reutilización, los golpes o pulsos del mismo efecto no la reinician
+        if procs[hechizo] and not (s and s.objeto == objeto and ahora < s.inicio + s.interna) then
+            saltos[ranura] = { objeto = objeto, hechizo = hechizo, inicio = ahora,
+                interna = (addon.PROCS_INTERNA or {})[hechizo] or 45 }
+            return true
+        end
+    end
+end
+
+-- Lo que hay que dibujar en una ranura que saltó sola: el efecto activo o su reutilización
+local function DatoSalto(ranura, porNumero)
+    local s = saltos[ranura]
+    if not s or s.objeto ~= ObjetoEn(ranura) then return end
+    local a = porNumero and porNumero[s.hechizo]
+    if a and a.duracion > 0 then return { inicio = a.inicio, duracion = a.duracion, cargas = a.cargas, efecto = true } end
+    if GetTime() < s.inicio + s.interna then return { inicio = s.inicio, duracion = s.interna } end
+end
+
 local function Especializacion()
     return GetActiveTalentGroup and GetActiveTalentGroup() or 1
 end
@@ -301,7 +366,9 @@ function Combate.PorDefecto()
     for _, p in ipairs(conocidos) do lista[#lista + 1] = { tipo = 'hechizo', nombre = p.nombre } end
     for ranura = 13, 14 do
         local enlace = GetInventoryItemLink('player', ranura)
-        if enlace and GetItemSpell(enlace) then lista[#lista + 1] = { tipo = 'ranura', ranura = ranura } end
+        if enlace and (GetItemSpell(enlace) or Combate.TieneProc(ranura)) then
+            lista[#lista + 1] = { tipo = 'ranura', ranura = ranura }
+        end
     end
     return lista
 end
@@ -380,12 +447,14 @@ function Combate.Vistos() Iniciar(); return personaje and personaje.propios or {
 local function LeerEfectos()
     local activos, orden = {}, {}
     for i = 1, 40 do
-        local nombre, _, textura, cargas, _, duracion, fin, autor = UnitBuff('player', i)
+        local nombre, _, textura, cargas, _, duracion, fin, autor, _, _, numero = UnitBuff('player', i)
         if not nombre then break end
         duracion, fin = duracion or 0, fin or 0
         local d = { nombre = nombre, textura = textura, cargas = cargas, duracion = duracion,
             inicio = duracion > 0 and fin - duracion or 0, autor = autor }
+        d.numero = numero
         activos[nombre] = d
+        if numero then activos[numero] = d end
         orden[#orden + 1] = d
         -- Solo se apuntan los tuyos: ni los de la banda ni los de otras clases
         if duracion > 0 and duracion <= 60 and autor == 'player' then
@@ -407,6 +476,14 @@ function Combate.Dato(e, activos)
         d.textura = GetInventoryItemTexture('player', e.ranura)
         if not d.textura then return end
         d.inicio, d.duracion = GetInventoryItemCooldown('player', e.ranura)
+        -- Si no se activa con clic, puede que acabe de saltar solo
+        if not d.duracion or d.duracion <= 1.5 then
+            local s = DatoSalto(e.ranura, activos)
+            if s then
+                s.textura = d.textura
+                return s
+            end
+        end
     elseif e.tipo == 'objeto' then
         d.textura = GetItemIcon(e.id)
         d.inicio, d.duracion = GetItemCooldown(e.id)
@@ -470,10 +547,14 @@ local function Efectos(orden)
     local puestos = {}
     for _, e in ipairs(Combate.Lista()) do
         if e.tipo == 'efecto' then puestos[e.nombre] = true end
+        -- Lo que ya se ve en el icono de la pieza no se repite arriba
+        if e.tipo == 'ranura' then
+            for hechizo in pairs((ProcsDe(e.ranura))) do puestos[hechizo] = true end
+        end
     end
     local lista = {}
     for _, a in ipairs(orden) do
-        if a.duracion > 0 and a.duracion <= MAX_EFECTO and (not a.autor or a.autor == 'player') and not puestos[a.nombre] then
+        if a.duracion > 0 and a.duracion <= MAX_EFECTO and (not a.autor or a.autor == 'player') and not puestos[a.nombre] and not puestos[a.numero or 0] then
             lista[#lista + 1] = { textura = a.textura, cargas = a.cargas, inicio = a.inicio, duracion = a.duracion, efecto = true }
         end
         if #lista >= 8 then break end
@@ -563,11 +644,17 @@ local sucio, espera, repaso = true, 0, 0
 local motor = CreateFrame('Frame', 'DFCombateMotor')
 Combate.motor = motor
 for _, ev in ipairs({ 'PLAYER_ENTERING_WORLD', 'SPELLS_CHANGED', 'PLAYER_TARGET_CHANGED', 'PLAYER_FOCUS_CHANGED',
-    'UNIT_AURA', 'SPELL_UPDATE_COOLDOWN', 'ACTIVE_TALENT_GROUP_CHANGED', 'PLAYER_REGEN_DISABLED', 'PLAYER_REGEN_ENABLED' }) do
+    'UNIT_AURA', 'SPELL_UPDATE_COOLDOWN', 'COMBAT_LOG_EVENT_UNFILTERED', 'ACTIVE_TALENT_GROUP_CHANGED', 'PLAYER_REGEN_DISABLED', 'PLAYER_REGEN_ENABLED' }) do
     motor:RegisterEvent(ev)
 end
-motor:SetScript('OnEvent', function(_, ev, unidad)
+motor:SetScript('OnEvent', function(_, ev, unidad, ...)
     if not Iniciar() then return end
+    if ev == 'COMBAT_LOG_EVENT_UNFILTERED' then
+        -- Aquí "unidad" es la hora; siguen: suceso, origen, nombre, marcas, destino, nombre, marcas, hechizo
+        local evento, origen, _, _, destino, _, _, hechizo = ...
+        if hechizo and Salto(evento, origen, destino, hechizo) then sucio = true end
+        return
+    end
     if ev == 'PLAYER_ENTERING_WORLD' then Pegar(); BuscarPoderes()
     elseif ev == 'SPELLS_CHANGED' then BuscarPoderes()
     elseif ev == 'UNIT_AURA' and unidad ~= 'player' and unidad ~= 'target' and unidad ~= 'focus' then return end

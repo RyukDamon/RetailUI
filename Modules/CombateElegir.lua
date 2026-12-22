@@ -5,8 +5,9 @@ local Combate = DF.Combate
 if not Combate then return end
 
 local FILAS, COLUMNAS, FILAS_REJILLA = 10, 12, 3
-local RANURAS = { [13] = 'Abalorio 1', [14] = 'Abalorio 2', [10] = 'Guantes', [6] = 'Cinturón', [8] = 'Botas', [15] = 'Capa' }
-local ORDEN_RANURAS = { 13, 14, 10, 6, 8, 15 }
+local RANURAS = { [13] = 'Abalorio 1', [14] = 'Abalorio 2', [10] = 'Guantes', [6] = 'Cinturón', [8] = 'Botas', [15] = 'Capa',
+    [16] = 'Arma', [11] = 'Anillo 1', [12] = 'Anillo 2' }
+local ORDEN_RANURAS = { 13, 14, 10, 6, 8, 15, 16, 11, 12 }
 local SIN_ICONO = 'Interface\\Icons\\INV_Misc_QuestionMark'
 
 local ventana
@@ -62,8 +63,9 @@ local function Disponibles()
         if not puestos[Combate.Clave(e)] then lista[#lista + 1] = e end
     end
     for _, ranura in ipairs(ORDEN_RANURAS) do
-        -- Los abalorios siempre; las demás piezas solo si tienen algo que activar
-        if GetInventoryItemTexture('player', ranura) and (ranura == 13 or ranura == 14 or SeUsa(ranura)) then Sumar({ tipo = 'ranura', ranura = ranura }) end
+        -- Los abalorios siempre; las demás piezas solo si se activan o saltan solas
+        if GetInventoryItemTexture('player', ranura)
+            and (ranura == 13 or ranura == 14 or SeUsa(ranura) or Combate.TieneProc(ranura)) then Sumar({ tipo = 'ranura', ranura = ranura }) end
     end
     for _, p in ipairs(Combate.Conocidos()) do Sumar({ tipo = 'hechizo', nombre = p.nombre }) end
     local vistos = {}
