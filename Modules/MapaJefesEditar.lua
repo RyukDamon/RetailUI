@@ -90,10 +90,11 @@ local function Pisos()
     return l
 end
 
--- Punto de portal que puede ser paso de piso: con qué icono se ve entonces
+-- Punto de portal o portón, que puede ser paso de piso: con qué icono se ve entonces
 local ICONO_DE_PASO = { portalCiudad = 'portalAzul', portalCiudadRojo = 'portalRojo' }
 local function IconoDePaso(clave)
-    if C.SUELTOS[clave].grupo == 'portal' then return ICONO_DE_PASO[clave] or clave end
+    local grupo = C.SUELTOS[clave].grupo
+    if grupo == 'portal' or grupo == 'porton' then return ICONO_DE_PASO[clave] or clave end
 end
 
 -- Elegir el piso al que lleva un paso (menos el que se está viendo). Con sinPiso, se puede dejar

@@ -326,9 +326,14 @@ local ICONOS = {
     { 'ascensor', 'Ascensor de la Ciudadela', 'ascensor', 'portal' },
     { 'portalArcano', 'Portal arcano', 'portalArcano', 'portal' },
     { 'portalLK', 'Portal del Rey Exánime', 'portalLK', 'portal' },
+    { 'porton', 'Portón', 'porton', 'porton' },
+    { 'portonArr', 'Portón (subir)', 'portonArr', 'porton' },
+    { 'portonAba', 'Portón (bajar)', 'portonAba', 'porton' },
+    { 'portonIzq', 'Portón (izquierda)', 'portonIzq', 'porton' },
+    { 'portonDer', 'Portón (derecha)', 'portonDer', 'porton' },
 }
 -- Submenús del editor, para iconos y puntos: { grupo, nombre }
-local GRUPOS = { { 'portal', 'Portal / Orbe' }, { 'cofre', 'Cofres' }, { 'otros', 'Otros' } }
+local GRUPOS = { { 'portal', 'Portal / Orbe' }, { 'porton', 'Portón' }, { 'cofre', 'Cofres' }, { 'otros', 'Otros' } }
 -- Puntos sueltos que se ponen como una entrada (cuarto campo = su clave): { nombre, tipo de punto,
 -- ayuda, nombre en los menús }. Los del mismo grupo se pueden cambiar entre sí
 SUELTOS = {
@@ -340,6 +345,11 @@ SUELTOS = {
     ascensor = { 'Ascensor', 'ascensor', 'Sube y baja entre los niveles.', 'Ascensor de la Ciudadela', grupo = 'portal' },
     portalArcano = { 'Portal', 'portalArcano', 'Úsalo para ir a otra zona.', 'Portal arcano', grupo = 'portal' },
     portalLK = { 'Portal', 'portalLK', 'Úsalo para ir a otra zona.', 'Portal del Rey Exánime', grupo = 'portal' },
+    porton = { 'Portón', 'porton', 'Por aquí se pasa.', 'Portón', grupo = 'porton' },
+    portonArr = { 'Portón', 'portonArr', 'Por aquí se pasa.', 'Portón (subir)', grupo = 'porton' },
+    portonAba = { 'Portón', 'portonAba', 'Por aquí se pasa.', 'Portón (bajar)', grupo = 'porton' },
+    portonIzq = { 'Portón', 'portonIzq', 'Por aquí se pasa.', 'Portón (izquierda)', grupo = 'porton' },
+    portonDer = { 'Portón', 'portonDer', 'Por aquí se pasa.', 'Portón (derecha)', grupo = 'porton' },
     cofreAzul = { 'Cofre', 'cofreAzul', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre azul', grupo = 'cofre' },
     barril = { 'Barril', 'barril', 'Un barril.', grupo = 'otros' },
     monedas = { 'Monedas', 'monedas', 'Aquí hay monedas.', grupo = 'otros' },
@@ -353,6 +363,7 @@ SUELTOS = {
     cofreMetal = { 'Cofre', 'cofreMetal', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre reforzado', grupo = 'cofre' },
 }
 local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo', 'orbe', 'teleRunico', 'ascensor', 'portalArcano', 'portalLK',
+    'porton', 'portonArr', 'portonAba', 'portonIzq', 'portonDer',
     'cofreAzul', 'barril', 'monedas', 'mision', 'entregar', 'hablar', 'palanca', 'boton', 'mecanismo' }
 local function IconoDe(clave)
     for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
