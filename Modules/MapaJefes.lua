@@ -750,13 +750,30 @@ local function CrearFicha(f, hijo)
         tile = true, tileSize = 16, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
     d.caja:SetBackdropColor(0.08, 0.07, 0.09, 1)
     d.caja:SetBackdropBorderColor(0.6, 0.48, 0.25, 1)
+    -- Como en la Guía de Retail: pergamino, la banda desteñida encima y el nombre abajo
+    local GUIA = 'Interface\\AddOns\\RetailUI\\Textures\\Guia\\'
+    d.pergamino = d.caja:CreateTexture(nil, 'BACKGROUND')
+    d.pergamino:SetPoint('TOPLEFT', 3, -3); d.pergamino:SetPoint('BOTTOMRIGHT', -3, 3)
+    d.pergamino:SetTexture(GUIA .. 'Libro'); d.pergamino:SetTexCoord(0.42, 0.73, 0.06, 0.77)
+    d.fondo = d.caja:CreateTexture(nil, 'BORDER')
+    d.fondo:SetPoint('TOPLEFT', 3, -3); d.fondo:SetPoint('BOTTOMRIGHT', -3, 3)
+    -- La parte usada del arte es 394x428 de 512; se recorta arriba y abajo a la forma del recuadro
+    local alto = 394 * (ALTO_MODELO - 6) / (FILA - 22)
+    d.fondo:SetTexCoord(0, 394 / 512, (428 - alto) / 1024, (428 + alto) / 1024)
+    d.placa = d.caja:CreateTexture(nil, 'OVERLAY')
+    d.placa:SetPoint('BOTTOM', 0, 4); d.placa:SetWidth(FILA - 24); d.placa:SetHeight(28)
+    d.placa:SetTexture(GUIA .. 'Diario'); d.placa:SetTexCoord(0.34570313, 0.84570313, 0.42871094, 0.49121094)
+    d.rotulo = Mapa.Texto(d.caja, 'GameFontNormalLarge', 15)
+    d.rotulo:SetPoint('CENTER', d.placa, 'CENTER', 0, 0); d.rotulo:SetWidth(FILA - 40); d.rotulo:SetHeight(18)
+    d.rotulo:SetJustifyH('CENTER')
+    if d.rotulo.SetFont then d.rotulo:SetFont('Fonts\\MORPHEUS.ttf', 17) end
     d.retrato = d.caja:CreateTexture(nil, 'ARTWORK')
     d.retrato:SetWidth(200); d.retrato:SetHeight(100)
     d.retrato:SetPoint('CENTER')
     -- El modelo va fuera de la zona con desplazamiento (dentro de un ScrollFrame el juego lo
     -- dibuja más abajo y sin recortar) y se ancla encima de su recuadro
     d.modelo = CreateFrame('PlayerModel', 'RetailUIJefeModelo', f)
-    d.modelo:SetPoint('TOPLEFT', d.caja, 'TOPLEFT', 4, -4); d.modelo:SetPoint('BOTTOMRIGHT', d.caja, 'BOTTOMRIGHT', -4, 4)
+    d.modelo:SetPoint('TOPLEFT', d.caja, 'TOPLEFT', 4, -4); d.modelo:SetPoint('BOTTOMRIGHT', d.caja, 'BOTTOMRIGHT', -4, 32)
     d.modelo:SetFrameLevel((f:GetFrameLevel() or 0) + 20)
     d.modelo:Hide()
     d.modelo:EnableMouse(true)
@@ -808,7 +825,7 @@ local function CrearFicha(f, hijo)
         self.esperar = i[3]
     end
     d.ayudaModelo = Mapa.Texto(d.caja, 'GameFontDisableSmall', 9)
-    d.ayudaModelo:SetPoint('BOTTOM', 0, 5)
+    d.ayudaModelo:SetPoint('TOP', 0, -7)
 
     -- Pestañas
     d.pestanas = {}
@@ -967,10 +984,21 @@ local function CrearFicha(f, hijo)
         -- Modelo: solo en su pestaña; se pide cada vez que se abre. Detrás, el busto
         if self.pestana == 'modelo' then
             self.caja:ClearAllPoints(); self.caja:SetPoint('TOPLEFT', 8, y); self.caja:Show()
-            self.retrato:ClearAllPoints(); self.retrato:SetPoint('CENTER')
-            if entera then
-                self.retrato:SetWidth(ALTO_MODELO - 16); self.retrato:SetHeight(ALTO_MODELO - 16)
+            local fondo = DF.FondosJefes and DF.FondosJefes[id]
+            if fondo then
+                self.fondo:SetTexture('Interface\\AddOns\\RetailUI\\Textures\\Guia\\Fondos\\' .. fondo); self.fondo:Show()
+                self.pergamino:Show()
             else
+                self.fondo:Hide(); self.pergamino:Hide()
+            end
+            self.rotulo:SetText(e.nombre)
+            self.retrato:ClearAllPoints()
+            if entera then
+                -- De pie sobre la placa del nombre
+                self.retrato:SetPoint('BOTTOM', 0, 22)
+                self.retrato:SetWidth(ALTO_MODELO - 28); self.retrato:SetHeight(ALTO_MODELO - 28)
+            else
+                self.retrato:SetPoint('CENTER')
                 self.retrato:SetWidth(FILA - 40); self.retrato:SetHeight((FILA - 40) / 2)
             end
             self.retrato:SetTexCoord(0, 1, 0, 1)
@@ -988,7 +1016,7 @@ local function CrearFicha(f, hijo)
                 self.retrato:Show()
                 self.modelo:Cargar(1)
             end
-            self.ayudaModelo:SetText(hayModelo and 'Arrastra para girar · rueda para acercar' or 'Retrato de la Guía de aventura')
+            self.ayudaModelo:SetText(hayModelo and 'Arrastra para girar · rueda para acercar' or '')
             y = y - ALTO_MODELO - 8
         else
             self.caja:Hide()
