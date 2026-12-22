@@ -32,6 +32,28 @@ local function Textura(e)
     return Combate.Vistos()[e.nombre] or e.textura or SIN_ICONO
 end
 
+-- ¿La pieza de esa ranura se activa con clic? También vale un encantamiento de profesión,
+-- que el juego no cuenta como hechizo del objeto pero sí lo escribe en su descripción
+local escaner
+local function SeUsa(ranura)
+    local enlace = GetInventoryItemLink('player', ranura)
+    if not enlace then return false end
+    if GetItemSpell(enlace) then return true end
+    if not ITEM_SPELL_TRIGGER_ONUSE then return false end
+    if not escaner then
+        escaner = CreateFrame('GameTooltip', 'DFPoderesEscaner', nil, 'GameTooltipTemplate')
+    end
+    escaner:SetOwner(UIParent, 'ANCHOR_NONE')
+    escaner:ClearLines()
+    escaner:SetInventoryItem('player', ranura)
+    for i = 1, escaner:NumLines() or 0 do
+        local linea = _G['DFPoderesEscanerTextLeft' .. i]
+        local texto = linea and linea:GetText()
+        if texto and texto:find(ITEM_SPELL_TRIGGER_ONUSE, 1, true) then return true end
+    end
+    return false
+end
+
 -- Lo que se puede agregar y todavía no está en la barra
 local function Disponibles()
     local puestos, lista = {}, {}
@@ -40,7 +62,8 @@ local function Disponibles()
         if not puestos[Combate.Clave(e)] then lista[#lista + 1] = e end
     end
     for _, ranura in ipairs(ORDEN_RANURAS) do
-        if GetInventoryItemTexture('player', ranura) then Sumar({ tipo = 'ranura', ranura = ranura }) end
+        -- Los abalorios siempre; las demás piezas solo si tienen algo que activar
+        if GetInventoryItemTexture('player', ranura) and (ranura == 13 or ranura == 14 or SeUsa(ranura)) then Sumar({ tipo = 'ranura', ranura = ranura }) end
     end
     for _, p in ipairs(Combate.Conocidos()) do Sumar({ tipo = 'hechizo', nombre = p.nombre }) end
     local vistos = {}
@@ -492,7 +515,7 @@ local function Crear()
     ventana.marca:SetWidth(408)
     ventana.marca:SetHeight(2)
     ventana.marca:Hide()
-    Texto(ventana, 'GameFontNormalSmall', 18, -338, 'Para agregar (poderes, piezas puestas y efectos que ya te saltaron)')
+    Texto(ventana, 'GameFontNormalSmall', 18, -338, 'Para agregar (tus poderes, abalorios, piezas de usar y efectos tuyos)')
     for i = 1, COLUMNAS * FILAS_REJILLA do ventana.iconos[i] = CrearIcono(i) end
 
     -- Buscador; lo que todavía no aparezca se agrega con su nombre exacto

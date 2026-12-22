@@ -54,7 +54,9 @@ local function Iniciar()
     -- La barra elegida y los efectos vistos son de cada personaje
     personaje = espacio.char or {}
     personaje.barra = personaje.barra or {}
-    personaje.vistos = personaje.vistos or {}
+    -- "vistos" guardaba también los beneficios que te ponían otros: se descarta
+    personaje.vistos = nil
+    personaje.propios = personaje.propios or {}
     return db
 end
 
@@ -372,7 +374,7 @@ function Combate.Restablecer()
 end
 
 function Combate.Conocidos() return conocidos end
-function Combate.Vistos() Iniciar(); return personaje and personaje.vistos or {} end
+function Combate.Vistos() Iniciar(); return personaje and personaje.propios or {} end
 
 -- Tus beneficios actuales por nombre; de paso apunta los cortos para poder elegirlos luego
 local function LeerEfectos()
@@ -385,8 +387,9 @@ local function LeerEfectos()
             inicio = duracion > 0 and fin - duracion or 0, autor = autor }
         activos[nombre] = d
         orden[#orden + 1] = d
-        if duracion > 0 and duracion <= 60 then
-            personaje.vistos[nombre] = textura
+        -- Solo se apuntan los tuyos: ni los de la banda ni los de otras clases
+        if duracion > 0 and duracion <= 60 and autor == 'player' then
+            personaje.propios[nombre] = textura
             ultimo[nombre] = d.inicio
         end
     end
@@ -411,7 +414,7 @@ function Combate.Dato(e, activos)
         d.apagado = d.cargas == 0
     else
         local a = activos and activos[e.nombre]
-        d.textura = a and a.textura or (personaje and personaje.vistos[e.nombre]) or e.textura
+        d.textura = a and a.textura or (personaje and personaje.propios[e.nombre]) or e.textura
             or 'Interface\\Icons\\INV_Misc_QuestionMark'
         if a then
             d.inicio, d.duracion, d.cargas, d.efecto = a.inicio, a.duracion, a.cargas, true
