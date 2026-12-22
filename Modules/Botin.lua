@@ -293,6 +293,8 @@ local function Banda()
     return tostring(jugadores) .. (heroico and ' H' or '')
 end
 
+local NOCHE = 8 * 3600
+
 local function Nueva(enlace, modo, callada)
     local e = {
         hora = time(), zona = GetRealZoneText and GetRealZoneText() or '', jefe = JefePara(enlace),
@@ -339,6 +341,50 @@ local function Refrescar()
     if DF.BotinDados then DF.BotinDados.Refrescar() end
 end
 
+-- El servidor avisa "Fulano ha recibido el item: [enlace] con referencia: 123". La
+-- referencia distingue esa copia: se guarda en su entrada y, si la misma vuelve a
+-- salir a nombre de otro, es que se le entregó
+local esperando = {} -- referencias que llegaron antes que su entrada
+
+local function PonerReferencia(jugador, id, ref)
+    local yo, ahora = UnitName('player'), time()
+    local suya, libre
+    for _, e in ipairs(historial) do
+        if IdObjeto(e.enlace) == id and ahora - (e.hora or 0) < NOCHE and (not e.pj or e.pj == yo) then
+            if e.ref == ref then
+                if jugador ~= (e.recibio or e.ganador) then e.entregado = jugador else e.entregado = nil end
+                return true
+            elseif not e.ref then
+                -- La del que la recibe (la más reciente); si no, la copia más vieja sin referencia
+                if e.ganador == jugador then suya = suya or e else libre = e end
+            end
+        end
+    end
+    local e = suya or libre
+    if not e then return false end
+    e.ref, e.recibio = ref, jugador
+    return true
+end
+
+function Botin.Referencia(texto)
+    if type(texto) ~= 'string' then return end
+    local jugador, enlace, ref = texto:match('^(.-) ha recibido el [ií]tem:%s*(.-)%s*con referencia:%s*(%d+)')
+    local id = jugador and IdObjeto(enlace)
+    if not id or Botin.Ignorado(enlace) then return jugador ~= nil end
+    jugador = jugador:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('|Hplayer:.-|h', ''):gsub('|h', ''):gsub('[%[%]]', '')
+    if not PonerReferencia(jugador, id, ref) then
+        esperando[#esperando + 1] = { jugador = jugador, id = id, ref = ref, hora = GetTime() }
+    end
+    return true
+end
+
+local function ReferenciasPendientes()
+    for i = #esperando, 1, -1 do
+        local x = esperando[i]
+        if GetTime() - x.hora > 60 or PonerReferencia(x.jugador, x.id, x.ref) then table.remove(esperando, i) end
+    end
+end
+
 function Botin.Mensaje(texto)
     local accion, eleccion, d = Botin.Leer(texto)
     if not accion then return end
@@ -375,6 +421,7 @@ function Botin.Mensaje(texto)
                 e.cerrado = true
             end
         end
+        ReferenciasPendientes()
     end
     Refrescar()
 end
@@ -412,13 +459,13 @@ function Botin.Cadaver()
         for _ = ya + 1, n do Nueva(enlaces[id], 'botin').maestro = true end
         vistos[clave] = math.max(vistos[clave] or 0, n)
     end
+    ReferenciasPendientes()
     Refrescar()
 end
 
 -- Con maestro despojador lo recogido queda anotado y se reparte más tarde: la tirada
 -- va en esa misma entrada, no en una nueva. Primero las copias sin repartir (la más
 -- vieja); si ya no quedan, la última repartida (se vuelve a tirar)
-local NOCHE = 8 * 3600
 local function Recogido(id)
     local libre, repartido
     local yo, ahora = UnitName('player'), time()
@@ -800,7 +847,9 @@ local function CrearDetalle(v)
         local e = self.entrada
         if not e then return self:Hide() end
         self.icono:SetTexture(GetItemIcon and GetItemIcon(e.enlace) or select(10, GetItemInfo(e.enlace)))
-        self.objeto:SetText(e.enlace)
+        local extra = e.ref and ('|cff999999Ref. ' .. e.ref .. '|r') or ''
+        if e.entregado then extra = extra .. '  |cff999999Lo tiene ' .. e.entregado .. '|r' end
+        self.objeto:SetText(e.enlace .. (extra ~= '' and ('\n' .. extra) or ''))
         local lista = Jugadores(e)
         -- Los que caben en el alto de la ventana; el resto con la barra
         local alto = v:GetHeight()
@@ -954,6 +1003,8 @@ local function CrearVentana()
             if not e then return end
             GameTooltip:SetOwner(self, 'ANCHOR_LEFT')
             GameTooltip:SetHyperlink(e.enlace:match('|H(item:[^|]+)|h') or e.enlace)
+            if e.ref then GameTooltip:AddLine('Referencia: ' .. e.ref, 0.6, 0.6, 0.6) end
+            if e.entregado then GameTooltip:AddLine('Se le entregó a ' .. e.entregado, 0.6, 0.6, 0.6) end
             GameTooltip:Show()
         end)
         f:SetScript('OnLeave', function() GameTooltip:Hide() end)
@@ -1071,7 +1122,8 @@ function Botin.Lineas()
     local lineas, cabecera = {}, nil
     for _, x in ipairs(Encuentros()) do if x.clave == clave then cabecera = x end end
     for _, r in ipairs(filas) do
-        if r.entrada then lineas[#lineas + 1] = r.entrada.enlace .. ': ' .. ResultadoPlano(r.entrada) end
+        if r.entrada then lineas[#lineas + 1] = r.entrada.enlace .. ': ' .. ResultadoPlano(r.entrada)
+            .. (r.entrada.ref and (' [ref. ' .. r.entrada.ref .. ']') or '') end
     end
     if #lineas == 0 then return {} end
     table.insert(lineas, 1, 'Retail UI - Botín de ' .. (cabecera and Titulo(cabecera) or '?')
@@ -1137,7 +1189,11 @@ eventos:SetScript('OnEvent', function(_, evento, a1, a2, a3, a4, a5, a6, a7, a8)
     elseif evento == 'CHAT_MSG_LOOT' then
         Botin.Mensaje(a1)
     elseif evento == 'CHAT_MSG_SYSTEM' then
-        if not Botin.Victoria(a1) then Botin.Sistema(a1) end
+        if Botin.Referencia(a1) then
+            Refrescar()
+        elseif not Botin.Victoria(a1) then
+            Botin.Sistema(a1)
+        end
     elseif evento == 'CHAT_MSG_COMBAT_HOSTILE_DEATH' or evento == 'CHAT_MSG_RAID_BOSS_EMOTE' or evento == 'CHAT_MSG_BG_SYSTEM_NEUTRAL' then
         Botin.Victoria(a1)
     elseif evento == 'LOOT_OPENED' then
