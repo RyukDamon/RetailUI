@@ -91,7 +91,9 @@ Datos\HabilidadesJefes.lua
 Datos\BotinClases.lua
 Datos\RetratosJefes.lua
 Datos\JefesExtra.lua
+Datos\BotinAzeroth.lua
 Datos\JefesImagenes.lua
+Datos\RetratosPropios.lua
 Modules\MapaPuntos.lua
 # Herramienta: aprende NPC jugando; se puede quitar sin romper nada
 Modules\MapaPuntosAprender.lua

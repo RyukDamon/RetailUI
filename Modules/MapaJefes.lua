@@ -1050,7 +1050,7 @@ local function CrearFicha(f, hijo)
                     y = y - ALTO_OBJETO
                 end
             end
-            self.ayuda:SetText('Lo de tu rol va primero · habilidades sacadas de DBM')
+            self.ayuda:SetText('Lo de tu rol va primero · habilidades de DBM y AzerothCore')
         elseif self.pestana == 'botin' then
             self.botin = Mapa.BotinDe(id, e)
             if not self.botin then

@@ -110,7 +110,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **Atlas** (GPL v2), de Dan Gilbert y su equipo: la lista numerada de jefes de cada mazmorra y banda (`Datos\Jefes.lua`). Las posiciones de los jefes en el mapa son de **wotlkdb.com**.
 - **Wowhead**: el formato de los códigos de talentos es el de su calculadora de WotLK.
 - **Blizzard Entertainment**: el arte del Buscador de grupo (`Textures\Buscador`: columna azul, botones rojos, pestañas, roles, filas de JcJ y columna de honor) es el de la ventana del Buscador de grupo de Retail, sacado de New Era UI y de los archivos del juego (**wago.tools**); las medidas y la disposición siguen el código de la interfaz de Blizzard publicado en **wow-ui-source** (Gethe).
-- Imágenes de cuerpo entero de los jefes (`Textures\Jefes3D`): miniaturas 3D de Wowhead; los modelos son de Blizzard. El fondo de banda (`Textures\Guia\Fondos`) es de Retail, vía wago.tools.
+- Imágenes de cuerpo entero de los jefes (`Textures\Jefes3D`): miniaturas 3D de Wowhead; los modelos son de Blizzard. El botín y las habilidades que faltaban (`Datos\BotinAzeroth.lua`) salen de la base de datos de [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk) (GPL v2). El fondo de banda (`Textures\Guia\Fondos`) es de Retail, vía wago.tools.
 - Retratos, habilidades y botín de jefes que faltaban (`Datos\JefesExtra.lua`): de RetailJournal335.
 - **Blizzard Entertainment**: el arte de la Guía de aventuras (`Textures\Guia`: tarjetas, ilustraciones, fondos, el libro y la hoja del diario) es el de Retail, sacado de New Era UI y de los archivos del juego (**wago.tools**), igual que los nombres y descripciones de las mazmorras (`Datos\Guia.lua`).
 - **Blizzard Entertainment**: texturas e iconos del juego.
