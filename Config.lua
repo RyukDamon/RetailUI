@@ -546,7 +546,7 @@ local options = {
                 },
                 soloCombate = {
                     type = 'toggle',
-                    name = 'Iconos solo en combate o con un enemigo seleccionado',
+                    name = 'Visible solo en combate (desmarcado: siempre)',
                     width = 'full',
                     order = 7,
                     get = function() local c = DF.Combate and DF.Combate.Ajustes(); return c and c.soloCombate end,

@@ -1,7 +1,8 @@
 -- Panel de combate de RetailUI: todo lo importante junto a la barra de lanzamiento.
 --   arriba:  tus daños en el tiempo sobre el objetivo
 --   a la derecha: tus daños en el tiempo sobre el foco
---   encima de la barra: la barra de poderes (la que tú elijas) y los efectos cortos activos
+--   encima de la barra: dos filas de poderes elegidos (rotación y, encima, los CD largos
+--   y abalorios) y los efectos cortos activos
 --   debajo:  los perjuicios que tienes tú
 -- La idea de las barras viene del módulo Buff de Quartz; el código es propio.
 -- Se puede quitar (junto con Datos\Poderes.lua) sin romper nada.
@@ -21,19 +22,20 @@ local ultimo = {}    -- cuándo saltó por última vez cada efecto (para su reut
 
 local ANCHO, ALTO_BARRA, PASO = 230, 18, 20
 local ICONO, ICONO_EFECTO = 30, 26
-local Y_EFECTOS, Y_BARRAS = 34, 64   -- alturas fijas: nada salta al aparecer o irse algo
+local Y_LARGOS, Y_EFECTOS, Y_BARRAS = 34, 68, 98   -- alturas fijas: nada salta al aparecer o irse algo
 local MAX_OBJETIVO, MAX_FOCO, MAX_PERJUICIOS = 6, 5, 4
 local ANCHO_MAXIMO = 396             -- ancho máximo de una fila de iconos
 local MAX_EFECTO = 30                -- un efecto "corto" dura como mucho esto (segundos)
 
 local panel = CreateFrame('Frame', 'DFCombate', UIParent)
 panel:SetWidth(ANCHO)
-panel:SetHeight(Y_BARRAS + MAX_OBJETIVO * PASO)
+-- El alto no cambia al sumar filas: así no se mueve la posición ya guardada
+panel:SetHeight(64 + MAX_OBJETIVO * PASO)
 panel:SetPoint('BOTTOM', UIParent, 'BOTTOM', 0, 257)
 Combate.panel = panel
 
 local barras = { objetivo = {}, foco = {}, perjuicios = {} }
-local iconos = { poderes = {}, efectos = {} }
+local iconos = { poderes = {}, largos = {}, efectos = {} }
 Combate.barras, Combate.iconos = barras, iconos
 
 local function Editando()
@@ -286,6 +288,7 @@ end
 --   { tipo = 'objeto', id }        un objeto de las bolsas (poción, piedra de salud...)
 --   { tipo = 'efecto', nombre, textura, icd }  un efecto que salta solo (pasivos, tier, encantamientos)
 -- Con tiempo = true, un hechizo o un efecto ya puesto se ve en gris con lo que le queda
+-- fila = 'cd' (arriba) o 'rot' (abajo); si no se dice, los hechizos abajo y lo demás arriba
 -- Mientras no la cambies, se muestra la lista de tu clase y los abalorios de clic.
 
 -----------------------------------
@@ -427,6 +430,17 @@ function Combate.Interna(i, segundos)
     Combate.Actualizar()
 end
 
+function Combate.FilaDe(e)
+    return e.fila or (e.tipo == 'hechizo' and 'rot' or 'cd')
+end
+
+function Combate.CambiarFila(i)
+    if not Iniciar() then return end
+    local e = Propia()[i]
+    if e then e.fila = Combate.FilaDe(e) == 'cd' and 'rot' or 'cd' end
+    Combate.Actualizar()
+end
+
 function Combate.ConTiempo(i, si)
     if not Iniciar() then return end
     local e = Propia()[i]
@@ -521,7 +535,7 @@ local function EnObjetivo()
 end
 
 local function Barra_Poderes(activos)
-    local lista = {}
+    local lista, largos = {}, {}
     local objetivo = EnObjetivo()
     for _, e in ipairs(Combate.Lista()) do
         local d = Combate.Dato(e, activos)
@@ -537,9 +551,12 @@ local function Barra_Poderes(activos)
                 d.apagado = nil
             end
         end
-        if d then lista[#lista + 1] = d end
+        if d then
+            local destino = Combate.FilaDe(e) == 'cd' and largos or lista
+            destino[#destino + 1] = d
+        end
     end
-    return lista
+    return lista, largos
 end
 
 -- Efectos cortos tuyos que no estén ya en la barra
@@ -562,19 +579,14 @@ local function Efectos(orden)
     return lista
 end
 
-local function MostrarIconos()
-    if not db.soloCombate or Editando() then return true end
-    if UnitAffectingCombat('player') then return true end
-    return UnitExists('target') and UnitCanAttack('player', 'target') and not UnitIsDead('target') and true or false
-end
-
 -----------------------------------
 -- Actualizar
 
 function Combate.Actualizar()
     if not db then return end
-    -- Apagado solo se vacía: ocultar o mostrar el panel entero es cosa del modo edición
-    if not db.activado then
+    local activos, orden = LeerEfectos()
+    -- Apagado o fuera de combate solo se vacía: ocultar o mostrar el panel es cosa del modo edición
+    if not db.activado or (db.soloCombate and not UnitAffectingCombat('player') and not Editando()) then
         for _, grupo in pairs(barras) do for _, b in ipairs(grupo) do b:Hide() end end
         for _, grupo in pairs(iconos) do for _, f in ipairs(grupo) do f:Hide() end end
         return
@@ -596,10 +608,11 @@ function Combate.Actualizar()
     Llenar('foco', db.foco and foco or {}, MAX_FOCO)
     Llenar('perjuicios', db.perjuicios and perjuicios or {}, MAX_PERJUICIOS)
 
-    local activos, orden = LeerEfectos()
-    local ver = MostrarIconos()
-    Fila('poderes', (ver and db.poderes) and Barra_Poderes(activos) or {}, ICONO, 0)
-    Fila('efectos', (ver and db.efectos) and Efectos(orden) or {}, ICONO_EFECTO, Y_EFECTOS)
+    local rotacion, largos = {}, {}
+    if db.poderes then rotacion, largos = Barra_Poderes(activos) end
+    Fila('poderes', rotacion, ICONO, 0)
+    Fila('largos', largos, ICONO, Y_LARGOS)
+    Fila('efectos', db.efectos and Efectos(orden) or {}, ICONO_EFECTO, Y_EFECTOS)
     Combate.Refrescar()
 end
 
