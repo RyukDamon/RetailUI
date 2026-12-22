@@ -67,9 +67,9 @@ function Mapa.OcultarJefe(id, e)
 end
 
 -- clase: nil (entrada y salida), 'entrada', 'salida' o 'paso' (con destino: piso al que lleva)
-function Mapa.AgregarEntrada(id, x, y, piso, clase, destino)
+function Mapa.AgregarEntrada(id, x, y, piso, clase, destino, icono)
     local lista = EntradasEditables(id)
-    lista[#lista + 1] = { Redondear(x), Redondear(y), piso or 0, clase or nil, destino }
+    lista[#lista + 1] = { Redondear(x), Redondear(y), piso or 0, clase or nil, destino, icono }
     Refrescar()
 end
 
@@ -81,16 +81,35 @@ end
 -----------------------------------
 -- Menús
 
--- Elegir el piso al que lleva un paso (menos el que se está viendo)
-local function MenuPisos(ancla, alElegirPiso)
+-- Pisos del mapa que se ve. Las mazmorras antiguas (MapaPropio.lua) los dicen ellas: para esas el
+-- juego no sabe ninguno
+local function Pisos()
+    if Mapa.propio and Mapa.Propio then return Mapa.Propio.Pisos(Mapa.propio.id) end
+    local l = {}
+    for i = 1, GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0 do l[i] = i end
+    return l
+end
+
+-- Punto de portal que puede ser paso de piso: con qué icono se ve entonces
+local ICONO_DE_PASO = { portalCiudad = 'portalAzul', portalCiudadRojo = 'portalRojo' }
+local function IconoDePaso(clave)
+    if C.SUELTOS[clave].grupo == 'portal' then return ICONO_DE_PASO[clave] or clave end
+end
+
+-- Elegir el piso al que lleva un paso (menos el que se está viendo). Con sinPiso, se puede dejar
+-- sin llevar a ninguno
+local function MenuPisos(ancla, alElegirPiso, sinPiso)
     local _, actual = Mapa.MapaActual()
     local opciones = { { texto = '¿A qué piso lleva?', titulo = true } }
-    local pisos = GetNumDungeonMapLevels and GetNumDungeonMapLevels() or 0
-    if pisos < 2 then opciones[1].texto = 'Este mapa tiene un solo piso' end
-    for i = 1, pisos do
+    local pisos = Pisos()
+    if #pisos < 2 then opciones[1].texto = 'Este mapa tiene un solo piso' end
+    for _, i in ipairs(pisos) do
         if i ~= actual then
             opciones[#opciones + 1] = { texto = i .. ') ' .. C.NombrePiso(i), ir = function() alElegirPiso(i) end }
         end
+    end
+    if sinPiso then
+        opciones[#opciones + 1] = { texto = 'A ninguno (solo señal)', ir = function() alElegirPiso(nil) end }
     end
     Mapa.AbrirMenu(ancla, opciones)
 end
@@ -154,6 +173,16 @@ local function MenuEntrada(pin, p)
             end
             Mapa.AbrirMenu(pin, iconos)
         end }
+        local icono = IconoDePaso(p.suelto)
+        if icono and #Pisos() > 1 then
+            opciones[#opciones + 1] = { texto = 'Que lleve a otro piso...', ir = function()
+                MenuPisos(pin, function(d)
+                    local en = EntradasEditables(p.mapa)[p.indice]
+                    en[4], en[5], en[6] = 'paso', d, icono
+                    Mapa.RefrescarPuntos()
+                end)
+            end }
+        end
         opciones[#opciones + 1] = { texto = 'Quitarlo', ir = function() Mapa.QuitarEntrada(p.mapa, p.indice) end }
         Mapa.AbrirMenu(pin, opciones)
         return
@@ -214,9 +243,9 @@ Mapa.AlClicMapa(function(x, y)
     local id, piso = Mapa.MapaActual()
     if id ~= aColocar.mapa then return end
     if aColocar.nuevaEntrada then
-        local clase, destino = aColocar.clase, aColocar.destino
+        local clase, destino, icono = aColocar.clase, aColocar.destino, aColocar.icono
         aColocar = nil
-        Mapa.AgregarEntrada(id, x, y, piso, clase, destino)
+        Mapa.AgregarEntrada(id, x, y, piso, clase, destino, icono)
         return true
     end
     Mapa.ColocarJefe(id, aColocar.e, x, y, piso)
@@ -260,8 +289,8 @@ local function Crear(f, hijo)
     entrada:SetText('+ Punto')
     entrada:SetScript('OnClick', function(self)
         local id = Mapa.MapaActual()
-        local function Poner(clase, destino)
-            aColocar = { mapa = id, nuevaEntrada = true, clase = clase, destino = destino }
+        local function Poner(clase, destino, icono)
+            aColocar = { mapa = id, nuevaEntrada = true, clase = clase, destino = destino, icono = icono }
             Refrescar()
         end
         local opciones = {}
@@ -281,7 +310,14 @@ local function Crear(f, hijo)
                 for _, clave in ipairs(C.ORDEN_SUELTOS) do
                     local s = C.SUELTOS[clave]
                     if s.grupo == g[1] then
-                        sub[#sub + 1] = { texto = s[4] or s[1], ir = function() Poner(clave) end }
+                        sub[#sub + 1] = { texto = s[4] or s[1], ir = function()
+                            -- Portales, orbes y ascensores: en mapas con pisos pueden llevar a otro
+                            local icono = IconoDePaso(clave)
+                            if not (icono and #Pisos() > 1) then return Poner(clave) end
+                            MenuPisos(self, function(d)
+                                if d then Poner('paso', d, icono) else Poner(clave) end
+                            end, true)
+                        end }
                     end
                 end
                 Mapa.AbrirMenu(self, sub)
