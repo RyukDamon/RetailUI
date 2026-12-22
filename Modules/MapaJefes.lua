@@ -48,6 +48,13 @@ function Mapa.BustoJefe(id, e)
     return n and (GRANDES .. n .. '.blp') or nil
 end
 
+-- Imagen de cuerpo entero (Datos\JefesImagenes.lua), o nada
+function Mapa.ImagenJefe(id, e)
+    local m = e and DF.ImagenesJefes and DF.ImagenesJefes[id]
+    local n = m and m[e.n]
+    return n and ('Interface\\AddOns\\RetailUI\\Textures\\Jefes3D\\' .. n .. '.blp') or nil
+end
+
 -- ¿El juego tiene la criatura en su caché? Un enlace «unit:» solo se muestra si la conoce
 -- (no le pregunta al servidor), como hace _NPCScan. Sin ella no se puede dibujar su modelo
 local lectorCache
@@ -941,7 +948,9 @@ local function CrearFicha(f, hijo)
         local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
         local archivo = datos and datos.modelo
         local enCache = Mapa.CriaturaEnCache(npc)
-        local busto = Mapa.BustoJefe(id, e)
+        -- La imagen de cuerpo entero, si la hay, reemplaza al busto pequeño
+        local entera = Mapa.ImagenJefe(id, e)
+        local busto = entera or Mapa.BustoJefe(id, e)
         local hayModelo = enCache or archivo ~= nil
         if hayModelo or busto then self.pestanas[3]:Show() else self.pestanas[3]:Hide() end
         -- Pestañas (la última que se usó)
@@ -959,7 +968,11 @@ local function CrearFicha(f, hijo)
         if self.pestana == 'modelo' then
             self.caja:ClearAllPoints(); self.caja:SetPoint('TOPLEFT', 8, y); self.caja:Show()
             self.retrato:ClearAllPoints(); self.retrato:SetPoint('CENTER')
-            self.retrato:SetWidth(FILA - 40); self.retrato:SetHeight((FILA - 40) / 2)
+            if entera then
+                self.retrato:SetWidth(ALTO_MODELO - 16); self.retrato:SetHeight(ALTO_MODELO - 16)
+            else
+                self.retrato:SetWidth(FILA - 40); self.retrato:SetHeight((FILA - 40) / 2)
+            end
             self.retrato:SetTexCoord(0, 1, 0, 1)
             self.retrato:SetTexture(busto)
             if self.modeloDe ~= e then
