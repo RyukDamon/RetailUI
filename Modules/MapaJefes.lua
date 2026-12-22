@@ -331,9 +331,20 @@ local ICONOS = {
     { 'portonAba', 'Portón (bajar)', 'portonAba', 'porton' },
     { 'portonIzq', 'Portón (izquierda)', 'portonIzq', 'porton' },
     { 'portonDer', 'Portón (derecha)', 'portonDer', 'porton' },
+    { 'flechaN', 'Flecha arriba', 'flechaN', 'flecha' },
+    { 'flechaS', 'Flecha abajo', 'flechaS', 'flecha' },
+    { 'flechaO', 'Flecha izquierda', 'flechaO', 'flecha' },
+    { 'flechaE', 'Flecha derecha', 'flechaE', 'flecha' },
+    { 'flechaNO', 'Flecha arriba izquierda', 'flechaNO', 'flecha' },
+    { 'flechaNE', 'Flecha arriba derecha', 'flechaNE', 'flecha' },
+    { 'flechaSO', 'Flecha abajo izquierda', 'flechaSO', 'flecha' },
+    { 'flechaSE', 'Flecha abajo derecha', 'flechaSE', 'flecha' },
+    { 'escaleraSube', 'Escalera (subir)', 'escaleraSube', 'flecha' },
+    { 'escaleraBaja', 'Escalera (bajar)', 'escaleraBaja', 'flecha' },
 }
 -- Submenús del editor, para iconos y puntos: { grupo, nombre }
-local GRUPOS = { { 'portal', 'Portal / Orbe' }, { 'porton', 'Portón' }, { 'cofre', 'Cofres' }, { 'otros', 'Otros' } }
+local GRUPOS = { { 'portal', 'Portal / Orbe' }, { 'porton', 'Portón' }, { 'flecha', 'Flechas y escaleras' },
+    { 'cofre', 'Cofres' }, { 'otros', 'Otros' } }
 -- Puntos sueltos que se ponen como una entrada (cuarto campo = su clave): { nombre, tipo de punto,
 -- ayuda, nombre en los menús }. Los del mismo grupo se pueden cambiar entre sí
 SUELTOS = {
@@ -350,6 +361,16 @@ SUELTOS = {
     portonAba = { 'Portón', 'portonAba', 'Por aquí se pasa.', 'Portón (bajar)', grupo = 'porton' },
     portonIzq = { 'Portón', 'portonIzq', 'Por aquí se pasa.', 'Portón (izquierda)', grupo = 'porton' },
     portonDer = { 'Portón', 'portonDer', 'Por aquí se pasa.', 'Portón (derecha)', grupo = 'porton' },
+    flechaN = { 'Indicación', 'flechaN', 'Sigue por aquí.', 'Flecha arriba', grupo = 'flecha' },
+    flechaS = { 'Indicación', 'flechaS', 'Sigue por aquí.', 'Flecha abajo', grupo = 'flecha' },
+    flechaO = { 'Indicación', 'flechaO', 'Sigue por aquí.', 'Flecha izquierda', grupo = 'flecha' },
+    flechaE = { 'Indicación', 'flechaE', 'Sigue por aquí.', 'Flecha derecha', grupo = 'flecha' },
+    flechaNO = { 'Indicación', 'flechaNO', 'Sigue por aquí.', 'Flecha arriba izquierda', grupo = 'flecha' },
+    flechaNE = { 'Indicación', 'flechaNE', 'Sigue por aquí.', 'Flecha arriba derecha', grupo = 'flecha' },
+    flechaSO = { 'Indicación', 'flechaSO', 'Sigue por aquí.', 'Flecha abajo izquierda', grupo = 'flecha' },
+    flechaSE = { 'Indicación', 'flechaSE', 'Sigue por aquí.', 'Flecha abajo derecha', grupo = 'flecha' },
+    escaleraSube = { 'Escalera', 'escaleraSube', 'Sigue por aquí.', 'Escalera (subir)', grupo = 'flecha' },
+    escaleraBaja = { 'Escalera', 'escaleraBaja', 'Sigue por aquí.', 'Escalera (bajar)', grupo = 'flecha' },
     cofreAzul = { 'Cofre', 'cofreAzul', 'Aparece aquí al vencer al jefe: ¡no olvides abrirlo!', 'Cofre azul', grupo = 'cofre' },
     barril = { 'Barril', 'barril', 'Un barril.', grupo = 'otros' },
     monedas = { 'Monedas', 'monedas', 'Aquí hay monedas.', grupo = 'otros' },
@@ -364,6 +385,7 @@ SUELTOS = {
 }
 local ORDEN_SUELTOS = { 'cofre', 'cofreICC', 'cofreMetal', 'portalCiudad', 'portalCiudadRojo', 'orbe', 'teleRunico', 'ascensor', 'portalArcano', 'portalLK',
     'porton', 'portonArr', 'portonAba', 'portonIzq', 'portonDer',
+    'flechaN', 'flechaS', 'flechaO', 'flechaE', 'flechaNO', 'flechaNE', 'flechaSO', 'flechaSE', 'escaleraSube', 'escaleraBaja',
     'cofreAzul', 'barril', 'monedas', 'mision', 'entregar', 'hablar', 'palanca', 'boton', 'mecanismo' }
 local function IconoDe(clave)
     for _, i in ipairs(ICONOS) do if i[1] == clave then return i end end
