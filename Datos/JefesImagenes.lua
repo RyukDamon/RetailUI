@@ -1,5 +1,5 @@
 -- Imagen de cuerpo entero de cada jefe (Textures\Jefes3D), para la pestaña Modelo. Se puede
--- cambiar reemplazando su archivo. Miniaturas 3D de Wowhead. Lo genera guia/modelos.py. Se puede quitar.
+-- cambiar reemplazando su archivo. Miniaturas 3D de Wowhead. Lo genera guia/modelos.py. Las de ICC son de guia/miniaturas.py (IA). Se puede quitar.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 DF.ImagenesJefes = {
     [520] = { [1] = 24366, [2] = 24066, [3] = 26259, [4] = 27098, [5] = 26298, [6] = 24307 },
