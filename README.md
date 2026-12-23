@@ -32,7 +32,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Marcos de grupo y banda** al estilo Retail, cada uno con su lugar, tamaño de ventana, tamaño de cuadros y opciones propias desde el modo edición.
 - **Mochila unificada** con buscador, monedas, llavero, brillo por calidad y nivel de objeto.
 - **Mapa en ventana** como en Retail: lista de misiones integrada, buscador, filtros, zoom con la rueda, puntos de mazmorras, transportes, servicios y NPC de las capitales.
-- **Mapas de mazmorras y bandas** con los jefes numerados y sus retratos de la Guía de aventura (incluidas las 50 de Clásico y BC con sus pisos). Cada jefe tiene su página con **botín** por dificultad (filtrado por clase y rol, con marca BiS), **habilidades** por rol y **modelo 3D**.
+- **Mapas de mazmorras y bandas** con los jefes numerados y sus retratos de la Guía de aventura (incluidas las 50 de Clásico y BC con sus pisos). Cada jefe tiene su página con **botín** por dificultad (con marca BiS para tu clase y rol), **habilidades** por rol e **imagen** del jefe.
 - **Guía de aventuras** (en construcción): ventana con las mazmorras y bandas de Clásico, BC y Rasganorte en tarjetas, como la de Retail; cada una tiene su página con los jefes, la ilustración, la descripción y «Mostrar mapa». Va en la misma ventana que el mapa: se abre con Mayús+J o con el botón del libro, al costado.
 - **Seguimiento de misiones** al estilo Retail.
 - **Ventana de botín** moderna, **barras de tirada** y **historial de botín** por jefe (con base de datos de jefes y objetos).

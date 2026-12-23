@@ -919,77 +919,11 @@ function Piel.Selector(padre)
     return c
 end
 
--- Ficha redonda del filtro, como los botones del minimapa
-function Piel.Ficha(padre, nombre)
-    local b = CreateFrame('Button', nombre, padre)
-    b:SetWidth(30); b:SetHeight(30)
-    b.icono = b:CreateTexture(nil, 'ARTWORK')
-    b.icono:SetWidth(20); b.icono:SetHeight(20)
-    b.icono:SetPoint('TOPLEFT', 6, -5)
-    b.aro = b:CreateTexture(nil, 'OVERLAY')
-    b.aro:SetWidth(52); b.aro:SetHeight(52)
-    b.aro:SetPoint('TOPLEFT')
-    b.aro:SetTexture('Interface\\Minimap\\MiniMap-TrackingBorder')
-    b.luz = b:CreateTexture(nil, 'OVERLAY')
-    b.luz:SetAllPoints()
-    b.luz:SetTexture('Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight')
-    b.luz:SetBlendMode('ADD')
-    b:SetHighlightTexture('Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight', 'ADD')
-    b:SetScript('OnEnter', function(self)
-        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-        GameTooltip:SetText(self.titulo, 1, 0.82, 0)
-        GameTooltip:Show()
-    end)
-    b:SetScript('OnLeave', function() GameTooltip:Hide() end)
-    function b:Marcar(si)
-        self.elegida = si and true or false
-        if si then self.luz:Show() else self.luz:Hide() end
-        if self.icono.SetDesaturated then self.icono:SetDesaturated(not si) end
-        self.icono:SetAlpha(si and 1 or 0.75)
-    end
-    return b
-end
-
-local ROL_COORDS = { tanque = { 0, 19 / 64, 22 / 64, 41 / 64 }, sanador = { 20 / 64, 39 / 64, 1 / 64, 20 / 64 },
-    dps = { 20 / 64, 39 / 64, 22 / 64, 41 / 64 } }
-
-function Piel.IconoRol(t, rol)
-    t:SetTexture('Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES')
-    t:SetTexCoord(unpack(ROL_COORDS[rol]))
-end
-
-function Piel.IconoClase(t, clase)
-    t:SetTexture('Interface\\TargetingFrame\\UI-Classes-Circles')
-    local c = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[clase]
-    if c then t:SetTexCoord(unpack(c)) end
-end
-
--- Mapas cuyos jefes sueltan objetos de todas las clases: ahí el filtro deja elegir otra clase
--- (Cámara de Archavon). En los demás, solo tu clase o todos los objetos
-local OTRAS_CLASES = { [532] = true }
-
--- Filtro del botín elegido: tu clase (con tu rol o el elegido), todos ('todos') u otra clase
--- (solo donde OTRAS_CLASES)
-local function FiltroBotin(id)
-    local F = DF.BotinFiltro
-    if not F then return end
-    local db = Mapa.Ajustes and Mapa.Ajustes() or {}
-    local tuClase, tuRol = F.Tuyo()
-    if db.filtroClase == 'todos' then return nil end
-    if OTRAS_CLASES[id] and db.filtroOtraClase and db.filtroOtraClase ~= tuClase then
-        return db.filtroOtraClase, nil
-    end
-    local rol = db.filtroRol
-    if rol == nil then rol = tuRol end
-    if rol == 'todos' then rol = nil end
-    return tuClase, rol
-end
-
 -- Pestañas de la página del jefe, en orden
 local PESTANAS_JEFE_ORDEN = { 'botin', 'habilidades', 'modelo' }
 local PESTANAS_JEFE = { botin = 'Botín', habilidades = 'Habilidades', modelo = 'Imagen' }
 local ALTO_MODELO = 260
-local ALTO_CABECERA = 92
+local ALTO_CABECERA = 58
 -- Iconos de las pestañas en la hoja del diario de Retail: cofre, calavera y cabeza de jefe
 local ICONO_PESTANA = { botin = { 320 / 512, 372 / 512, 625 / 1024, 680 / 1024 },
     habilidades = { 467 / 512, 506 / 512, 281 / 1024, 314 / 1024 },
@@ -1019,12 +953,12 @@ local function CrearFicha(f, hijo)
     d.portadaFondo = portada:CreateTexture(nil, 'BORDER')
     d.portadaFondo:SetPoint('TOPLEFT', 3, -3); d.portadaFondo:SetPoint('BOTTOMRIGHT', -3, 3)
     d.portadaImagen = portada:CreateTexture(nil, 'ARTWORK')
-    d.portadaImagen:SetPoint('BOTTOMRIGHT', -3, 3)
+    d.portadaImagen:SetPoint('BOTTOMRIGHT', -30, 3)
     local franja = portada:CreateTexture(nil, 'ARTWORK')
-    franja:SetPoint('BOTTOMLEFT', 3, 3); franja:SetPoint('BOTTOMRIGHT', -3, 3); franja:SetHeight(36)
-    franja:SetTexture(0.08, 0.05, 0.02, 0.78)
+    franja:SetPoint('TOPLEFT', 3, -3); franja:SetPoint('BOTTOMRIGHT', -3, 3)
+    franja:SetTexture(0.08, 0.05, 0.02, 0.45)
     d.volver = Piel.Icono(portada, 'RetailUIJefeVolver', 24, 'Volver a los jefes')
-    d.volver:SetPoint('TOPLEFT', 4, -4)
+    d.volver:SetPoint('TOPLEFT', 4, -6)
     d.volver.icono:SetWidth(26); d.volver.icono:SetHeight(26)
     d.volver.icono:SetTexture('Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up')
     d.volver:SetScript('OnClick', function()
@@ -1046,11 +980,11 @@ local function CrearFicha(f, hijo)
     local rotulos = CreateFrame('Frame', nil, portada)
     rotulos:SetAllPoints()
     d.nombre = Mapa.Texto(rotulos, 'GameFontNormalLarge', 15)
-    d.nombre:SetPoint('BOTTOMLEFT', 8, 20)
-    d.nombre:SetWidth(FILA - 32); d.nombre:SetHeight(16)
+    d.nombre:SetPoint('TOPLEFT', 32, -11)
+    d.nombre:SetWidth(FILA - 80); d.nombre:SetHeight(16)
     d.datos = Mapa.Texto(rotulos, 'GameFontHighlightSmall', 11)
-    d.datos:SetPoint('BOTTOMLEFT', 8, 7)
-    d.datos:SetWidth(FILA - 32); d.datos:SetHeight(12)
+    d.datos:SetPoint('TOPLEFT', 32, -32)
+    d.datos:SetWidth(FILA - 80); d.datos:SetHeight(12)
     d.datos:SetTextColor(0.91, 0.86, 0.75)
     -- Los jefes de un grupo, debajo de la imagen
     d.miembros = Mapa.Texto(cab, 'GameFontHighlightSmall', 10)
@@ -1098,69 +1032,8 @@ local function CrearFicha(f, hijo)
         d.pestanas[k] = p
     end
 
-    -- Botín: dificultad y filtro
+    -- Botín: dificultad
     d.dificultad = Piel.Selector(cab)
-    d.filtro = CreateFrame('Frame', 'RetailUIJefeFiltro', cab)
-    d.filtro:SetWidth(FILA - 16); d.filtro:SetHeight(30)
-    d.fichas = {}
-    -- Las opciones: todos, tu clase (todos tus roles), cada rol tuyo y, donde sus jefes sueltan
-    -- objetos para todas, otra clase
-    function d.filtro:Poner(id)
-        local F = DF.BotinFiltro
-        local db = Mapa.Ajustes and Mapa.Ajustes() or {}
-        local clase, rol = FiltroBotin(id)
-        local tuClase = F.Tuyo()
-        local function Elegir(todos, otra, r)
-            db.filtroClase, db.filtroOtraClase = todos and 'todos' or nil, otra
-            if r then db.filtroRol = r end
-            f:Refrescar()
-        end
-        local n = 0
-        local function Ficha(titulo, marcada, accion)
-            n = n + 1
-            local b = d.fichas[n]
-            if not b then
-                b = Piel.Ficha(self, 'RetailUIJefeFiltro' .. n)
-                b:SetPoint('LEFT', 2 + (n - 1) * 42, 0)
-                d.fichas[n] = b
-            end
-            b.titulo = titulo
-            b:SetScript('OnClick', accion)
-            b:Marcar(marcada)
-            b:Show()
-            return b
-        end
-        local b = Ficha('Todos los objetos', clase == nil, function() Elegir(true) end)
-        b.icono:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        if SetPortraitToTexture then SetPortraitToTexture(b.icono, 'Interface\\Icons\\INV_Misc_Bag_08') else b.icono:SetTexture('Interface\\Icons\\INV_Misc_Bag_08') end
-        b.icono:SetTexCoord(0, 1, 0, 1)
-        b = Ficha(F.NombreClase(tuClase) .. ' (todos tus roles)', clase == tuClase and rol == nil, function() Elegir(false, nil, 'todos') end)
-        Piel.IconoClase(b.icono, tuClase)
-        for _, r in ipairs({ 'tanque', 'dps', 'sanador' }) do
-            if F.ROLES[tuClase] and F.ROLES[tuClase][r] then
-                b = Ficha(F.NombreClase(tuClase) .. ' · ' .. ROL_TEXTO[r], clase == tuClase and rol == r, function() Elegir(false, nil, r) end)
-                Piel.IconoRol(b.icono, r)
-            end
-        end
-        if OTRAS_CLASES[id] then
-            local otra = clase and clase ~= tuClase and clase or nil
-            b = Ficha(otra and F.NombreClase(otra) or 'Otras clases', otra ~= nil, function(boton)
-                local o = { { texto = 'Otras clases', titulo = true } }
-                for _, c in ipairs(F.CLASES) do
-                    if c ~= tuClase then
-                        o[#o + 1] = { texto = F.NombreClase(c), marcado = clase == c, ir = function() Elegir(false, c) end }
-                    end
-                end
-                Mapa.AbrirMenu(boton, o)
-            end)
-            if otra then
-                Piel.IconoClase(b.icono, otra)
-            else
-                b.icono:SetTexture('Interface\\Icons\\INV_Misc_QuestionMark'); b.icono:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-            end
-        end
-        for i = n + 1, #d.fichas do d.fichas[i]:Hide() end
-    end
     d.ayuda = Mapa.Texto(d, 'GameFontDisableSmall', 10)
     d.vacio = Mapa.Texto(d, 'GameFontDisable', 12)
     d.vacio:SetWidth(FILA - 30)
@@ -1177,13 +1050,12 @@ local function CrearFicha(f, hijo)
         espera = espera + dt
         if espera < 0.25 then return end
         espera = 0
-        local pedido, filtrar = false, false
+        local pedido = false
         local ahora = GetTime and GetTime() or 0
         for i = #faltan, 1, -1 do
             local b = faltan[i]
             if b:IsShown() and b:Poner(b.objeto) then
                 table.remove(faltan, i)
-                filtrar = filtrar or d.filtrando
                 -- Si el ratón está encima, la descripción pasa de «Cargando...» al objeto
                 if GameTooltip:IsOwned(b) then b:GetScript('OnEnter')(b) end
             -- Se piden de a uno; si el servidor no contestó en 3 segundos, se vuelve a pedir
@@ -1191,8 +1063,6 @@ local function CrearFicha(f, hijo)
                 Pedir(b.objeto); b.pedido = ahora; pedido = true
             end
         end
-        -- Llegó un objeto con el filtro puesto: se vuelve a filtrar
-        if filtrar then f:Refrescar() end
     end)
 
     function d:Mostrar(id, e)
@@ -1230,8 +1100,8 @@ local function CrearFicha(f, hijo)
         else
             self.portadaFondo:Hide()
         end
-        self.portadaImagen:SetWidth(entera and ALTO_CABECERA - 6 or 150)
-        self.portadaImagen:SetHeight(entera and ALTO_CABECERA - 6 or 75)
+        self.portadaImagen:SetWidth(entera and ALTO_CABECERA - 6 or 100)
+        self.portadaImagen:SetHeight(entera and ALTO_CABECERA - 6 or 50)
         self.portadaImagen:SetTexture(busto)
         if busto then self.pestanas[3]:Show() else self.pestanas[3]:Hide() end
         -- Pestañas (la última que se usó)
@@ -1280,8 +1150,7 @@ local function CrearFicha(f, hijo)
         for _, b in ipairs(self.filas) do b:Hide() end
         for _, b in ipairs(self.habs) do b:Hide() end
         faltan = {}
-        self.vacio:Hide(); self.ayuda:Hide(); self.dificultad:Hide(); self.filtro:Hide()
-        self.filtrando = false
+        self.vacio:Hide(); self.ayuda:Hide(); self.dificultad:Hide()
         if self.pestana == 'habilidades' then
             local tuRol
             if DF.BotinFiltro then tuRol = select(2, DF.BotinFiltro.Tuyo()) end
@@ -1318,34 +1187,20 @@ local function CrearFicha(f, hijo)
                 self.dificultad:ClearAllPoints(); self.dificultad:SetPoint('TOPLEFT', 8, -altoCab)
                 self.dificultad:Show()
                 altoCab = altoCab + 30
-                if DF.BotinFiltro then
-                    self.filtro:ClearAllPoints(); self.filtro:SetPoint('TOPLEFT', 8, -altoCab)
-                    self.filtro:Poner(id); self.filtro:Show()
-                    altoCab = altoCab + 32
-                end
-                local clase, rol = FiltroBotin(id)
-                -- La marca BiS es para la clase del filtro o, con «Todos», para la tuya y tu rol
-                local claseBis, rolBis = clase, rol
-                if not claseBis and DF.BotinFiltro then claseBis, rolBis = DF.BotinFiltro.Tuyo() end
+                -- La marca BiS es para tu clase y rol
+                local claseBis, rolBis
+                if DF.BotinFiltro then claseBis, rolBis = DF.BotinFiltro.Tuyo() end
                 local n = 0
                 for _, objeto in ipairs(Objetos(self.elegida)) do
-                    local sirve = not clase or DF.BotinFiltro.Sirve(objeto, clase, rol)
-                    if sirve ~= false then
-                        n = n + 1
-                        local b = self.filas[n] or NuevoObjeto(self)
-                        self.filas[n] = b
-                        b:ClearAllPoints(); b:SetPoint('TOPLEFT', 8, y)
-                        b.pedido = nil
-                        if not b:Poner(objeto) then faltan[#faltan + 1] = b; self.filtrando = clase ~= nil end
-                        b:MarcarBis(claseBis and DF.BotinFiltro.EsBis and DF.BotinFiltro.EsBis(objeto, claseBis, rolBis))
-                        b:Show()
-                        y = y - ALTO_OBJETO
-                    end
-                end
-                if n == 0 then
-                    self.vacio:SetText('Nada de este jefe sirve con este filtro.')
-                    self.vacio:ClearAllPoints(); self.vacio:SetPoint('TOPLEFT', 10, y - 2); self.vacio:Show()
-                    y = y - 24
+                    n = n + 1
+                    local b = self.filas[n] or NuevoObjeto(self)
+                    self.filas[n] = b
+                    b:ClearAllPoints(); b:SetPoint('TOPLEFT', 8, y)
+                    b.pedido = nil
+                    if not b:Poner(objeto) then faltan[#faltan + 1] = b end
+                    b:MarcarBis(claseBis and DF.BotinFiltro.EsBis and DF.BotinFiltro.EsBis(objeto, claseBis, rolBis))
+                    b:Show()
+                    y = y - ALTO_OBJETO
                 end
                 self.ayuda:SetText('Mayús + clic: enlazar  ·  Ctrl + clic: probador')
             end
