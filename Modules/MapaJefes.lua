@@ -98,41 +98,6 @@ function Mapa.ImagenJefe(id, e)
     return n and ('Interface\\AddOns\\RetailUI\\Textures\\Jefes3D\\' .. n .. '.blp') or nil
 end
 
--- ¿El juego tiene la criatura en su caché? Un enlace «unit:» solo se muestra si la conoce
--- (no le pregunta al servidor), como hace _NPCScan. Sin ella no se puede dibujar su modelo
-local lectorCache
-function Mapa.CriaturaEnCache(npc)
-    if not npc then return false end
-    if not lectorCache then
-        lectorCache = CreateFrame('GameTooltip', 'RetailUIJefesCache', nil, 'GameTooltipTemplate')
-    end
-    lectorCache:SetOwner(WorldFrame, 'ANCHOR_NONE')
-    lectorCache:SetHyperlink(('unit:0xF5300%05X000000'):format(npc))
-    local hay = lectorCache:IsShown() and true or false
-    lectorCache:Hide()
-    return hay
-end
-
--- El mismo jefe en otra parte lleva otro número de criatura (el Rey Exánime del Trono y el de las
--- Cámaras): si el juego conoce a ese «gemelo», sirve su modelo. Se reconocen por el nombre, sin lo
--- que va entre paréntesis
-function Mapa.GemelosJefe(e)
-    local lista, vistos = {}, {}
-    local function Base(nombre) return (nombre or ''):gsub('%s*%(.-%)$', '') end
-    local mio = Base(e.nombre)
-    if e.npc then vistos[e.npc] = true end
-    for _, mazmorra in pairs(DF.Jefes or {}) do
-        for _, otro in ipairs(mazmorra[3] or {}) do
-            if otro.npc and not vistos[otro.npc] and Base(otro.nombre) == mio then
-                vistos[otro.npc] = true
-                lista[#lista + 1] = otro.npc
-            end
-        end
-    end
-    table.sort(lista)
-    return lista
-end
-
 -- Pone un retrato en una textura (redondo si es un icono cuadrado del juego)
 function Mapa.PonerRetratoEn(t, ruta, cuadrado)
     t:SetTexCoord(0, 1, 0, 1)
@@ -939,9 +904,8 @@ local function CrearFicha(f, hijo)
     d.datos:SetWidth(FILA - 16)
     d.datos:SetTextColor(0.8, 0.8, 0.8)
 
-    -- Modelo 3D: arrastrar para girar, botón derecho para moverlo y rueda para acercar (lo
-    -- movido y acercado se recuerda por jefe; clic central lo quita). Si el juego no conoce a la
-    -- criatura (nunca la viste), se ve su busto
+    -- Pestaña Modelo: la imagen fija del jefe (sin modelos 3D del juego, que salían mal
+    -- encuadrados o en blanco). Para cambiar una, se reemplaza su archivo en Textures\Jefes3D
     d.caja = CreateFrame('Frame', nil, d)
     d.caja:SetWidth(FILA - 16); d.caja:SetHeight(ALTO_MODELO)
     d.caja:Hide()
@@ -966,98 +930,6 @@ local function CrearFicha(f, hijo)
     d.retrato = d.caja:CreateTexture(nil, 'ARTWORK')
     d.retrato:SetWidth(200); d.retrato:SetHeight(100)
     d.retrato:SetPoint('CENTER')
-    -- El modelo va fuera de la zona con desplazamiento (dentro de un ScrollFrame el juego lo
-    -- dibuja más abajo y sin recortar) y se ancla encima de su recuadro
-    d.modelo = CreateFrame('PlayerModel', 'RetailUIJefeModelo', f)
-    d.modelo:SetPoint('TOPLEFT', d.caja, 'TOPLEFT', 4, -4); d.modelo:SetPoint('BOTTOMRIGHT', d.caja, 'BOTTOMRIGHT', -4, 32)
-    d.modelo:SetFrameLevel((f:GetFrameLevel() or 0) + 20)
-    d.modelo:Hide()
-    d.modelo:EnableMouse(true)
-    d.modelo:EnableMouseWheel(true)
-    function d.modelo:Colocar()
-        self:SetPosition(self.zoom or 0, self.lado or 0, self.alto or 0)
-    end
-    -- Ajuste de este jefe: { acercar, lado, alto }, o nil si se quedó como lo encuadra el juego
-    function d.modelo:Recordar()
-        local db = Mapa.Ajustes and Mapa.Ajustes()
-        if not (db and self.npc) then return end
-        db.modeloJefes = db.modeloJefes or {}
-        local x, y, z = self.zoom or 0, self.lado or 0, self.alto or 0
-        db.modeloJefes[self.npc] = (x ~= 0 or y ~= 0 or z ~= 0) and { x, y, z } or nil
-    end
-    d.modelo:SetScript('OnMouseDown', function(self, boton)
-        if boton == 'MiddleButton' then
-            self.zoom, self.lado, self.alto = 0, 0, 0
-            self:Colocar(); self:Recordar()
-        elseif boton == 'RightButton' then
-            self.moviendo = { GetCursorPosition() }
-        else
-            self.girando = GetCursorPosition()
-        end
-    end)
-    d.modelo:SetScript('OnMouseUp', function(self)
-        if self.moviendo then self:Recordar() end
-        self.girando, self.moviendo = nil, nil
-    end)
-    d.modelo:SetScript('OnMouseWheel', function(self, delta)
-        -- Los dragones necesitan alejarse mucho
-        self.zoom = math.max(-15, math.min(4, (self.zoom or 0) + delta * 0.5))
-        self:Colocar(); self:Recordar()
-    end)
-    d.modelo:SetScript('OnUpdate', function(self, dt)
-        if self.girando then
-            local x = GetCursorPosition()
-            self.facing = (self.facing or 0) + (x - self.girando) * 0.02
-            self.girando = x
-            self:SetFacing(self.facing)
-        end
-        if self.moviendo then
-            local x, y = GetCursorPosition()
-            self.lado = (self.lado or 0) + (x - self.moviendo[1]) * 0.01
-            self.alto = (self.alto or 0) + (y - self.moviendo[2]) * 0.01
-            self.moviendo[1], self.moviendo[2] = x, y
-            self:Colocar()
-        end
-        -- Un momento después de pedirlo se sabe si el juego tenía el modelo; si no, el siguiente
-        -- intento (la primera vez el juego aún puede estar preguntándole al servidor)
-        if self.esperar then
-            self.esperar = self.esperar - dt
-            if self.esperar <= 0 then
-                self.esperar = nil
-                local m = self:GetModel()
-                if type(m) == 'string' and m ~= '' then
-                    self:Colocar()
-                    self:SetAlpha(1); d.retrato:Hide(); self.cargado = true
-                else
-                    self:Cargar(self.intento + 1)
-                end
-            end
-        end
-    end)
-    -- Intentos para el modelo: la criatura (dos veces, con un segundo entre medias) y el
-    -- archivo de modelo de DBM si lo trae. Si ninguno funciona, se queda el busto
-    function d.modelo:Cargar(k)
-        self.intento = k
-        local i = self.intentos[k]
-        self.cargado = false
-        if not i then
-            self:Hide(); d.retrato:Show()
-            return
-        end
-        -- Mientras carga no se ve (el busto queda detrás)
-        self:Show(); self:SetAlpha(0)
-        if self.ClearModel then self:ClearModel() end
-        -- El juego encuadra el modelo contando la posición que tenga: a cero antes de pedirlo,
-        -- o heredaría la del jefe anterior
-        self:SetPosition(0, 0, 0)
-        if i[1] == 'criatura' then self:SetCreature(i[2]) else self:SetModel(i[2]) end
-        self:Colocar()
-        self:SetFacing(self.facing or 0)
-        self.esperar = i[3]
-    end
-    d.ayudaModelo = Mapa.Texto(d.caja, 'GameFontDisableSmall', 9)
-    d.ayudaModelo:SetPoint('TOP', 0, -7)
-
     -- Pestañas
     d.pestanas = {}
     for k, nombre in ipairs(PESTANAS_JEFE_ORDEN) do
@@ -1144,14 +1016,6 @@ local function CrearFicha(f, hijo)
     -- Nombres que todavía no llegaron: se piden de a uno y se vuelven a poner
     local espera, faltan = 0, {}
     d:SetScript('OnUpdate', function(_, dt)
-        -- El modelo no se recorta con el desplazamiento: se esconde si su recuadro no se ve entero
-        if d.modelo.cargado and f.desplazar and d.caja:GetTop() then
-            local arriba, abajo = f.desplazar:GetTop(), f.desplazar:GetBottom()
-            local dentro = not (arriba and abajo) or (d.caja:GetTop() <= arriba + 1 and d.caja:GetBottom() >= abajo - 1)
-            if dentro ~= (d.modelo:IsShown() and true or false) then
-                if dentro then d.modelo:Show() else d.modelo:Hide() end
-            end
-        end
         if d.brillo then
             d.brillo = d.brillo - dt
             if d.brillo <= 0 then d.brillo = nil; Resaltar(d.e, false) end
@@ -1196,28 +1060,16 @@ local function CrearFicha(f, hijo)
         if #nombres > 0 then lineas = lineas + math.ceil(#table.concat(nombres, ', ') / 40) end
         local alto = math.max(self.datos:GetHeight() or 0, lineas * 12)
         local y = -(32 + math.max(self.nombre:GetHeight() or 0, 15) + 3 + alto + 8)
-        -- Modelo si el juego conoce la criatura (o DBM trae su archivo); si no, el busto de la
-        -- Guía; sin ninguno de los dos, la pestaña Modelo no sale
-        local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
-        local archivo = datos and datos.modelo
-        local enCache = Mapa.CriaturaEnCache(npc)
-        local criatura = enCache and npc or nil
-        if not criatura then
-            for _, otro in ipairs(Mapa.GemelosJefe(e)) do
-                if Mapa.CriaturaEnCache(otro) then criatura = otro; break end
-            end
-        end
         -- La imagen de cuerpo entero, si la hay, reemplaza al busto pequeño
         local entera = Mapa.ImagenJefe(id, e)
         local busto = entera or Mapa.BustoJefe(id, e)
-        local hayModelo = criatura ~= nil or archivo ~= nil
-        if hayModelo or busto then self.pestanas[3]:Show() else self.pestanas[3]:Hide() end
+        if busto then self.pestanas[3]:Show() else self.pestanas[3]:Hide() end
         -- Pestañas (la última que se usó)
         local db = Mapa.Ajustes and Mapa.Ajustes()
         local guardada = db and db.pestanaJefe
         if not PESTANAS_JEFE[guardada] then guardada = nil end
         self.pestana = self.pestana or guardada or 'botin'
-        if self.pestana == 'modelo' and not (hayModelo or busto) then self.pestana = 'botin' end
+        if self.pestana == 'modelo' and not busto then self.pestana = 'botin' end
         self.pestanas[1]:ClearAllPoints(); self.pestanas[1]:SetPoint('TOPLEFT', 8, y)
         for k, p in ipairs(self.pestanas) do
             if PESTANAS_JEFE_ORDEN[k] == self.pestana then p:LockHighlight() else p:UnlockHighlight() end
@@ -1227,7 +1079,7 @@ local function CrearFicha(f, hijo)
         local altoCab = -y
         y = -4
         if cambio and f.desplazar and f.desplazar.SetVerticalScroll then f.desplazar:SetVerticalScroll(0) end
-        -- Modelo: solo en su pestaña; se pide cada vez que se abre. Detrás, el busto
+        -- La imagen, solo en su pestaña
         if self.pestana == 'modelo' then
             self.caja:ClearAllPoints(); self.caja:SetPoint('TOPLEFT', 8, y); self.caja:Show()
             local fondo = DF.FondosJefes and DF.FondosJefes[id]
@@ -1253,29 +1105,9 @@ local function CrearFicha(f, hijo)
             end
             self.retrato:SetTexCoord(0, 1, 0, 1)
             self.retrato:SetTexture(busto)
-            if self.modeloDe ~= e then
-                self.modeloDe = e
-                local ajuste = db and db.modeloJefes and db.modeloJefes[npc]
-                self.modelo.npc, self.modelo.facing = npc, 0
-                self.modelo.zoom, self.modelo.lado, self.modelo.alto =
-                    ajuste and ajuste[1] or 0, ajuste and ajuste[2] or 0, ajuste and ajuste[3] or 0
-                self.modelo.girando, self.modelo.moviendo = nil, nil
-                local intentos = {}
-                if criatura then
-                    intentos[1] = { 'criatura', criatura, 0.4 }
-                    intentos[2] = { 'criatura', criatura, 1 }
-                end
-                if archivo then intentos[#intentos + 1] = { 'archivo', archivo, 0.6 } end
-                self.modelo.intentos = intentos
-                self.retrato:Show()
-                self.modelo:Cargar(1)
-            end
-            self.ayudaModelo:SetText(hayModelo and 'Girar: arrastrar · mover: botón derecho · acercar: rueda' or '')
             y = y - ALTO_MODELO - 8
         else
             self.caja:Hide()
-            self.modelo:Hide(); self.modelo.esperar = nil; self.modelo.cargado = false
-            self.modeloDe = nil
         end
         for _, b in ipairs(self.filas) do b:Hide() end
         for _, b in ipairs(self.habs) do b:Hide() end
@@ -1348,12 +1180,7 @@ local function CrearFicha(f, hijo)
         self:SetHeight(-y)
         return -y
     end
-    -- Al volver a la lista se quita el modelo (no es hijo de la página); al abrir otra vez la
-    -- página se vuelve a pedir
-    d:SetScript('OnHide', function()
-        d.modelo:Hide(); d.modelo.esperar = nil; d.modelo.cargado = false
-        d.e, d.modeloDe = nil, nil
-    end)
+    d:SetScript('OnHide', function() d.e = nil end)
     d:Hide()
     return d
 end
