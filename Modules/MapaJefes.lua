@@ -936,7 +936,7 @@ end
 local PESTANAS_JEFE_ORDEN = { 'botin', 'habilidades', 'modelo' }
 local PESTANAS_JEFE = { botin = 'Botín', habilidades = 'Habilidades', modelo = 'Imagen' }
 local ALTO_MODELO = 260
-local ALTO_CABECERA = 58
+local ALTO_CABECERA = 66
 -- Iconos de las pestañas en la hoja del diario de Retail: cofre, calavera y cabeza de jefe
 local ICONO_PESTANA = { botin = { 320 / 512, 372 / 512, 625 / 1024, 680 / 1024 },
     habilidades = { 467 / 512, 506 / 512, 281 / 1024, 314 / 1024 },
@@ -966,7 +966,7 @@ local function CrearFicha(f, hijo)
     d.portadaFondo = portada:CreateTexture(nil, 'BORDER')
     d.portadaFondo:SetPoint('TOPLEFT', 3, -3); d.portadaFondo:SetPoint('BOTTOMRIGHT', -3, 3)
     d.portadaImagen = portada:CreateTexture(nil, 'ARTWORK')
-    d.portadaImagen:SetPoint('BOTTOMRIGHT', -30, 3)
+    d.portadaImagen:SetPoint('BOTTOMRIGHT', -3, 3)
     local franja = portada:CreateTexture(nil, 'ARTWORK')
     franja:SetPoint('TOPLEFT', 3, -3); franja:SetPoint('BOTTOMRIGHT', -3, 3)
     franja:SetTexture(0.08, 0.05, 0.02, 0.45)
@@ -979,7 +979,7 @@ local function CrearFicha(f, hijo)
         f:Refrescar()
     end)
     d.verMapa = Piel.Icono(portada, 'RetailUIJefeVerMapa', 24, 'Ver en el mapa')
-    d.verMapa:SetPoint('TOPRIGHT', -4, -4)
+    d.verMapa:SetPoint('BOTTOMRIGHT', -3, 3)
     d.verMapa.icono:SetTexture('Interface\\Minimap\\Tracking\\None')
     d.verMapa:SetScript('OnClick', function()
         local _, _, piso = Posicion(d.id, d.e)
@@ -1157,9 +1157,11 @@ local function CrearFicha(f, hijo)
         else
             self.portadaFondo:Hide()
         end
-        self.portadaImagen:SetWidth(entera and ALTO_CABECERA - 6 or 100)
-        self.portadaImagen:SetHeight(entera and ALTO_CABECERA - 6 or 50)
-        self.portadaImagen:SetTexture(busto)
+        -- En la cabecera va solo el busto, en grande; la figura entera, si no hay busto
+        local cabeza = Mapa.BustoJefe(id, e)
+        self.portadaImagen:SetWidth(cabeza and 2 * (ALTO_CABECERA - 6) or ALTO_CABECERA - 6)
+        self.portadaImagen:SetHeight(ALTO_CABECERA - 6)
+        self.portadaImagen:SetTexture(cabeza or entera)
         if busto then self.pestanas[3]:Show() else self.pestanas[3]:Hide() end
         -- Pestañas (la última que se usó)
         local db = Mapa.Ajustes and Mapa.Ajustes()
