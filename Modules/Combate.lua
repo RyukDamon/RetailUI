@@ -247,7 +247,12 @@ end
 local function Contenido(casilla)
     local tipo, id, libro, numero = GetActionInfo(casilla)
     if tipo == 'spell' then
-        local nombre = numero and GetSpellInfo(numero) or (GetSpellName and id and GetSpellName(id, libro or 'spell'))
+        local nombre = numero and GetSpellInfo(numero)
+        -- Las casillas de mascota pueden venir con id 0 o sin mascota fuera: GetSpellName daría error
+        if not nombre and GetSpellName and id and id > 0 then
+            local bien, delLibro = pcall(GetSpellName, id, libro or 'spell')
+            if bien then nombre = delLibro end
+        end
         return nombre
     elseif tipo == 'item' then
         return 'item:' .. id
