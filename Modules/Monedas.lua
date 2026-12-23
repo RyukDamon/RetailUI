@@ -1,6 +1,6 @@
 -- Pestaña Monedas como la de Retail, sobre piedra, y con el reparto entre tus personajes:
 --  * Secciones con su barra; cada moneda con su cantidad, su icono y una marca si se
---    muestra en la mochila (clic en la marca para ponerla o quitarla, hasta 5).
+--    muestra en la mochila (Shift+clic en la moneda, o clic en su marca, para ponerla o quitarla, hasta 5).
 --  * Las de expansiones anteriores van al final, en «Antiguas», separadas por expansión.
 --  * Clic derecho: mochila y «No las uso» (la sección del juego para las que no usas).
 --  * Arriba se elige entre lo de este personaje y lo de toda la cuenta.
@@ -213,7 +213,9 @@ local function CrearFila(padre)
         GameTooltip:Hide()
     end)
     b:SetScript('OnClick', function(self, boton)
-        if boton == 'RightButton' then Opciones(self) else Elegir(self.f.clave) end
+        if boton == 'RightButton' then Opciones(self)
+        elseif IsShiftKeyDown() and self.f.indice then Marcar(self.f)
+        else Elegir(self.f.clave) end
     end)
     b:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
@@ -225,6 +227,9 @@ local function CrearFila(padre)
             GameTooltip:SetText(self.f.nombre, 1, 1, 1)
         end
         GameTooltip:AddLine('Clic: ver qué personajes la tienen', 0.6, 0.6, 0.6)
+        if self.f.indice then
+            GameTooltip:AddLine(self.f.marcada and 'Shift+clic: quitar de la mochila' or 'Shift+clic: mostrar en la mochila', 0.6, 0.6, 0.6)
+        end
         if self.f.indice then GameTooltip:AddLine('Clic derecho: más opciones', 0.6, 0.6, 0.6) end
         GameTooltip:Show()
     end)
