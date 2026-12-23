@@ -1184,6 +1184,7 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
         if t ~= '' then self.ayuda:Hide() end
         local function Aplicar(w)
             filtro[w] = t:lower()
+            if t == '' then w.buscar.borrar:Hide() else w.buscar.borrar:Show() end
             for _, c in pairs(w.contenedores) do
                 for ranura, b in pairs(c) do
                     if type(ranura) == 'number' and b:IsShown() then Filtrar(b, filtro[w]) end
@@ -1200,6 +1201,23 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
         end
     end)
     v.buscar = buscar
+
+    -- La x al final del buscador (como en Retail): borra lo escrito de una vez
+    local borrar = CreateFrame('Button', nil, buscar)
+    borrar:SetWidth(14)
+    borrar:SetHeight(14)
+    borrar:SetPoint('RIGHT', -3, 0)
+    borrar:SetNormalTexture('Interface\\FriendsFrame\\ClearBroadcastIcon')
+    borrar:SetHighlightTexture('Interface\\FriendsFrame\\ClearBroadcastIcon', 'ADD')
+    borrar:SetScript('OnClick', function()
+        PlaySound('igMainMenuOptionCheckBoxOn')
+        buscar:SetText('')
+        buscar:ClearFocus()
+        buscar.ayuda:Show()
+    end)
+    borrar:Hide()
+    buscar.borrar = borrar
+    buscar:SetTextInsets(0, 18, 0, 0)
 
     -- La escobita de Retail: en la textura, a la izquierda normal y a la derecha pulsada
     v.ordenar = BotonIcono(v, 'Interface\\AddOns\\RetailUI\\Textures\\Bolsas\\Ordenar', 'Ordenar', function()
