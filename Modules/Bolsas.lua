@@ -30,7 +30,6 @@ local PREDETERMINADO = {
     brillo = 60,          -- intensidad del brillo de calidad (%)
     huecos = true,        -- número de huecos libres sobre el botón de la bolsa
     acomodar = true,      -- llevar lo que llega a la bolsa asignada a su tipo
-    monedas = 5,          -- cuántas monedas mostrar en la mochila (0 = ninguna, 5 como máximo)
     -- Texto de los objetos (cantidad y nivel)
     fuente = 'ARIALN',    -- clave de FUENTES
     textoTamano = 14,
@@ -81,47 +80,110 @@ local function Dinero(cobre)
 end
 Mochila.Dinero = Dinero
 
--- Monedas: primero las que el jugador eligió seguir y después todas las demás
--- que tenga (emblemas, honor, arena, sellos...)
+-- Monedas: en la fila salen solo las que el jugador marca en la pestaña Monedas
+-- (hasta 5; con más no se leen). La ayuda emergente las enseña todas. El juego solo
+-- deja seguir 3, así que la elección se guarda aquí, por personaje
+local MAXIMO_MONEDAS = 5
+Mochila.MAXIMO_MONEDAS = MAXIMO_MONEDAS
+
 local function IconoMoneda(tipoExtra, icono)
     if tipoExtra == 1 then return 'Interface\\PVPFrame\\PVP-ArenaPoints-Icon' end
     if tipoExtra == 2 then return 'Interface\\PVPFrame\\PVP-Currency-' .. (UnitFactionGroup('player') or 'Alliance') end
     return icono or ''
 end
 
-local function ListaMonedas()
-    local lista, vistas = {}, {}
+-- Mientras no se haya marcado nada aquí, valen las que ya seguía en el juego
+local function Elegidas()
+    if yo and yo.monedasElegidas then return yo.monedasElegidas end
+    local l = {}
     if GetBackpackCurrencyInfo then
         for i = 1, MAX_WATCHED_TOKENS or 3 do
             local nombre, cantidad, tipoExtra, icono = GetBackpackCurrencyInfo(i)
             if not nombre then break end
-            vistas[nombre] = true
-            lista[#lista + 1] = { nombre, cantidad or 0, IconoMoneda(tipoExtra, icono) }
+            l[#l + 1] = { nombre = nombre, cantidad = cantidad or 0, especial = tipoExtra, icono = icono }
         end
     end
+    return l
+end
+
+function Mochila.MonedaElegida(nombre)
+    for i, m in ipairs(Elegidas()) do
+        if m.nombre == nombre then return i end
+    end
+    return false
+end
+
+function Mochila.NumMonedas() return #Elegidas() end
+
+-- Marca o quita una moneda. Devuelve false si ya no cabe (o aún no hay datos)
+function Mochila.ElegirMoneda(nombre, si)
+    if not yo then return false end
+    local l, i = Elegidas(), Mochila.MonedaElegida(nombre)
+    if si and not i then
+        if #l >= MAXIMO_MONEDAS then return false end
+        l[#l + 1] = { nombre = nombre }
+    elseif not si and i then
+        table.remove(l, i)
+    end
+    yo.monedasElegidas = l
+    Mochila.ActualizarTodo()
+    return true
+end
+
+-- Cantidad de una elegida que no sale en la lista del juego (su sección está plegada)
+local function FueraDeLista(m)
+    if m.especial == 1 and GetArenaCurrency then return GetArenaCurrency() end
+    if m.especial == 2 and GetHonorCurrency then return GetHonorCurrency() end
+    if m.id and m.id > 0 and GetItemCount then return GetItemCount(m.id) end
+    return m.cantidad or 0
+end
+
+-- Primero las elegidas, en el orden en que se marcaron, y después las demás que
+-- tenga (emblemas, honor, arena, sellos...). Devuelve también cuántas son elegidas
+local function ListaMonedas()
+    local enJuego, orden = {}, {}
     if GetCurrencyListSize and GetCurrencyListInfo then
         for i = 1, GetCurrencyListSize() do
-            local nombre, cabecera, _, sinUso, _, cantidad, tipoExtra, icono = GetCurrencyListInfo(i)
-            if nombre and not cabecera and not sinUso and (cantidad or 0) > 0 and not vistas[nombre] then
-                vistas[nombre] = true
-                lista[#lista + 1] = { nombre, cantidad, IconoMoneda(tipoExtra, icono) }
+            local nombre, cabecera, _, sinUso, _, cantidad, tipoExtra, icono, id = GetCurrencyListInfo(i)
+            if nombre and not cabecera then
+                enJuego[nombre] = { cantidad = cantidad or 0, especial = tipoExtra, icono = icono, id = id, sinUso = sinUso }
+                orden[#orden + 1] = nombre
             end
         end
     end
-    return lista
+    local lista, vistas = {}, {}
+    for _, m in ipairs(Elegidas()) do
+        local j = enJuego[m.nombre]
+        if j then -- se recuerda lo que hace falta para cuando no esté a la vista
+            m.cantidad, m.especial, m.icono, m.id = j.cantidad, j.especial, j.icono, j.id
+        else
+            m.cantidad = FueraDeLista(m)
+        end
+        vistas[m.nombre] = true
+        lista[#lista + 1] = { m.nombre, m.cantidad, IconoMoneda(m.especial, m.icono) }
+    end
+    local elegidas = #lista
+    for _, nombre in ipairs(orden) do
+        local j = enJuego[nombre]
+        if not vistas[nombre] and not j.sinUso and j.cantidad > 0 then
+            vistas[nombre] = true
+            lista[#lista + 1] = { nombre, j.cantidad, IconoMoneda(j.especial, j.icono) }
+        end
+    end
+    return lista, elegidas
 end
 Mochila.ListaMonedas = ListaMonedas
 
--- Con más de 5 la fila de abajo queda apretada y no se lee. Se recorta aquí
--- porque quien ya usaba la mochila tiene guardado un número mayor.
-local MAXIMO_MONEDAS = 5
+local TAMANO_ICONO = 16
 
-local function TextoMonedas(maximo)
-    maximo = math.min(maximo, MAXIMO_MONEDAS)
+local function TextoMonedas()
     local partes = {}
-    for i, m in ipairs(ListaMonedas()) do
-        if i > maximo then break end
-        partes[#partes + 1] = Miles(m[2]) .. ' |T' .. m[3] .. ':0:0:2:0|t'
+    local lista, elegidas = ListaMonedas()
+    for i = 1, math.min(elegidas, MAXIMO_MONEDAS) do
+        local m = lista[i]
+        -- El icono de honor del juego trae mucho margen transparente: se recorta
+        local recorte = m[3]:find('PVP-Currency', 1, true) and ':64:64:0:40:0:40' or ''
+        partes[#partes + 1] = Miles(m[2]) .. ' |T' .. m[3] .. ':' .. TAMANO_ICONO .. ':' .. TAMANO_ICONO .. ':2:0' .. recorte .. '|t'
     end
     return table.concat(partes, '    ')
 end
@@ -1389,7 +1451,7 @@ local function CrearMochila()
     v.monedas:SetPoint('BOTTOMLEFT', MARGEN, 26)
     v.monedas:SetPoint('BOTTOMRIGHT', -MARGEN, 26)
     v.monedas:SetHeight(16)
-    v.monedas.texto = v.monedas:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+    v.monedas.texto = v.monedas:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
     v.monedas.texto:SetPoint('TOPLEFT')
     v.monedas.texto:SetPoint('TOPRIGHT')
     v.monedas.texto:SetJustifyH('CENTER')
@@ -1407,7 +1469,7 @@ local function CrearMochila()
 
     function v:ActualizarPie()
         self.dinero:SetText(Dinero(GetMoney()))
-        local texto = TextoMonedas(db.monedas or MAXIMO_MONEDAS)
+        local texto = TextoMonedas()
         self.monedas.texto:SetText(texto)
         if texto == '' then
             self.monedas:Hide()
@@ -1416,7 +1478,7 @@ local function CrearMochila()
             -- El ancho es el de la ventana, para saber cuántas líneas ocupa
             local columnas = db.columnas
             self.monedas.texto:SetWidth(columnas * (db.tamano + db.espacio) - db.espacio)
-            local alto = math.max(12, self.monedas.texto:GetStringHeight() or 12)
+            local alto = math.max(TAMANO_ICONO, self.monedas.texto:GetStringHeight() or TAMANO_ICONO)
             self.monedas:SetHeight(alto)
             self.monedas:Show()
             self.extraAbajo = alto + 6

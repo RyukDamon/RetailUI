@@ -1,6 +1,6 @@
 -- Pestaña Monedas como la de Retail, sobre piedra, y con el reparto entre tus personajes:
 --  * Secciones con su barra; cada moneda con su cantidad, su icono y una marca si se
---    muestra en la mochila (clic en la marca para ponerla o quitarla, hasta 3).
+--    muestra en la mochila (clic en la marca para ponerla o quitarla, hasta 5).
 --  * Las de expansiones anteriores van al final, en «Antiguas», separadas por expansión.
 --  * Clic derecho: mochila y «No las uso» (la sección del juego para las que no usas).
 --  * Arriba se elige entre lo de este personaje y lo de toda la cuenta.
@@ -17,7 +17,10 @@ local Monedas = {}
 DF.Monedas = Monedas
 
 local ICONO_ORO = 'Interface\\Icons\\INV_Misc_Coin_01'
-local MAX_MOCHILA = MAX_WATCHED_TOKENS or 3
+-- La mochila del addon guarda la elección; sin ella vale la del juego, con su tope
+local Mochila = DF.Mochila and DF.Mochila.ElegirMoneda and DF.Mochila
+local MAX_JUEGO = MAX_WATCHED_TOKENS or 3
+local MAX_MOCHILA = Mochila and Mochila.MAXIMO_MONEDAS or MAX_JUEGO
 local ANCHO, MARGEN = P.ANCHO, P.MARGEN
 local ALTO_SECCION, ALTO_FILA, ALTO_PJ, ALTO_PJ_GRANDE = 26, 28, 20, 36
 local TINTA, SUAVE, ORO, BLANCO = P.TINTA, P.SUAVE, P.ORO, P.BLANCO
@@ -61,6 +64,7 @@ local function Leer()
         else
             local clave = Cuenta.Clave(especial, id) or nombre
             vistas[clave] = true
+            if Mochila then marcada = Mochila.MonedaElegida(nombre) and true or false end
             if not s then Seccion('Monedas') end
             s.filas[#s.filas + 1] = { clave = clave, nombre = nombre, icono = Cuenta.Icono(clave, icono),
                 cantidad = deCuenta and Cuenta.Total(clave) or cantidad or 0, indice = i, marcada = marcada, sinUso = sinUso }
@@ -107,7 +111,7 @@ Monedas.Leer = Leer
 
 local function EnMochila()
     local n = 0
-    for i = 1, MAX_MOCHILA do if GetBackpackCurrencyInfo and GetBackpackCurrencyInfo(i) then n = n + 1 end end
+    for i = 1, MAX_JUEGO do if GetBackpackCurrencyInfo and GetBackpackCurrencyInfo(i) then n = n + 1 end end
     return n
 end
 
@@ -115,11 +119,19 @@ local Redibujar
 
 local function Marcar(f)
     if not (f and f.indice and SetCurrencyBackpack) then return end
-    if not f.marcada and EnMochila() >= MAX_MOCHILA then
+    local llena
+    if Mochila then llena = Mochila.NumMonedas() >= MAX_MOCHILA else llena = EnMochila() >= MAX_MOCHILA end
+    if not f.marcada and llena then
         H.Aviso('la mochila muestra hasta ' .. MAX_MOCHILA .. ' monedas; quita la marca de otra primero.')
         return
     end
-    SetCurrencyBackpack(f.indice, f.marcada and 0 or 1)
+    if Mochila then Mochila.ElegirMoneda(f.nombre, not f.marcada) end
+    -- El juego sigue como mucho 3 (son las de su propia mochila)
+    if f.marcada then
+        SetCurrencyBackpack(f.indice, 0)
+    elseif EnMochila() < MAX_JUEGO then
+        SetCurrencyBackpack(f.indice, 1)
+    end
     if PlaySound then PlaySound('igMainMenuOptionCheckBoxOn') end
     Redibujar()
 end
@@ -488,6 +500,8 @@ local function Dibujar(v)
     end
     if elegida == 'oro' then f = oro end
     v.vista = f and f.clave or false
+    local enMochila = Mochila and Mochila.NumMonedas() or EnMochila()
+    v.lista.cuenta:SetText('Mochila: ' .. enMochila .. ' de ' .. MAX_MOCHILA)
     DibujarLista(v, secciones, oro)
     if not Corta() then DibujarDetalle(v, f) end
 end
@@ -503,6 +517,8 @@ local function Crear(v)
     h.titulo = Texto(h, 'QuestTitleFont', 18)
     h.titulo:SetPoint('TOPLEFT', MARGEN, -32)
     h.titulo:SetText('Monedas')
+    h.cuenta = Texto(h, 'GameFontHighlight', 12)
+    h.cuenta:SetPoint('LEFT', h.titulo, 'RIGHT', 10, -1)
     -- Desplegable: este personaje o toda la cuenta
     local m = P.Desplegable(h, 200)
     v.modo = m
