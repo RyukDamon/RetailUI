@@ -1154,13 +1154,25 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
         self:ClearFocus()
     end)
     buscar:SetScript('OnEnterPressed', function(self) self:ClearFocus() end)
-    buscar:SetScript('OnEnter', function(self)
-        if not DF.BolsasFiltro then return end
-        GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
+    -- La ayuda sale hacia arriba, para no tapar lo filtrado, y solo si el ratón
+    -- se queda un par de segundos encima
+    local function Ayuda(self, pasado)
+        self.espera = self.espera + (pasado or 0)
+        if self.espera < 2 then return end
+        self:SetScript('OnUpdate', nil)
+        GameTooltip:SetOwner(self, 'ANCHOR_TOP')
         DF.BolsasFiltro.Ayuda(GameTooltip)
         GameTooltip:Show()
+    end
+    buscar:SetScript('OnEnter', function(self)
+        if not DF.BolsasFiltro then return end
+        self.espera = 0
+        self:SetScript('OnUpdate', Ayuda)
     end)
-    buscar:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    buscar:SetScript('OnLeave', function(self)
+        self:SetScript('OnUpdate', nil)
+        GameTooltip:Hide()
+    end)
     buscar:SetScript('OnEditFocusGained', function(self) self.ayuda:Hide() end)
     buscar:SetScript('OnEditFocusLost', function(self)
         if self:GetText() == '' then self.ayuda:Show() end
