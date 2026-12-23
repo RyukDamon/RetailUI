@@ -1121,6 +1121,8 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
     v:SetBackdropBorderColor(0.55, 0.45, 0.3, 1)
     v:SetScript('OnDragStart', function(self)
         local fija = self.esBanco and db.fijarBanco or (not self.esBanco and db.fijar)
+        -- El banco va en el orden de ventanas: con su candado abierto se arrastra
+        if self.esBanco and DF.Orden and DF.Orden.Activo() and DF.Orden.Libre('banco') then fija = false end
         if not fija then self:StartMoving() end
     end)
     v:SetScript('OnDragStop', function(self)
@@ -1154,14 +1156,25 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
     buscar:SetScript('OnEditFocusLost', function(self)
         if self:GetText() == '' then self.ayuda:Show() end
     end)
+    -- Lo escrito vale para la mochila y el banco a la vez
     buscar:SetScript('OnTextChanged', function(self)
         local t = self:GetText()
-        filtro[v] = t:lower()
         if t ~= '' then self.ayuda:Hide() end
-        for _, c in pairs(v.contenedores) do
-            for ranura, b in pairs(c) do
-                if type(ranura) == 'number' and b:IsShown() then Filtrar(b, filtro[v]) end
+        local function Aplicar(w)
+            filtro[w] = t:lower()
+            for _, c in pairs(w.contenedores) do
+                for ranura, b in pairs(c) do
+                    if type(ranura) == 'number' and b:IsShown() then Filtrar(b, filtro[w]) end
+                end
             end
+        end
+        Aplicar(v)
+        local otra
+        if v == ventana then otra = banco else otra = ventana end
+        if otra and otra.buscar:GetText() ~= t then
+            otra.buscar:SetText(t)
+            if t == '' then otra.buscar.ayuda:Show() else otra.buscar.ayuda:Hide() end
+            Aplicar(otra)
         end
     end)
     v.buscar = buscar

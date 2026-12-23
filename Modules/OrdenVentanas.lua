@@ -1,4 +1,5 @@
 -- Orden de las ventanas, como en el juego: se ponen solas una al lado de otra desde la izquierda.
+--   0. el banco, que va siempre el primero
 --   1. las tuyas (Personaje, Libro, Talentos, Monedas...)   2. la inspección   3. la profesión
 --   4. otras del juego (misiones, amigos...)   5. las de un NPC (mercader, instructor, correo...)
 --   6. el probador
@@ -20,6 +21,7 @@ local RUTA = 'Interface\\AddOns\\RetailUI\\Textures\\Candado\\LockButton-'
 
 -- Nuestras ventanas: grupo (comparten candado y sitio) y lugar en el orden
 local NUESTRAS = {
+    DFBanco = { 'banco', 0 },
     DFPersonaje = { 'propias', 1 }, DFLibro = { 'propias', 1 }, DFTalentos = { 'propias', 1 },
     DFInspeccion = { 'inspeccion', 2 }, DFTalentosInsp = { 'inspeccion', 2 },
     DFProfesiones = { 'profesion', 3 },
@@ -29,7 +31,7 @@ local NUESTRAS = {
 local DEL_JUEGO = {
     CharacterFrame = 1, SpellBookFrame = 1, PlayerTalentFrame = 1,
     InspectFrame = 2, TradeSkillFrame = 3, CraftFrame = 3,
-    GossipFrame = 5, QuestFrame = 5, MerchantFrame = 5, ClassTrainerFrame = 5, MailFrame = 5, BankFrame = 5,
+    GossipFrame = 5, QuestFrame = 5, MerchantFrame = 5, ClassTrainerFrame = 5, MailFrame = 5, BankFrame = 0,
     GuildBankFrame = 5, AuctionFrame = 5, TaxiFrame = 5, PetStableFrame = 5, TabardFrame = 5,
     PetitionFrame = 5, GuildRegistrarFrame = 5, ArenaRegistrarFrame = 5, BattlefieldFrame = 5,
     MinigameFrame = 5, TradeFrame = 5,
