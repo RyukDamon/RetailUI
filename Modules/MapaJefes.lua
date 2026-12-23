@@ -919,6 +919,19 @@ function Piel.Selector(padre)
     return c
 end
 
+-- Filtro por clase, solo donde los jefes sueltan objetos para todas (Cámara de Archavon)
+local FILTRO_CLASE = { [532] = true }
+
+-- Clase elegida: la última que se usó o la tuya; nil = todos los objetos
+local function ClaseFiltro(id)
+    local F = DF.BotinFiltro
+    if not (F and FILTRO_CLASE[id]) then return nil end
+    local db = Mapa.Ajustes and Mapa.Ajustes()
+    local elegida = db and db.claseArchavon
+    if elegida == 'todos' then return nil end
+    return elegida or (F.Tuyo())
+end
+
 -- Pestañas de la página del jefe, en orden
 local PESTANAS_JEFE_ORDEN = { 'botin', 'habilidades', 'modelo' }
 local PESTANAS_JEFE = { botin = 'Botín', habilidades = 'Habilidades', modelo = 'Imagen' }
@@ -1034,6 +1047,47 @@ local function CrearFicha(f, hijo)
 
     -- Botín: dificultad
     d.dificultad = Piel.Selector(cab)
+    -- Una ficha redonda por clase y otra para verlo todo, en una fila
+    d.filtro = CreateFrame('Frame', 'RetailUIJefeFiltro', cab)
+    d.filtro:SetWidth(FILA - 16); d.filtro:SetHeight(24)
+    d.fichas = {}
+    function d.filtro:Poner(id)
+        local F = DF.BotinFiltro
+        local elegida = ClaseFiltro(id)
+        local opciones = { 'todos' }
+        for _, c in ipairs(F.CLASES) do opciones[#opciones + 1] = c end
+        local paso = (FILA - 16) / #opciones
+        for i, clase in ipairs(opciones) do
+            local b = d.fichas[i]
+            if not b then
+                b = Piel.Icono(self, 'RetailUIJefeFiltro' .. i, 24, '')
+                b:SetPoint('LEFT', (i - 1) * paso, 0)
+                b.icono:SetWidth(22); b.icono:SetHeight(22)
+                d.fichas[i] = b
+            end
+            b.clase = clase
+            if clase == 'todos' then
+                b.titulo = 'Todos los objetos'
+                if SetPortraitToTexture then SetPortraitToTexture(b.icono, 'Interface\\Icons\\INV_Misc_Bag_08')
+                else b.icono:SetTexture('Interface\\Icons\\INV_Misc_Bag_08') end
+            else
+                b.titulo = F.NombreClase(clase)
+                b.icono:SetTexture('Interface\\TargetingFrame\\UI-Classes-Circles')
+                local c = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[clase]
+                if c then b.icono:SetTexCoord(unpack(c)) end
+            end
+            -- La elegida en color; las demás, apagadas
+            b.elegida = clase == (elegida or 'todos')
+            if b.icono.SetDesaturated then b.icono:SetDesaturated(not b.elegida) end
+            b.icono:SetAlpha(b.elegida and 1 or 0.7)
+            b:SetScript('OnClick', function()
+                local db = Mapa.Ajustes and Mapa.Ajustes()
+                if db then db.claseArchavon = clase end
+                f:Refrescar()
+            end)
+        end
+    end
+
     d.ayuda = Mapa.Texto(d, 'GameFontDisableSmall', 10)
     d.vacio = Mapa.Texto(d, 'GameFontDisable', 12)
     d.vacio:SetWidth(FILA - 30)
@@ -1050,12 +1104,13 @@ local function CrearFicha(f, hijo)
         espera = espera + dt
         if espera < 0.25 then return end
         espera = 0
-        local pedido = false
+        local pedido, filtrar = false, false
         local ahora = GetTime and GetTime() or 0
         for i = #faltan, 1, -1 do
             local b = faltan[i]
             if b:IsShown() and b:Poner(b.objeto) then
                 table.remove(faltan, i)
+                filtrar = filtrar or d.filtrando
                 -- Si el ratón está encima, la descripción pasa de «Cargando...» al objeto
                 if GameTooltip:IsOwned(b) then b:GetScript('OnEnter')(b) end
             -- Se piden de a uno; si el servidor no contestó en 3 segundos, se vuelve a pedir
@@ -1063,6 +1118,8 @@ local function CrearFicha(f, hijo)
                 Pedir(b.objeto); b.pedido = ahora; pedido = true
             end
         end
+        -- Llegó un objeto con el filtro puesto: se vuelve a filtrar
+        if filtrar then f:Refrescar() end
     end)
 
     function d:Mostrar(id, e)
@@ -1150,7 +1207,8 @@ local function CrearFicha(f, hijo)
         for _, b in ipairs(self.filas) do b:Hide() end
         for _, b in ipairs(self.habs) do b:Hide() end
         faltan = {}
-        self.vacio:Hide(); self.ayuda:Hide(); self.dificultad:Hide()
+        self.vacio:Hide(); self.ayuda:Hide(); self.dificultad:Hide(); self.filtro:Hide()
+        self.filtrando = false
         if self.pestana == 'habilidades' then
             local tuRol
             if DF.BotinFiltro then tuRol = select(2, DF.BotinFiltro.Tuyo()) end
@@ -1187,20 +1245,36 @@ local function CrearFicha(f, hijo)
                 self.dificultad:ClearAllPoints(); self.dificultad:SetPoint('TOPLEFT', 8, -altoCab)
                 self.dificultad:Show()
                 altoCab = altoCab + 30
-                -- La marca BiS es para tu clase y rol
+                local clase = ClaseFiltro(id)
+                if FILTRO_CLASE[id] and DF.BotinFiltro then
+                    self.filtro:ClearAllPoints(); self.filtro:SetPoint('TOPLEFT', 8, -altoCab)
+                    self.filtro:Poner(id); self.filtro:Show()
+                    altoCab = altoCab + 28
+                end
+                -- La marca BiS es para la clase del filtro (si es la tuya o no hay filtro, con tu rol)
                 local claseBis, rolBis
-                if DF.BotinFiltro then claseBis, rolBis = DF.BotinFiltro.Tuyo() end
+                if DF.BotinFiltro then
+                    claseBis, rolBis = DF.BotinFiltro.Tuyo()
+                    if clase and clase ~= claseBis then claseBis, rolBis = clase, nil end
+                end
                 local n = 0
                 for _, objeto in ipairs(Objetos(self.elegida)) do
-                    n = n + 1
-                    local b = self.filas[n] or NuevoObjeto(self)
-                    self.filas[n] = b
-                    b:ClearAllPoints(); b:SetPoint('TOPLEFT', 8, y)
-                    b.pedido = nil
-                    if not b:Poner(objeto) then faltan[#faltan + 1] = b end
-                    b:MarcarBis(claseBis and DF.BotinFiltro.EsBis and DF.BotinFiltro.EsBis(objeto, claseBis, rolBis))
-                    b:Show()
-                    y = y - ALTO_OBJETO
+                    if not clase or DF.BotinFiltro.Sirve(objeto, clase) ~= false then
+                        n = n + 1
+                        local b = self.filas[n] or NuevoObjeto(self)
+                        self.filas[n] = b
+                        b:ClearAllPoints(); b:SetPoint('TOPLEFT', 8, y)
+                        b.pedido = nil
+                        if not b:Poner(objeto) then faltan[#faltan + 1] = b; self.filtrando = clase ~= nil end
+                        b:MarcarBis(claseBis and DF.BotinFiltro.EsBis and DF.BotinFiltro.EsBis(objeto, claseBis, rolBis))
+                        b:Show()
+                        y = y - ALTO_OBJETO
+                    end
+                end
+                if n == 0 then
+                    self.vacio:SetText('Nada de este jefe sirve para esa clase.')
+                    self.vacio:ClearAllPoints(); self.vacio:SetPoint('TOPLEFT', 10, y - 2); self.vacio:Show()
+                    y = y - 24
                 end
                 self.ayuda:SetText('Mayús + clic: enlazar  ·  Ctrl + clic: probador')
             end
