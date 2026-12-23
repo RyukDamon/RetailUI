@@ -1,7 +1,8 @@
 -- Buscar por profesión en la mochila y el banco: al escribir «sastrería» (o «sastre»)
 -- quedan a la vista todos los objetos que tienen que ver con ella:
 --  * sus recetas, sus materiales (tela, cuero, hierbas, metal...), sus bolsas y herramientas;
---  * lo que se fabrica con ella y todo lo que piden sus recetas (hilos, viales, tintas...).
+--  * lo que se fabrica con ella y todo lo que piden sus recetas (hilos, viales, tintas...);
+--  * lo que la pide para usarse («Requiere Inscripción (425)»).
 -- Esto último se aprende solo: cada vez que abres la ventana de una profesión se
 -- guarda qué objetos fabrica y cuáles usa. Se comparte entre todos tus personajes.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -146,11 +147,43 @@ end
 
 local function Id(enlace) return tonumber(tostring(enlace or ''):match('item:(%d+)')) end
 
+-- La profesión que pide el objeto para usarse. El juego no la da: se lee de su ficha
+local piden = {} -- [idObjeto] = clave de la profesión, o false
+local lector, patron
+
+local function Pide(enlace, id)
+    if piden[id] ~= nil then return piden[id] end
+    if not GetItemInfo(enlace) then return end -- aún sin datos: se reintenta
+    if not lector then
+        lector = CreateFrame('GameTooltip', 'DFOficiosFicha', nil, 'GameTooltipTemplate')
+        -- El texto del juego («Requiere %s (%d)») convertido en patrón de búsqueda
+        local formato = (ITEM_MIN_SKILL or 'Requiere %s (%d)'):gsub('%%%d%$', '%%')
+        patron = '^' .. formato:gsub('[%(%)%.%+%-%*%?%[%]%^%$]', '%%%0'):gsub('%%s', '(.-)'):gsub('%%d', '%%d+') .. '$'
+    end
+    if not lector.SetHyperlink then return end
+    lector:SetOwner(UIParent, 'ANCHOR_NONE')
+    lector:ClearLines()
+    lector:SetHyperlink(enlace)
+    local hallado = false
+    for i = 1, lector:NumLines() or 0 do
+        local linea = _G['DFOficiosFichaTextLeft' .. i]
+        local nombre = linea and (linea:GetText() or ''):match(patron)
+        local p = nombre and PorNombre(nombre)
+        if p then
+            hallado = p.clave
+            break
+        end
+    end
+    piden[id] = hallado
+    return hallado
+end
+
 -- ¿El objeto tiene que ver con la profesión p?
 function Oficios.Relacionado(enlace, p)
     if not enlace or not p then return false end
     local id = Id(enlace)
     if id and p.herramientas[id] then return true end
+    if id and Pide(enlace, id) == p.clave then return true end
     if id and guardado and guardado[p.clave] and guardado[p.clave][id] then return true end
     -- Base del addon: lo que fabrican y piden todas las recetas de la profesión
     local D = DF.Datos
