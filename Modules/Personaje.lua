@@ -417,9 +417,30 @@ end
 -- La lista para elegir pieza va por delante de toda la ventana: con solo el nivel, el juego la
 -- baja al abrirla y los huecos vecinos la tapan (no se podía elegir la última arma)
 local estratoLista, listaEnganchada
-local function ListaDelante()
+-- Su brillo es un cuadrado de 50 para un hueco de 37: se ancla a las esquinas del hueco, con el
+-- mismo margen en proporción, para que lo rodee entero tenga el tamaño que tenga
+local BRILLO = 6.5 / 37
+local function BrilloAlHueco(lista, b)
+    local brillo = _G.PaperDollFrameItemFlyoutHighlight
+    if not (brillo and b and b.GetWidth) then return end
+    local r = (b.GetEffectiveScale and b:GetEffectiveScale() or 1) / (lista.GetEffectiveScale and lista:GetEffectiveScale() or 1)
+    local x, y = b:GetWidth() * r * BRILLO, b:GetHeight() * r * BRILLO
+    brillo:ClearAllPoints()
+    brillo:SetPoint('TOPLEFT', b, 'TOPLEFT', -x, y)
+    brillo:SetPoint('BOTTOMRIGHT', b, 'BOTTOMRIGHT', x, -y)
+end
+local function BrilloClasico()
+    local lista, brillo = _G.PaperDollFrameItemFlyout, _G.PaperDollFrameItemFlyoutHighlight
+    if not (lista and brillo) then return end
+    brillo:ClearAllPoints()
+    brillo:SetPoint('LEFT', lista, 'LEFT', -4, 0)
+    brillo:SetWidth(50); brillo:SetHeight(50)
+end
+local function ListaDelante(b)
     local lista = _G.PaperDollFrameItemFlyout
-    if tomados and lista and lista.SetFrameStrata then lista:SetFrameStrata('DIALOG') end
+    if not (tomados and lista and lista.SetFrameStrata) then return end
+    lista:SetFrameStrata('DIALOG')
+    BrilloAlHueco(lista, b or rawget(lista, 'button'))
 end
 
 local function Tomar()
@@ -479,6 +500,7 @@ local function Devolver()
         end
     end
     if estratoLista and _G.PaperDollFrameItemFlyout then _G.PaperDollFrameItemFlyout:SetFrameStrata(estratoLista) end
+    BrilloClasico()
     Vertical()
     PonerAdorno()
 end
