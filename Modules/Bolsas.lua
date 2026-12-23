@@ -30,7 +30,7 @@ local PREDETERMINADO = {
     brillo = 60,          -- intensidad del brillo de calidad (%)
     huecos = true,        -- número de huecos libres sobre el botón de la bolsa
     acomodar = true,      -- llevar lo que llega a la bolsa asignada a su tipo
-    monedas = 12,         -- cuántas monedas mostrar en la mochila (0 = ninguna)
+    monedas = 5,          -- cuántas monedas mostrar en la mochila (0 = ninguna, 5 como máximo)
     -- Texto de los objetos (cantidad y nivel)
     fuente = 'ARIALN',    -- clave de FUENTES
     textoTamano = 14,
@@ -112,7 +112,12 @@ local function ListaMonedas()
 end
 Mochila.ListaMonedas = ListaMonedas
 
+-- Con más de 5 la fila de abajo queda apretada y no se lee. Se recorta aquí
+-- porque quien ya usaba la mochila tiene guardado un número mayor.
+local MAXIMO_MONEDAS = 5
+
 local function TextoMonedas(maximo)
+    maximo = math.min(maximo, MAXIMO_MONEDAS)
     local partes = {}
     for i, m in ipairs(ListaMonedas()) do
         if i > maximo then break end
@@ -1402,7 +1407,7 @@ local function CrearMochila()
 
     function v:ActualizarPie()
         self.dinero:SetText(Dinero(GetMoney()))
-        local texto = TextoMonedas(db.monedas or 12)
+        local texto = TextoMonedas(db.monedas or MAXIMO_MONEDAS)
         self.monedas.texto:SetText(texto)
         if texto == '' then
             self.monedas:Hide()

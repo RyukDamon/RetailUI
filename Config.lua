@@ -239,7 +239,7 @@ local options = {
                     set = function(_, v) DF.Mochila.Cambiar('huecos', v and true or false) end,
                 },
                 columnas = DeslizadorMochila('columnas', 'Columnas de la mochila', 6, 24, 2),
-                monedas = DeslizadorMochila('monedas', 'Monedas a mostrar en la mochila', 0, 30, 2.5),
+                monedas = DeslizadorMochila('monedas', 'Monedas a mostrar en la mochila', 0, 5, 2.5),
                 columnasBanco = DeslizadorMochila('columnasBanco', 'Columnas del banco', 6, 28, 3),
                 tamano = DeslizadorMochila('tamano', 'Tamaño de los iconos', 24, 48, 4),
                 espacio = DeslizadorMochila('espacio', 'Espacio entre iconos', 0, 10, 5),
