@@ -2,6 +2,8 @@
 -- Lo genera guia/retratos_propios.py. Sustituye al retrato; se puede quitar.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local RETRATOS = {
+    [520] = { [4] = 8027098 },
+    [523] = { [2] = 8027094 },
     [536] = { [2] = 8027855 },
     [609] = { [3] = 8032179 },
     [691] = { [1] = 8007138 },
