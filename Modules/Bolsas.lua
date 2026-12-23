@@ -508,7 +508,9 @@ local function Filtrar(b, texto)
         return
     end
     local coincide = false
-    if b.enlace then
+    if b.enlace and DF.BolsasFiltro then
+        coincide = DF.BolsasFiltro.Coincide(b.enlace, texto)
+    elseif b.enlace then
         local nombre, _, _, _, _, tipo, subtipo = GetItemInfo(b.enlace)
         for _, s in ipairs({ nombre, tipo, subtipo }) do
             if s and s:lower():find(texto, 1, true) then
@@ -1146,12 +1148,19 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
     buscar:SetPoint('RIGHT', v, 'RIGHT', -64, 0)
     buscar.ayuda = buscar:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
     buscar.ayuda:SetPoint('LEFT', 2, 0)
-    buscar.ayuda:SetText('Buscar o escribir una profesión')
+    buscar.ayuda:SetText('Buscar: nombre, profesión, casilla...')
     buscar:SetScript('OnEscapePressed', function(self)
         self:SetText('')
         self:ClearFocus()
     end)
     buscar:SetScript('OnEnterPressed', function(self) self:ClearFocus() end)
+    buscar:SetScript('OnEnter', function(self)
+        if not DF.BolsasFiltro then return end
+        GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
+        DF.BolsasFiltro.Ayuda(GameTooltip)
+        GameTooltip:Show()
+    end)
+    buscar:SetScript('OnLeave', function() GameTooltip:Hide() end)
     buscar:SetScript('OnEditFocusGained', function(self) self.ayuda:Hide() end)
     buscar:SetScript('OnEditFocusLost', function(self)
         if self:GetText() == '' then self.ayuda:Show() end

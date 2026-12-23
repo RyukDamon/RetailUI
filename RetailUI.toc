@@ -68,6 +68,7 @@ Datos\Oficios.lua
 Modules\Datos.lua
 Modules\Bolsas.lua
 Modules\Oficios.lua
+Modules\BolsasFiltro.lua
 
 # Nivel de objeto y GearScore en el personaje y la inspección
 Modules\NivelObjeto.lua
