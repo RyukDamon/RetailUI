@@ -4,6 +4,11 @@
 --  * una casilla del personaje (anillo o dedo, capa o espalda...), «arma» o «armadura»;
 --  * «conjunto»: lo de algún conjunto; «conjunto tanque», solo lo del que se llame así;
 --  * «boe» (se liga al equiparlo y aún no lo está), «boa» (de la cuenta) y «ligado»;
+--  * nivel de objeto: «264», «ilvl 80», «>=251», «200-232»;
+--  * «heroico», «tier» (piezas y sus fichas) y la calidad («épico», «raro», «gris»...);
+--  * consumibles (poción, frasco, elixir, comida, venda, pergamino), gemas, glifos,
+--    munición, flechas, balas, monturas, mascotas, recetas, llaves y misión;
+--  * «mejora» (lo que se pone a otro objeto) y «mejora piernas», «encantamientos capa»...
 --  * se combinan: «a, b» es a o b; «a & b», las dos cosas; «!a», lo que no es a.
 --    La «&» se resuelve antes que la coma.
 -- Se puede quitar este archivo: el buscador se queda con el texto y las profesiones.
@@ -69,29 +74,39 @@ end
 -----------------------------------
 -- Conjuntos: los guardados en el personaje y los de equipo del juego (los de rango)
 
-local nombres = {} -- [idObjeto] = nombre de su conjunto del juego, o false
+local fichas = {} -- [idObjeto] = renglones de su ficha
 local lector
 
--- El juego no da el conjunto de un objeto: hay que leerlo de su ficha, «Nombre (2/5)»
-local function ConjuntoDelJuego(enlace, id)
-    if nombres[id] ~= nil then return nombres[id] end
+-- El juego no dice el conjunto de un objeto, si es heroico ni qué hace: hay que
+-- leerlo de su ficha
+local function Ficha(enlace, id)
+    if fichas[id] then return fichas[id] end
     if not lector then
         lector = CreateFrame('GameTooltip', 'DFFiltroFicha', nil, 'GameTooltipTemplate')
     end
+    local l = {}
+    if not lector.SetHyperlink then return l end
     lector:SetOwner(UIParent, 'ANCHOR_NONE')
     lector:ClearLines()
     lector:SetHyperlink(enlace)
-    local hallado = false
     for i = 1, lector:NumLines() or 0 do
         local linea = _G['DFFiltroFichaTextLeft' .. i]
-        local nombre = linea and (linea:GetText() or ''):match('^(.-) %(%d+/%d+%)$')
-        if nombre then
-            hallado = Normal(nombre)
-            break
-        end
+        local texto = linea and linea:GetText()
+        if texto then l[#l + 1] = texto end
     end
-    nombres[id] = hallado
-    return hallado
+    if #l > 0 and GetItemInfo(enlace) then fichas[id] = l end
+    return l
+end
+
+local function Id(enlace) return tonumber(enlace:match('item:(%d+)')) end
+
+-- El conjunto del juego al que pertenece, de su renglón «Nombre (2/5)»
+local function ConjuntoDelJuego(enlace, id)
+    for _, linea in ipairs(Ficha(enlace, id)) do
+        local nombre = linea:match('^(.-) %(%d+/%d+%)$')
+        if nombre then return Normal(nombre) end
+    end
+    return false
 end
 
 -- buscado: parte del nombre del conjunto, o '' para cualquiera
@@ -119,6 +134,107 @@ local function PideConjunto(t)
 end
 
 -----------------------------------
+-- Nivel de objeto, heroico, tier y categorías
+
+local function EsHeroico(enlace)
+    local buscado = Normal(ITEM_HEROIC or 'Heroico')
+    for _, linea in ipairs(Ficha(enlace, Id(enlace))) do
+        if Normal(linea) == buscado then return true end
+    end
+    return false
+end
+
+-- Piezas de tier (de un conjunto y solo para una clase) y las fichas que las dan
+local DE_TIER = Tipos('HEAD', 'SHOULDER', 'CHEST', 'ROBE', 'HAND', 'LEGS')
+
+local function EsTier(enlace)
+    local _, _, calidad, _, _, _, _, _, casilla = GetItemInfo(enlace)
+    local id = Id(enlace)
+    casilla = casilla or ''
+    local prefijo = Normal((ITEM_CLASSES_ALLOWED or 'Clases: %s'):match('^(.-)%%') or 'Clases: ')
+    local deClase = false
+    for _, linea in ipairs(Ficha(enlace, id)) do
+        if Normal(linea):sub(1, #prefijo) == prefijo then deClase = true break end
+    end
+    if not deClase then return false end
+    if casilla == '' then
+        local clase = DF.Datos and DF.Datos.Objeto and DF.Datos.Objeto(id)
+        return calidad == 4 and (not clase or clase == 15)
+    end
+    local conjunto = DE_TIER[casilla] and ConjuntoDelJuego(enlace, id)
+    return conjunto and not conjunto:find('gladiador', 1, true) and true or false
+end
+
+-- Lo escrito como nivel: devuelve el mínimo y el máximo que valen
+local function Niveles(t)
+    local a, b = t:match('^(%d%d%d)%s*%-%s*(%d%d%d)$')
+    if a then return tonumber(a), tonumber(b) end
+    local resto = t:match('^ilvl%s*(.+)$') or t:match('^nivel%s*(.+)$')
+    local signo, n = (resto or t):match('^([<>]?=?)%s*(%d+)$')
+    -- Un número suelto de menos de tres cifras sigue siendo texto
+    if not n or (not resto and signo == '' and #n < 3) then return end
+    n = tonumber(n)
+    if signo == '>' then return n + 1, 9999 end
+    if signo == '>=' then return n, 9999 end
+    if signo == '<' then return 1, n - 1 end
+    if signo == '<=' then return 1, n end
+    return n, n
+end
+
+local CALIDADES = { gris = 0, chatarra = 0, comun = 1, ['poco comun'] = 2, raro = 3, epico = 4, legendario = 5,
+    ['reliquia de familia'] = 7 }
+
+-- { clase, subclase } de la base de objetos del addon
+local CATEGORIAS = {}
+local function Categoria(clase, subclase, ...)
+    for i = 1, select('#', ...) do CATEGORIAS[select(i, ...)] = { clase, subclase } end
+end
+Categoria(0, nil, 'consumible', 'consumibles')
+Categoria(0, 1, 'pocion', 'pociones', 'posion', 'posiones')
+Categoria(0, 2, 'elixir', 'elixires')
+Categoria(0, 3, 'frasco', 'frascos')
+Categoria(0, 4, 'pergamino', 'pergaminos')
+Categoria(0, 5, 'comida', 'comidas')
+Categoria(0, 6, 'mejora', 'mejoras', 'encantamientos')
+Categoria(0, 7, 'venda', 'vendas')
+Categoria(3, nil, 'gema', 'gemas')
+Categoria(16, nil, 'glifo', 'glifos')
+Categoria(6, nil, 'municion', 'municiones')
+Categoria(6, 2, 'flecha', 'flechas')
+Categoria(6, 3, 'bala', 'balas')
+Categoria(9, nil, 'receta', 'recetas')
+Categoria(12, nil, 'mision')
+Categoria(13, nil, 'llave', 'llaves')
+Categoria(15, 2, 'mascota', 'mascotas')
+Categoria(15, 5, 'montura', 'monturas')
+
+-- «mejora piernas», «encantamientos de capa»: mejoras cuya ficha nombra esa parte
+local function MejoraDe(t)
+    local parte = t:match('^mejoras?%s+(.+)$') or t:match('^encantamientos?%s+(.+)$')
+    if not parte then return end
+    parte = parte:gsub('^de%s+', '')
+    for _, c in ipairs(CASILLAS) do
+        for _, n in ipairs(c[1]) do
+            if n == parte then return c[1] end
+        end
+    end
+end
+
+local function EnMejora(enlace, palabras)
+    local id = Id(enlace)
+    local clase, subclase
+    if DF.Datos and DF.Datos.Objeto then clase, subclase = DF.Datos.Objeto(id) end
+    if clase and not (clase == 0 and subclase == 6) then return false end
+    for _, linea in ipairs(Ficha(enlace, id)) do
+        local texto = ' ' .. Normal(linea) .. ' '
+        for _, n in ipairs(palabras) do
+            if texto:find('[^%a]' .. n:gsub('s$', '') .. 'e?s?[^%a]') then return true end
+        end
+    end
+    return false
+end
+
+-----------------------------------
 -- Un término suelto y la expresión entera
 
 local PROFESIONES = { 'sastreria', 'peleteria', 'herreria', 'ingenieria', 'joyeria', 'alquimia', 'inscripcion',
@@ -128,10 +244,26 @@ local PROFESIONES = { 'sastreria', 'peleteria', 'herreria', 'ingenieria', 'joyer
 local LIGADURAS = { boe = 'boe', boa = 'cuenta', ['ligado a la cuenta'] = 'cuenta', ligado = 'ligado', ligados = 'ligado' }
 
 local function Termino(enlace, t, ligadura)
+    t = t:gsub('^posion', 'pocion') -- se escribe mucho así
     if LIGADURAS[t] then return ligadura == LIGADURAS[t] end
     local conjunto = PideConjunto(t)
     if conjunto then return EnConjunto(enlace, conjunto) end
-    local nombre, _, _, _, _, tipo, subtipo, _, casilla = GetItemInfo(enlace)
+    local nombre, _, calidad, nivel, _, tipo, subtipo, _, casilla = GetItemInfo(enlace)
+    local desde, hasta = Niveles(t)
+    if desde then -- solo lo que se equipa: en lo demás el nivel no dice nada
+        return (casilla or '') ~= '' and casilla ~= 'INVTYPE_BAG' and nivel >= desde and nivel <= hasta
+    end
+    if CALIDADES[t] then return calidad == CALIDADES[t] end
+    if t == 'heroico' or t == 'heroicos' then return EsHeroico(enlace) end
+    if t == 'tier' then return EsTier(enlace) end
+    local mejora = MejoraDe(t)
+    if mejora then return EnMejora(enlace, mejora) end
+    local categoria = CATEGORIAS[t]
+    if categoria and DF.Datos and DF.Datos.Objeto then
+        local clase, subclase = DF.Datos.Objeto(Id(enlace))
+        -- Si la base no lo conoce (propio del servidor), se busca por el texto
+        if clase then return clase == categoria[1] and (not categoria[2] or subclase == categoria[2]) end
+    end
     local tipos = Casilla(t)
     if tipos then return tipos[casilla or ''] == true end
     local Oficios = DF.Oficios
@@ -141,8 +273,16 @@ local function Termino(enlace, t, ligadura)
         end
         return false
     end
+    -- En plural también («hebillas», «festines»)
+    local formas = { t }
+    if #t >= 5 then
+        if t:sub(-1) == 's' then formas[#formas + 1] = t:sub(1, -2) end
+        if t:sub(-2) == 'es' then formas[#formas + 1] = t:sub(1, -3) end
+    end
     for _, s in pairs({ nombre, tipo, subtipo }) do
-        if Normal(s):find(t, 1, true) then return true end
+        for _, forma in ipairs(formas) do
+            if Normal(s):find(forma, 1, true) then return true end
+        end
     end
     return Oficios and Oficios.Coincide(enlace, t) and true or false
 end
@@ -177,6 +317,12 @@ function Filtro.Ayuda(ficha)
     ficha:AddDoubleLine('profesión', 'sirve para alguna', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('anillo, capa, pecho...', 'lo de esa casilla', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('arma, armadura', '', 1, 1, 1, 0.7, 0.7, 0.7)
+    ficha:AddDoubleLine('264, >=251, 200-232', 'nivel de objeto', 1, 1, 1, 0.7, 0.7, 0.7)
+    ficha:AddDoubleLine('épico, raro, gris', 'calidad', 1, 1, 1, 0.7, 0.7, 0.7)
+    ficha:AddDoubleLine('heroico, tier', '', 1, 1, 1, 0.7, 0.7, 0.7)
+    ficha:AddDoubleLine('poción, frasco, comida, gema', 'consumibles y gemas', 1, 1, 1, 0.7, 0.7, 0.7)
+    ficha:AddDoubleLine('mejora, mejora piernas', 'para otro objeto', 1, 1, 1, 0.7, 0.7, 0.7)
+    ficha:AddDoubleLine('flecha, montura, mascota', '', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('boe, boa, ligado', 'cómo está ligado', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('conjunto, conjunto tanque', 'de un conjunto', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('cocina, pesca', 'una u otra', 1, 1, 1, 0.7, 0.7, 0.7)
