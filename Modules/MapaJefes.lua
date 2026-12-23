@@ -919,7 +919,8 @@ local function CrearFicha(f, hijo)
     d.datos:SetWidth(FILA - 16)
     d.datos:SetTextColor(0.8, 0.8, 0.8)
 
-    -- Modelo 3D: arrastrar para girar, rueda para acercar. Si el juego no conoce a la
+    -- Modelo 3D: arrastrar para girar, botón derecho para moverlo y rueda para acercar (lo
+    -- movido y acercado se recuerda por jefe; clic central lo quita). Si el juego no conoce a la
     -- criatura (nunca la viste), se ve su busto
     d.caja = CreateFrame('Frame', nil, d)
     d.caja:SetWidth(FILA - 16); d.caja:SetHeight(ALTO_MODELO)
@@ -953,11 +954,35 @@ local function CrearFicha(f, hijo)
     d.modelo:Hide()
     d.modelo:EnableMouse(true)
     d.modelo:EnableMouseWheel(true)
-    d.modelo:SetScript('OnMouseDown', function(self) self.girando = GetCursorPosition() end)
-    d.modelo:SetScript('OnMouseUp', function(self) self.girando = nil end)
+    function d.modelo:Colocar()
+        self:SetPosition(self.zoom or 0, self.lado or 0, self.alto or 0)
+    end
+    -- Ajuste de este jefe: { acercar, lado, alto }, o nil si se quedó como lo encuadra el juego
+    function d.modelo:Recordar()
+        local db = Mapa.Ajustes and Mapa.Ajustes()
+        if not (db and self.npc) then return end
+        db.modeloJefes = db.modeloJefes or {}
+        local x, y, z = self.zoom or 0, self.lado or 0, self.alto or 0
+        db.modeloJefes[self.npc] = (x ~= 0 or y ~= 0 or z ~= 0) and { x, y, z } or nil
+    end
+    d.modelo:SetScript('OnMouseDown', function(self, boton)
+        if boton == 'MiddleButton' then
+            self.zoom, self.lado, self.alto = 0, 0, 0
+            self:Colocar(); self:Recordar()
+        elseif boton == 'RightButton' then
+            self.moviendo = { GetCursorPosition() }
+        else
+            self.girando = GetCursorPosition()
+        end
+    end)
+    d.modelo:SetScript('OnMouseUp', function(self)
+        if self.moviendo then self:Recordar() end
+        self.girando, self.moviendo = nil, nil
+    end)
     d.modelo:SetScript('OnMouseWheel', function(self, delta)
-        self.zoom = math.max(-1, math.min(3, (self.zoom or 0) + delta * 0.25))
-        self:SetPosition(self.zoom, 0, 0)
+        -- Los dragones necesitan alejarse mucho
+        self.zoom = math.max(-15, math.min(4, (self.zoom or 0) + delta * 0.5))
+        self:Colocar(); self:Recordar()
     end)
     d.modelo:SetScript('OnUpdate', function(self, dt)
         if self.girando then
@@ -965,6 +990,13 @@ local function CrearFicha(f, hijo)
             self.facing = (self.facing or 0) + (x - self.girando) * 0.02
             self.girando = x
             self:SetFacing(self.facing)
+        end
+        if self.moviendo then
+            local x, y = GetCursorPosition()
+            self.lado = (self.lado or 0) + (x - self.moviendo[1]) * 0.01
+            self.alto = (self.alto or 0) + (y - self.moviendo[2]) * 0.01
+            self.moviendo[1], self.moviendo[2] = x, y
+            self:Colocar()
         end
         -- Un momento después de pedirlo se sabe si el juego tenía el modelo; si no, el siguiente
         -- intento (la primera vez el juego aún puede estar preguntándole al servidor)
@@ -974,6 +1006,7 @@ local function CrearFicha(f, hijo)
                 self.esperar = nil
                 local m = self:GetModel()
                 if type(m) == 'string' and m ~= '' then
+                    self:Colocar()
                     self:SetAlpha(1); d.retrato:Hide(); self.cargado = true
                 else
                     self:Cargar(self.intento + 1)
@@ -994,8 +1027,11 @@ local function CrearFicha(f, hijo)
         -- Mientras carga no se ve (el busto queda detrás)
         self:Show(); self:SetAlpha(0)
         if self.ClearModel then self:ClearModel() end
+        -- El juego encuadra el modelo contando la posición que tenga: a cero antes de pedirlo,
+        -- o heredaría la del jefe anterior
+        self:SetPosition(0, 0, 0)
         if i[1] == 'criatura' then self:SetCreature(i[2]) else self:SetModel(i[2]) end
-        self:SetPosition(self.zoom or 0, 0, 0)
+        self:Colocar()
         self:SetFacing(self.facing or 0)
         self.esperar = i[3]
     end
@@ -1193,7 +1229,11 @@ local function CrearFicha(f, hijo)
             self.retrato:SetTexture(busto)
             if self.modeloDe ~= e then
                 self.modeloDe = e
-                self.modelo.zoom, self.modelo.facing = 0, 0
+                local ajuste = db and db.modeloJefes and db.modeloJefes[npc]
+                self.modelo.npc, self.modelo.facing = npc, 0
+                self.modelo.zoom, self.modelo.lado, self.modelo.alto =
+                    ajuste and ajuste[1] or 0, ajuste and ajuste[2] or 0, ajuste and ajuste[3] or 0
+                self.modelo.girando, self.modelo.moviendo = nil, nil
                 local intentos = {}
                 if enCache then
                     intentos[1] = { 'criatura', npc, 0.4 }
@@ -1204,7 +1244,7 @@ local function CrearFicha(f, hijo)
                 self.retrato:Show()
                 self.modelo:Cargar(1)
             end
-            self.ayudaModelo:SetText(hayModelo and 'Arrastra para girar · rueda para acercar' or '')
+            self.ayudaModelo:SetText(hayModelo and 'Girar: arrastrar · mover: botón derecho · acercar: rueda' or '')
             y = y - ALTO_MODELO - 8
         else
             self.caja:Hide()
