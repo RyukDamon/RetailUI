@@ -414,6 +414,14 @@ function Personaje.ColocarFlechas()
     izq:SetFrameLevel(modelo:GetFrameLevel() + 4); der:SetFrameLevel(modelo:GetFrameLevel() + 4)
 end
 
+-- La lista para elegir pieza va por delante de toda la ventana: con solo el nivel, el juego la
+-- baja al abrirla y los huecos vecinos la tapan (no se podía elegir la última arma)
+local estratoLista, listaEnganchada
+local function ListaDelante()
+    local lista = _G.PaperDollFrameItemFlyout
+    if tomados and lista and lista.SetFrameStrata then lista:SetFrameStrata('DIALOG') end
+end
+
 local function Tomar()
     if tomados or not ventana then return end
     tomados = true
@@ -441,6 +449,12 @@ local function Tomar()
         Guardar(lista)
         lista:SetParent(ventana.equipo)
         lista:SetFrameLevel(ventana.equipo:GetFrameLevel() + 30)
+        estratoLista = lista.GetFrameStrata and lista:GetFrameStrata()
+        ListaDelante()
+        if not listaEnganchada and hooksecurefunc and _G.PaperDollFrameItemFlyout_Show then
+            listaEnganchada = true
+            hooksecurefunc('PaperDollFrameItemFlyout_Show', ListaDelante)
+        end
     end
 end
 Personaje.Tomar = Tomar
@@ -464,6 +478,7 @@ local function Devolver()
             borde:SetPoint('CENTER', f, 'CENTER', 0, -1)
         end
     end
+    if estratoLista and _G.PaperDollFrameItemFlyout then _G.PaperDollFrameItemFlyout:SetFrameStrata(estratoLista) end
     Vertical()
     PonerAdorno()
 end
