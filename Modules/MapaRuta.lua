@@ -44,6 +44,24 @@ local function DeInstancia()
     return c, 0, inst[1]
 end
 
+-- Bandas y mazmorras de Rasganorte al final del desplegable de sus zonas (la lista es la de la
+-- Guía de aventuras, Datos\Guia.lua; sin ella quedan solo las zonas)
+local RASGANORTE = 4
+local function AgregarInstancias(opciones)
+    local actual = Mapa.MapaActual()
+    for _, expansion in ipairs(DF.DatosGuia or {}) do
+        if expansion.fondo == 'FondoRasganorte' then
+            for _, seccion in ipairs({ { 'Bandas', expansion.bandas }, { 'Mazmorras', expansion.mazmorras } }) do
+                opciones[#opciones + 1] = { texto = seccion[1], titulo = true }
+                for _, m in ipairs(seccion[2]) do
+                    local id = m[1]
+                    opciones[#opciones + 1] = { texto = m[2], marcado = id == actual, ir = function() Mapa.IrAMapa(id) end }
+                end
+            end
+        end
+    end
+end
+
 function Mapa.Ruta()
     local c = GetCurrentMapContinent and GetCurrentMapContinent() or COSMICO
     local z = GetCurrentMapZone and GetCurrentMapZone() or 0
@@ -86,6 +104,7 @@ function Mapa.Ruta()
             for i, nombre in ipairs(zonas) do
                 menuZonas[i] = Opcion(nombre, i == z and not instancia, function() SetMapZoom(c, i) end)
             end
+            if c == RASGANORTE then AgregarInstancias(menuZonas) end
             partes[#partes + 1] = { texto = zonas[z] or '?', ir = function() SetMapZoom(c, z) end, menu = menuZonas }
         end
     end
