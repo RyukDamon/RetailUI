@@ -404,9 +404,9 @@ local function AplicarTexto(b)
     if cantidad then cantidad:SetTextColor(c.r, c.g, c.b) end
 end
 
--- ¿Se liga al equiparse y aún no está ligado? ¿Está ligado a la cuenta? Se lee del
+-- ¿Se liga al equiparse y aún no está ligado? ¿Está ligado, o a la cuenta? Se lee del
 -- texto del objeto, con un tooltip oculto; se recuerda por ranura mientras el objeto
--- no cambie. Devuelve 'boe', 'cuenta' o nil.
+-- no cambie. Devuelve 'boe', 'cuenta', 'ligado' o nil.
 local escaner
 local TEXTO_BOE = ITEM_BIND_ON_EQUIP or 'Binds when equipped'
 local TEXTO_LIGADO = ITEM_SOULBOUND or 'Soulbound'
@@ -427,7 +427,7 @@ local function Ligadura(bolsa, ranura, enlace)
     for i = 2, math.min(6, escaner:NumLines() or 0) do
         local linea = _G['DFMochilaEscanerTextLeft' .. i]
         local t = linea and linea:GetText()
-        if t == TEXTO_LIGADO then break end
+        if t == TEXTO_LIGADO then tipo = 'ligado' break end
         if t == TEXTO_BOE then tipo = 'boe' break end
         if t and TEXTO_CUENTA[t] then tipo = 'cuenta' break end
     end
@@ -502,6 +502,7 @@ end
 
 -- Pinta el botón según el buscador
 local function Filtrar(b, texto)
+    -- b.ligTipo: cómo está ligado lo de esta ranura (lo lee ActualizarBoton)
     if not texto or texto == '' then
         b.icono:SetDesaturated(false)
         b:SetAlpha(1)
@@ -509,7 +510,7 @@ local function Filtrar(b, texto)
     end
     local coincide = false
     if b.enlace and DF.BolsasFiltro then
-        coincide = DF.BolsasFiltro.Coincide(b.enlace, texto)
+        coincide = DF.BolsasFiltro.Coincide(b.enlace, texto, b.ligTipo)
     elseif b.enlace then
         local nombre, _, _, _, _, tipo, subtipo = GetItemInfo(b.enlace)
         for _, s in ipairs({ nombre, tipo, subtipo }) do
@@ -555,7 +556,7 @@ local function ActualizarBoton(v, b)
     AplicarAspecto(b)
     -- Cómo se liga (se lee una vez por objeto y ranura): BOE o ligado a la cuenta
     local ligadura
-    if enlace and calidad and calidad >= 1 then
+    if enlace and calidad then
         if b.ligEnlace == enlace and b.ligRanura == bolsa .. ':' .. ranura then
             ligadura = b.ligTipo
         else

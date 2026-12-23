@@ -3,6 +3,7 @@
 --  * «profesión»: lo que sirve para cualquier profesión;
 --  * una casilla del personaje (anillo o dedo, capa o espalda...), «arma» o «armadura»;
 --  * «conjunto»: lo de algún conjunto; «conjunto tanque», solo lo del que se llame así;
+--  * «boe» (se liga al equiparlo y aún no lo está), «boa» (de la cuenta) y «ligado»;
 --  * se combinan: «a, b» es a o b; «a & b», las dos cosas; «!a», lo que no es a.
 --    La «&» se resuelve antes que la coma.
 -- Se puede quitar este archivo: el buscador se queda con el texto y las profesiones.
@@ -123,7 +124,11 @@ end
 local PROFESIONES = { 'sastreria', 'peleteria', 'herreria', 'ingenieria', 'joyeria', 'alquimia', 'inscripcion',
     'encantamiento', 'mineria', 'herboristeria', 'desuello', 'cocina', 'primeros auxilios', 'pesca' }
 
-local function Termino(enlace, t)
+-- Cómo está ligado: lo dice la ficha de cada objeto de la bolsa, no su enlace
+local LIGADURAS = { boe = 'boe', boa = 'cuenta', ['ligado a la cuenta'] = 'cuenta', ligado = 'ligado', ligados = 'ligado' }
+
+local function Termino(enlace, t, ligadura)
+    if LIGADURAS[t] then return ligadura == LIGADURAS[t] end
     local conjunto = PideConjunto(t)
     if conjunto then return EnConjunto(enlace, conjunto) end
     local nombre, _, _, _, _, tipo, subtipo, _, casilla = GetItemInfo(enlace)
@@ -143,7 +148,7 @@ local function Termino(enlace, t)
 end
 
 -- ¿El objeto cumple lo escrito? Los trozos a medio escribir («cocina,», «!») no cuentan
-function Filtro.Coincide(enlace, texto)
+function Filtro.Coincide(enlace, texto, ligadura)
     local hayAlgo = false
     for grupo in Normal(texto):gmatch('[^,]+') do
         local terminos, cumple = 0, true
@@ -154,7 +159,7 @@ function Filtro.Coincide(enlace, texto)
             end
             if t ~= '' then
                 terminos = terminos + 1
-                if cumple and Termino(enlace, t) == niega then cumple = false end
+                if cumple and Termino(enlace, t, ligadura) == niega then cumple = false end
             end
         end
         if terminos > 0 then
@@ -172,6 +177,7 @@ function Filtro.Ayuda(ficha)
     ficha:AddDoubleLine('profesión', 'sirve para alguna', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('anillo, capa, pecho...', 'lo de esa casilla', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('arma, armadura', '', 1, 1, 1, 0.7, 0.7, 0.7)
+    ficha:AddDoubleLine('boe, boa, ligado', 'cómo está ligado', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('conjunto, conjunto tanque', 'de un conjunto', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('cocina, pesca', 'una u otra', 1, 1, 1, 0.7, 0.7, 0.7)
     ficha:AddDoubleLine('armadura & conjunto', 'las dos cosas', 1, 1, 1, 0.7, 0.7, 0.7)
