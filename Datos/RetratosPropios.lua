@@ -3,8 +3,14 @@
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local RETRATOS = {
     [520] = { [4] = 8027098 },
+    [521] = { [1] = 8010008, [4] = 8019326, [6] = 8026579, [7] = 8026581 },
     [523] = { [2] = 8027094 },
-    [536] = { [2] = 8027855 },
+    [524] = { [4] = 8027100 },
+    [526] = { [1] = 8027097 },
+    [530] = { [3] = 8027099 },
+    [533] = { [3] = 8027095, [4] = 8027856 },
+    [534] = { [2] = 8021720, [4] = 8027096 },
+    [536] = { [2] = 8027855, [5] = 8010193 },
     [609] = { [3] = 8032179 },
     [691] = { [1] = 8007138 },
     [699] = { [4] = 8013170, [16] = 8014381, [18] = 8011583 },
@@ -27,3 +33,16 @@ for mapa, jefes in pairs(RETRATOS) do
     DF.RetratosJefes[mapa] = t
     for n, v in pairs(jefes) do t[n] = v end
 end
+-- Grandes campeones: cada facción ve al campeón contra el que pelea
+local DE_LA_HORDA, jacob = 135572, nil
+function DF:CampeonSegunFaccion(faccion)
+    local imagen, retrato = DF.ImagenesJefes and DF.ImagenesJefes[542], DF.RetratosJefes[542]
+    if not (imagen and retrato) then return end
+    jacob = jacob or { imagen[1], retrato[1] }
+    local alianza = faccion == 'Alliance'
+    imagen[1] = alianza and DE_LA_HORDA or jacob[1]
+    retrato[1] = alianza and 8000000 + DE_LA_HORDA or jacob[2]
+end
+local faccion = CreateFrame('Frame')
+faccion:RegisterEvent('PLAYER_LOGIN')
+faccion:SetScript('OnEvent', function() DF:CampeonSegunFaccion(UnitFactionGroup('player')) end)
