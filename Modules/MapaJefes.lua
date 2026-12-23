@@ -113,6 +113,26 @@ function Mapa.CriaturaEnCache(npc)
     return hay
 end
 
+-- El mismo jefe en otra parte lleva otro número de criatura (el Rey Exánime del Trono y el de las
+-- Cámaras): si el juego conoce a ese «gemelo», sirve su modelo. Se reconocen por el nombre, sin lo
+-- que va entre paréntesis
+function Mapa.GemelosJefe(e)
+    local lista, vistos = {}, {}
+    local function Base(nombre) return (nombre or ''):gsub('%s*%(.-%)$', '') end
+    local mio = Base(e.nombre)
+    if e.npc then vistos[e.npc] = true end
+    for _, mazmorra in pairs(DF.Jefes or {}) do
+        for _, otro in ipairs(mazmorra[3] or {}) do
+            if otro.npc and not vistos[otro.npc] and Base(otro.nombre) == mio then
+                vistos[otro.npc] = true
+                lista[#lista + 1] = otro.npc
+            end
+        end
+    end
+    table.sort(lista)
+    return lista
+end
+
 -- Pone un retrato en una textura (redondo si es un icono cuadrado del juego)
 function Mapa.PonerRetratoEn(t, ruta, cuadrado)
     t:SetTexCoord(0, 1, 0, 1)
@@ -1181,10 +1201,16 @@ local function CrearFicha(f, hijo)
         local npc = e.npc or (e.miembros and e.miembros[1] and e.miembros[1][2])
         local archivo = datos and datos.modelo
         local enCache = Mapa.CriaturaEnCache(npc)
+        local criatura = enCache and npc or nil
+        if not criatura then
+            for _, otro in ipairs(Mapa.GemelosJefe(e)) do
+                if Mapa.CriaturaEnCache(otro) then criatura = otro; break end
+            end
+        end
         -- La imagen de cuerpo entero, si la hay, reemplaza al busto pequeño
         local entera = Mapa.ImagenJefe(id, e)
         local busto = entera or Mapa.BustoJefe(id, e)
-        local hayModelo = enCache or archivo ~= nil
+        local hayModelo = criatura ~= nil or archivo ~= nil
         if hayModelo or busto then self.pestanas[3]:Show() else self.pestanas[3]:Hide() end
         -- Pestañas (la última que se usó)
         local db = Mapa.Ajustes and Mapa.Ajustes()
@@ -1235,9 +1261,9 @@ local function CrearFicha(f, hijo)
                     ajuste and ajuste[1] or 0, ajuste and ajuste[2] or 0, ajuste and ajuste[3] or 0
                 self.modelo.girando, self.modelo.moviendo = nil, nil
                 local intentos = {}
-                if enCache then
-                    intentos[1] = { 'criatura', npc, 0.4 }
-                    intentos[2] = { 'criatura', npc, 1 }
+                if criatura then
+                    intentos[1] = { 'criatura', criatura, 0.4 }
+                    intentos[2] = { 'criatura', criatura, 1 }
                 end
                 if archivo then intentos[#intentos + 1] = { 'archivo', archivo, 0.6 } end
                 self.modelo.intentos = intentos
