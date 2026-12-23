@@ -441,33 +441,6 @@ local options = {
                     end,
                     set = function(_, v) DF.ChatCorto.Cambiar('contorno', v and true or false) end,
                 },
-                canalesClaros = {
-                    type = 'toggle',
-                    name = 'Canales en otro color',
-                    desc = 'El texto de los canales (general, comercio, buscar...) sale en el color de abajo, blanco si no lo cambias.',
-                    order = 107,
-                    disabled = function() return not (DF.ChatCorto and DF.ChatCorto.Ajustes()) end,
-                    get = function()
-                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
-                        return c and c.canalesClaros
-                    end,
-                    set = function(_, v) DF.ChatCorto.Cambiar('canalesClaros', v and true or false) end,
-                },
-                color = {
-                    type = 'color',
-                    name = 'Color de los canales',
-                    order = 108,
-                    disabled = function()
-                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
-                        return not (c and c.canalesClaros)
-                    end,
-                    get = function()
-                        local c = DF.ChatCorto and DF.ChatCorto.Ajustes()
-                        local v = c and c.color or { 1, 1, 1 }
-                        return v[1], v[2], v[3]
-                    end,
-                    set = function(_, r, g, b) DF.ChatCorto.Cambiar('color', { r, g, b }) end,
-                },
             },
         },
         grupos = {
