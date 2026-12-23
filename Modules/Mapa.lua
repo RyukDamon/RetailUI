@@ -36,7 +36,7 @@ function Mapa.UsarClic()
 end
 
 local PREDETERMINADO = {
-    -- tamanoJefes y tamanoPuntos no van aquí: si el jugador no los cambió, se usa
+    -- tamanoPuntos y opacidadPuntos no van aquí: si el jugador no los cambió, se usa
     -- lo que trae el addon (Datos\Jefes.lua, DF.TamanosMapa, lo deja «Unir jefes.bat»)
     activado = true,
     escala = 115,       -- tamaño del mapa grande (%)
@@ -50,7 +50,6 @@ local PREDETERMINADO = {
     puntosTransporte = true, -- barcos, zepelines, portales y tranvía
     puntosPortales = true,
     puntosJefes = true,      -- jefes numerados dentro de mazmorras y bandas
-    marcoJefes = false,      -- marco de dragón alrededor del retrato de los jefes
     -- Servicios de las ciudades: los importantes encendidos, vendedores y reparaciones no
     puntosClase = true, puntosProfesion = true, puntosBanco = true, puntosBuzon = true,
     puntosSubasta = true, puntosBarberia = true, puntosVuelo = true, puntosPosada = true,
@@ -68,8 +67,13 @@ local nada = function() end
 function Mapa.TamanoPuntos()
     return db and db.tamanoPuntos or (DF.TamanosMapa and DF.TamanosMapa.puntos) or 1.3
 end
+-- Los de dentro de las mazmorras van fijos (200 %)
 function Mapa.TamanoJefes()
-    return db and db.tamanoJefes or (DF.TamanosMapa and DF.TamanosMapa.jefes) or 1.4
+    return 2.8
+end
+-- Cuánto se ven los portales, portones, cofres y demás puntos (1 = color entero; menos, difuminados)
+function Mapa.OpacidadPuntos()
+    return db and db.opacidadPuntos or (DF.TamanosMapa and DF.TamanosMapa.opacidad) or 1
 end
 local oyentes = {}
 

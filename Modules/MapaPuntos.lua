@@ -409,6 +409,7 @@ function Mapa.RefrescarPuntos()
                     end
                     -- p.color tiñe el icono (las salidas de mazmorra van en rojo)
                     pin.icono:SetVertexColor(unpack(p.color or { 1, 1, 1 }))
+                    pin.icono:SetAlpha(p.alfa or 1) -- puntos difuminados (opciones del editor)
                     -- p.escala agranda o achica un punto (los jefes tienen su tamaño en los ajustes)
                     -- Los puntos sin tamaño propio usan el de los iconos del mapa (opciones)
                     local t = tam * (p.escala or (Mapa.TamanoPuntos and Mapa.TamanoPuntos()) or 1)

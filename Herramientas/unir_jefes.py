@@ -226,7 +226,7 @@ def main():
                 cuentas.add(cuenta)
         perfiles = (((db or {}).get('namespaces') or {}).get('Mapa') or {}).get('profiles') or {}
         orden = sorted(perfiles, key=lambda k: k != 'Default')
-        for campo, clave in (('tamanoJefes', 'jefes'), ('tamanoPuntos', 'puntos')):
+        for campo, clave in (('tamanoPuntos', 'puntos'), ('opacidadPuntos', 'opacidad')):
             for nombre in orden:
                 v = (perfiles[nombre] or {}).get(campo) if isinstance(perfiles[nombre], dict) else None
                 if isinstance(v, (int, float)):
@@ -254,11 +254,11 @@ def main():
         mapas = leer_jefes(lineas)
         cambios = 0
         for k, l in enumerate(lineas):
-            m = re.match(r'DF\.TamanosMapa = \{ jefes = ([\d.]+), puntos = ([\d.]+) \}$', l)
+            m = re.match(r'DF\.TamanosMapa = \{ jefes = ([\d.]+), puntos = ([\d.]+)(?:, opacidad = ([\d.]+))? \}$', l)
             if m:
-                j = tamanos.get('jefes', float(m.group(1)))
                 p = tamanos.get('puntos', float(m.group(2)))
-                nueva = 'DF.TamanosMapa = { jefes = %g, puntos = %g }' % (round(j, 2), round(p, 2))
+                o = tamanos.get('opacidad', float(m.group(3) or 1))
+                nueva = 'DF.TamanosMapa = { jefes = %s, puntos = %g, opacidad = %g }' % (m.group(1), round(p, 2), round(o, 2))
                 if nueva != l:
                     lineas[k] = nueva
                     cambios += 1

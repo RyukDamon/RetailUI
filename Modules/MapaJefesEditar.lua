@@ -354,10 +354,35 @@ local function Crear(f, hijo)
 
     f.ayuda = Mapa.Texto(hijo, 'GameFontGreenSmall', 11)
     f.ayuda:SetWidth(FILA - 16)
+
+    -- Difuminar portales, portones, cofres y demás puntos (no toca a los jefes)
+    local barra = CreateFrame('Slider', 'RetailUIMapaOpacidad', hijo, 'OptionsSliderTemplate')
+    barra:SetWidth(FILA - 40); barra:SetHeight(16)
+    barra:SetMinMaxValues(0.3, 1)
+    barra:SetValueStep(0.05)
+    for _, parte in ipairs({ 'Low', 'High' }) do
+        local t = _G['RetailUIMapaOpacidad' .. parte]
+        if t then t:SetText('') end
+    end
+    local titulo = _G['RetailUIMapaOpacidadText']
+    if titulo and titulo.SetTextColor then
+        titulo:SetTextColor(0.23, 0.14, 0.03)
+        if titulo.SetShadowColor then titulo:SetShadowColor(0, 0, 0, 0) end
+    end
+    barra:SetScript('OnValueChanged', function(self, v)
+        v = math.floor(v * 20 + 0.5) / 20
+        if titulo then titulo:SetText(string.format('Color de portales y cofres: %d%%', v * 100 + 0.5)) end
+        -- Solo se guarda si se cambia (si no, sigue el del addon)
+        if math.abs(Mapa.OpacidadPuntos() - v) > 0.001 then
+            Mapa.Cambiar('opacidadPuntos', v)
+            if Mapa.RefrescarPuntos then Mapa.RefrescarPuntos() end
+        end
+    end)
+    f.opacidad = barra
 end
 
 local function Ocultar(f)
-    f.colocar:Hide(); f.entrada:Hide(); f.ayuda:Hide()
+    f.colocar:Hide(); f.entrada:Hide(); f.ayuda:Hide(); f.opacidad:Hide()
 end
 
 -- Pone los botones y la ayuda arriba de la lista; devuelve dónde empieza la lista
@@ -365,7 +390,7 @@ local function RefrescarLista(f, datos, y)
     f.colocar:SetText(colocando and 'Listo' or 'Colocar')
     f.colocar:Show()
     if not colocando then
-        f.entrada:Hide(); f.ayuda:Hide()
+        f.entrada:Hide(); f.ayuda:Hide(); f.opacidad:Hide()
         return y
     end
     -- En modo Colocar no cabe la línea de jugadores junto a los dos botones
@@ -381,7 +406,13 @@ local function RefrescarLista(f, datos, y)
     end
     f.ayuda:SetText(texto)
     f.ayuda:Show()
-    return y - 30
+    local alto = f.ayuda:GetStringHeight()
+    y = y - math.max(type(alto) == 'number' and alto or 0, 28)
+    Mapa.Ajustes()
+    f.opacidad:ClearAllPoints(); f.opacidad:SetPoint('TOPLEFT', 20, y - 18)
+    f.opacidad:SetValue(Mapa.OpacidadPuntos())
+    f.opacidad:Show()
+    return y - 46
 end
 
 -----------------------------------
