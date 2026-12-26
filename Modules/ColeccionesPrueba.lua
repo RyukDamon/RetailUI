@@ -3,6 +3,8 @@
 -- seis recuadros cargados de formas distintas, para ver en el juego cuál la dibuja bien.
 -- /pruebamascota camara: el sapo y el muñeco de nieve con distintas posiciones, puestas ya cargados y
 -- sin girar, para medir la cámara que usa el juego con los modelos que no traen una.
+-- /pruebamascota todas: lámina con todas las mascotas que conoce el cliente, encuadradas como en la
+-- ventana; primero las que llevan escala propia.
 -- /pruebaaspecto: del jugador inspeccionado, el número de cada pieza según el enlace y según
 -- GetInventoryItemID, y sus iconos, para saber si se puede ver la apariencia.
 -- /encuadre: escribe en el chat la criatura de la ventana abierta y cómo está encuadrada, para
@@ -159,10 +161,135 @@ function Prueba.Camara()
     end)
 end
 
+-----------------------------------
+-- La lámina
+
+local COLUMNAS, FILAS, CAJA = 6, 4, 130
+local POR_PAGINA = COLUMNAS * FILAS
+local CARGAS, SONDEOS = 2, 10 -- por fotograma, para no dar tirones
+local lamina
+
+local function Candidatas()
+    local primeras, resto, vistas = {}, {}, {}
+    for c in pairs(DF.ColeccionesEncuadre or {}) do primeras[#primeras + 1] = c; vistas[c] = true end
+    for _, c in pairs(DF.ColeccionesObjetos and DF.ColeccionesObjetos.CRITTER or {}) do
+        if not vistas[c] then resto[#resto + 1] = c; vistas[c] = true end
+    end
+    table.sort(primeras); table.sort(resto)
+    for _, c in ipairs(resto) do primeras[#primeras + 1] = c end
+    return primeras
+end
+
+local function Paginas() return math.max(1, math.ceil(#lamina.lista / POR_PAGINA)) end
+
+local function Pagina(n)
+    lamina.pagina = math.max(1, math.min(Paginas(), n))
+    lamina.titulo:SetText(string.format('Mascotas: %d — página %d de %d', #lamina.lista, lamina.pagina, Paginas()))
+    local cola = {}
+    for i, c in ipairs(lamina.celdas) do
+        local caso = lamina.lista[(lamina.pagina - 1) * POR_PAGINA + i]
+        c.visor:Ocultar()
+        if caso then
+            c.rotulo:SetText(caso.criatura .. '\n' .. caso.nombre)
+            c:Show()
+            cola[#cola + 1] = { c = c, criatura = caso.criatura }
+        else
+            c:Hide()
+        end
+    end
+    lamina:SetScript('OnUpdate', function(self)
+        for _ = 1, CARGAS do
+            local e = table.remove(cola, 1)
+            if not e then self:SetScript('OnUpdate', nil) return end
+            e.c.visor:Mostrar(e.criatura, 'CRITTER')
+        end
+    end)
+end
+
+local function CrearLamina()
+    if lamina then return lamina end
+    local l = CreateFrame('Frame', 'DFPruebaLamina', UIParent)
+    l:SetWidth(COLUMNAS * (CAJA + 8) + 24); l:SetHeight(FILAS * (CAJA + 32) + 76)
+    l:SetFrameStrata('FULLSCREEN_DIALOG')
+    l:SetPoint('CENTER')
+    l:EnableMouse(true)
+    l:SetMovable(true)
+    l:RegisterForDrag('LeftButton')
+    l:SetScript('OnDragStart', function(self) self:StartMoving() end)
+    l:SetScript('OnDragStop', function(self) self:StopMovingOrSizing() end)
+    H.Material(l)
+    tinsert(UISpecialFrames, 'DFPruebaLamina')
+    l.titulo = l:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    l.titulo:SetPoint('TOP', 0, -6)
+    l.cerrar = CreateFrame('Button', nil, l, 'UIPanelCloseButton')
+    l.cerrar:SetPoint('TOPRIGHT', 4, 4)
+    l.cerrar:SetFrameLevel(l:GetFrameLevel() + 12)
+    local function Boton(texto, punto, x, paso)
+        local b = CreateFrame('Button', nil, l, 'UIPanelButtonTemplate')
+        b:SetWidth(100); b:SetHeight(22)
+        b:SetPoint(punto, x, 10)
+        b:SetText(texto)
+        b:SetScript('OnClick', function() if l.lista then Pagina(l.pagina + paso) end end)
+        return b
+    end
+    l.anterior = Boton('Anterior', 'BOTTOMLEFT', 14, -1)
+    l.siguiente = Boton('Siguiente', 'BOTTOMRIGHT', -14, 1)
+    l.celdas = {}
+    for i = 1, POR_PAGINA do
+        local c = CreateFrame('Frame', nil, l)
+        c:SetWidth(CAJA); c:SetHeight(CAJA)
+        c:SetPoint('TOPLEFT', 16 + ((i - 1) % COLUMNAS) * (CAJA + 8), -54 - math.floor((i - 1) / COLUMNAS) * (CAJA + 32))
+        H.Interior(c, true)
+        Borde(c, c)
+        c.rotulo = c:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+        c.rotulo:SetPoint('BOTTOM', c, 'TOP', 0, 4)
+        c.rotulo:SetWidth(CAJA); c.rotulo:SetHeight(24)
+        c.visor = DF.Colecciones.Visor(c, function(m) m:SetAllPoints(c) end)
+        c.visor.sinModelo.icono:SetWidth(40); c.visor.sinModelo.icono:SetHeight(40)
+        c.visor.sinModelo.aviso:SetWidth(CAJA - 10)
+        l.celdas[i] = c
+    end
+    l:Hide()
+    lamina = l
+    return l
+end
+
+Prueba.VentanaLamina = function() return lamina end
+
+function Prueba.Todas()
+    if not (DF.Colecciones and DF.Colecciones.Visor) then return end
+    CrearLamina()
+    lamina:Show()
+    lamina.lista = nil
+    for _, c in ipairs(lamina.celdas) do c.visor:Ocultar(); c:Hide() end
+    local pendientes, lista, i = Candidatas(), {}, 0
+    -- Primero se pregunta cuáles conoce el cliente (las demás puede que las pida al servidor)
+    lamina:SetScript('OnUpdate', function(self)
+        for _ = 1, SONDEOS do
+            i = i + 1
+            local criatura = pendientes[i]
+            if not criatura then
+                self.lista = lista
+                Pagina(1)
+                return
+            end
+            local si, nombre = DF.Colecciones.Conoce(criatura)
+            if si then lista[#lista + 1] = { criatura = criatura, nombre = nombre or '' } end
+        end
+        self.titulo:SetText(string.format('Preguntando al juego: %d de %d', i, #pendientes))
+    end)
+end
+
 SLASH_DFPRUEBAMASCOTA1 = '/pruebamascota'
 SlashCmdList['DFPRUEBAMASCOTA'] = function(texto)
     texto = (texto or ''):lower()
-    if texto:find('^%s*c[aá]') then Prueba.Camara() else Prueba.Abrir(texto) end
+    if texto:find('^%s*to') then
+        Prueba.Todas()
+    elseif texto:find('^%s*c[aá]') then
+        Prueba.Camara()
+    else
+        Prueba.Abrir(texto)
+    end
 end
 
 -----------------------------------
@@ -224,8 +351,10 @@ function Prueba.Encuadre()
         H.Aviso('Abre una mascota en la ventana de monturas y mascotas y vuelve a escribir /encuadre.')
         return
     end
+    -- La escala es la de la tabla (no se cambia con el ratón); la altura, la que se ve ahora
     local acercar, _, alto = DF.PersonajeModelo.Estado(m)
-    H.Aviso(string.format('[%d] = { %.2f, %.2f },', m.criatura, acercar, alto))
+    local escala = DF.Colecciones.Encuadre(m.criatura, 'CRITTER')
+    H.Aviso(string.format('[%d] = { %.2f, %.2f }, -- acercar %.2f', m.criatura, escala, alto, acercar))
 end
 
 SLASH_DFENCUADRE1 = '/encuadre'

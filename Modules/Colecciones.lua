@@ -138,12 +138,16 @@ local function PintarFilas()
     end
 end
 
--- Cuánto se acerca y se sube de entrada el modelo, por criatura (Datos\ColeccionesEncuadre.lua); las
--- monturas y las que no están en la tabla, como las pone el juego. También lo usa ColeccionesPrevia.lua
+-- A qué escala y altura se pone de entrada el modelo, por criatura (Datos\ColeccionesEncuadre.lua):
+-- solo las mascotas sin cámara propia. Las demás y las monturas, como las pone el juego
+local function Propio(criatura, t)
+    return t == 'CRITTER' and DF.ColeccionesEncuadre and DF.ColeccionesEncuadre[criatura] or nil
+end
+
 function Col.Encuadre(criatura, t)
-    local e = t == 'CRITTER' and DF.ColeccionesEncuadre and DF.ColeccionesEncuadre[criatura]
+    local e = Propio(criatura, t)
     if e then return e[1], e[2] end
-    return 0, 0
+    return 1, 0
 end
 
 -- Algunas piden acercarse o subirse más de lo que se deja en el personaje
@@ -156,8 +160,12 @@ end
 -- mismo camino: posición a cero, cargar y, ya cargado, el encuadre. El juego encuadra al cargar contando
 -- la posición que tenga el marco: con un solo marco, cada mascota heredaba la de la anterior
 local PACIENCIA = 2 -- sin archivo pasado este tiempo, se encuadra igual
+-- La primera vez que un marco carga su modelo, el archivo aún no está y el juego puede no hacer caso
+-- del encuadre: las que lo llevan se cargan una segunda vez, ya en memoria, este rato después
+local REPASO = 0.3
 
 local function ACero(m)
+    if m.SetModelScale then m:SetModelScale(1) end
     local P = DF.PersonajeModelo
     if P then
         P.Reiniciar(m) -- también su estado, para que no reponga lo de antes
@@ -169,16 +177,19 @@ local function ACero(m)
 end
 
 -- Lo que se haya movido con la rueda o arrastrando mientras cargaba se suma al encuadre
-local function Encuadrar(m, criatura, t)
-    local acercar, alto = Col.Encuadre(criatura, t)
-    local giro = GIRO + (tonumber(m.rotation) or 0)
+-- («antes»: lo movido durante la primera carga, si hubo dos)
+local function Encuadrar(m, criatura, t, antes)
+    local escala, alto = Col.Encuadre(criatura, t)
+    local giro = GIRO + (tonumber(m.rotation) or 0) + antes.giro
+    if m.SetModelScale then m:SetModelScale(escala) end
     local P = DF.PersonajeModelo
     if P then
         local z, lado, h = P.Estado(m)
-        P.Reiniciar(m, acercar + z, alto + h)
+        lado = lado + antes.lado
+        P.Reiniciar(m, z + antes.acercar, alto + h + antes.alto)
         if lado ~= 0 then P.Mover(m, lado, 0) end
     else
-        m:SetPosition(acercar, 0, alto)
+        m:SetPosition(0, 0, alto)
     end
     m.rotation = giro
     m:SetFacing(giro)
@@ -191,13 +202,15 @@ local sonda
 function Col.Conoce(criatura)
     if not sonda then
         sonda = CreateFrame('GameTooltip', 'DFColeccionesSonda')
-        sonda:AddFontStrings(sonda:CreateFontString(), sonda:CreateFontString())
+        sonda.nombre = sonda:CreateFontString()
+        sonda:AddFontStrings(sonda.nombre, sonda:CreateFontString())
     end
     sonda:SetOwner(WorldFrame, 'ANCHOR_NONE')
     sonda:SetHyperlink(string.format('unit:0xF5300%05X000000', criatura))
     local si = sonda:IsShown() and true or false
+    local nombre = si and sonda.nombre:GetText() or nil
     sonda:Hide()
-    return si
+    return si, nombre
 end
 
 local CADA, LIMITE = 0.5, 5 -- cada cuánto se vuelve a preguntar y hasta cuándo
@@ -256,22 +269,37 @@ function Col.Visor(padre, preparar)
         ACero(m)
         sin.icono:SetTexture(icono or 'Interface\\Icons\\INV_Misc_QuestionMark')
         local cargado, pasado, turno = false, 0, 0
+        local antes = { acercar = 0, lado = 0, alto = 0, giro = 0 }
+        local segunda = false
+        local repasar = Propio(criatura, t) and not m.repasado
         local function Cargar()
             sin:Hide()
             ACero(m)
             m:SetCreature(criatura) -- como la ventana del juego, sin ClearModel antes
-            pasado = 0
+            cargado, pasado = false, 0
             conductor:SetScript('OnUpdate', function(_, tiempo)
+                pasado = pasado + (tiempo or 0)
                 if cargado then -- un fotograma después de tener archivo
-                    Encuadrar(m, criatura, t)
+                    if repasar and not segunda then
+                        if pasado < REPASO then return end
+                        segunda = true
+                        -- Se guarda lo que se haya movido: ACero lo borra
+                        local P = DF.PersonajeModelo
+                        if P then antes.acercar, antes.lado, antes.alto = P.Estado(m) end
+                        antes.giro = tonumber(m.rotation) or 0
+                        Cargar()
+                        return
+                    end
+                    Encuadrar(m, criatura, t, antes)
+                    if segunda then m.repasado = true end
                     m:SetAlpha(1)
                     conductor:SetScript('OnUpdate', nil)
                     return
                 end
-                pasado = pasado + (tiempo or 0)
                 local ruta = m.GetModel and m:GetModel()
                 -- GetModel no siempre lo dice: pasado un tiempo se encuadra igual
-                cargado = (ruta and ruta ~= '') or pasado >= PACIENCIA
+                cargado = (ruta and ruta ~= '') or pasado >= (segunda and REPASO or PACIENCIA)
+                if cargado and repasar and not segunda then pasado = 0 end
             end)
         end
         if Col.Conoce(criatura) then
