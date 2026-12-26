@@ -256,18 +256,26 @@ end
 -----------------------------------
 -- El marco
 
-local function PintarPestanas()
+-- Marca la que se ve. Las de arriba usan el mismo dibujo, dado la vuelta
+function S.PintarPestana(p, activa, arriba)
     local pintar = DF.Guia and DF.Guia.PintarPestana
-    for _, p in ipairs(f.pestanas) do
-        local activa = p.clave == actual
-        if pintar and p.texto then
-            pintar(p, activa)
-        elseif activa then
-            p:LockHighlight()
-        else
-            p:UnlockHighlight()
+    if pintar and p.texto then
+        pintar(p, activa)
+        if not arriba then return end
+        for _, t in ipairs({ p.i, p.c, p.d }) do
+            local izquierda, alto, _, bajo, derecha = t:GetTexCoord()
+            if derecha then t:SetTexCoord(izquierda, derecha, bajo, alto) end
         end
+        p.texto:SetPoint('CENTER', p, 'CENTER', 0, activa and -2 or -1)
+    elseif activa then
+        p:LockHighlight()
+    else
+        p:UnlockHighlight()
     end
+end
+
+local function PintarPestanas()
+    for _, p in ipairs(f.pestanas) do S.PintarPestana(p, p.clave == actual) end
 end
 
 -- Botón con el dibujo de las pestañas de abajo (el de la guía de aventuras); sin ella, uno normal

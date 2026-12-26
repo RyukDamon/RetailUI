@@ -1072,7 +1072,7 @@ options.args.subastas = {
         activado = {
             type = 'toggle', width = 'full', order = 1,
             name = 'Usar la casa de subastas de Retail UI',
-            desc = 'Comprar y vender con el aspecto de Retail: resultados por objeto, precio por unidad y precio sugerido. Desactívalo para volver a la ventana original del juego.',
+            desc = 'Comprar, vender y seguir tus subastas y pujas con el aspecto de Retail: resultados por objeto, precio por unidad y precio sugerido. Desactívalo para volver a la ventana original del juego.',
             disabled = function() return not DF.Subastas end,
             get = function() local a = DF.Subastas and DF.Subastas.Ajustes(); return a and a.activado or false end,
             set = function(_, v) DF.Subastas.Cambiar('activado', v and true or false) end,

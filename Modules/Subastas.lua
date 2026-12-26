@@ -80,6 +80,7 @@ function S.Leer(i, tipo)
     local nombre, icono, cantidad, calidad, _, nivel, minima, incremento, compra, puja, mejor, dueno, vendida =
         GetAuctionItemInfo(tipo, i)
     local enlace = GetAuctionItemLink(tipo, i)
+    if tipo == 'owner' then cantidad = math.max(1, cantidad or 1) end -- de las vendidas no siempre lo dice
     if not nombre or nombre == '' or not enlace or not cantidad or cantidad < 1 then return end
     local clave, objeto, id = S.Clave(enlace)
     return {
@@ -91,12 +92,13 @@ function S.Leer(i, tipo)
     }
 end
 
--- Todas las de una de tus listas; el segundo valor, cuántas dice el servidor que hay
+-- Todas las de una de tus listas, cuántas dice el servidor que hay y cuántas tiene el juego (puede
+-- faltar el nombre de alguna)
 function S.LeerLista(tipo)
     local n, total = GetNumAuctionItems(tipo)
     local t = {}
     for i = 1, n or 0 do t[#t + 1] = S.Leer(i, tipo) end
-    return t, total or n or 0
+    return t, total or n or 0, n or 0
 end
 
 -- Lo mínimo que se puede pujar (nunca más que el precio de compra)

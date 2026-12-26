@@ -201,6 +201,7 @@ Modules\SubastasVentana.lua
 Modules\SubastasDialogo.lua
 Modules\SubastasComprar.lua
 Modules\SubastasVender.lua
+Modules\SubastasMias.lua
 
 # Correo como en Retail: bandeja, enviar y la carta abierta; se puede quitar
 Modules\Correo.lua
