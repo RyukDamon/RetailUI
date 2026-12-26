@@ -16,10 +16,13 @@ local ANCHO, ALTO = 700, 540
 local ANCHO_LISTA = 272
 local FILAS, FILA_ALTO = 10, 41
 local GIRO = 0.4                       -- el modelo, un poco de lado
+-- El juego encuadra las mascotas como a un personaje y salen diminutas: se acercan de entrada
+-- (la rueda del ratón las acerca o aleja desde ahí)
+local ACERCAR_MASCOTA = 2
 local TIPOS = {
     { 'MOUNT', 'Monturas', ver = 'Montar', quitar = 'Desmontar', icono = 'Interface\\Icons\\Ability_Mount_RidingHorse',
         vacio = 'Aún no tienes monturas.' },
-    { 'CRITTER', 'Mascotas', ver = 'Invocar', quitar = 'Despedir', icono = 'Interface\\Icons\\INV_Box_PetCarrier_01',
+    { 'CRITTER', 'Mascotas', acercar = ACERCAR_MASCOTA, ver = 'Invocar', quitar = 'Despedir', icono = 'Interface\\Icons\\INV_Box_PetCarrier_01',
         vacio = 'Aún no tienes mascotas de compañía.' },
 }
 
@@ -140,7 +143,7 @@ local function PintarModelo(c)
     m.criatura = c.criatura
     if m.ClearModel then m:ClearModel() end
     m:SetCreature(c.criatura)
-    if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(m) end
+    if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(m, Datos().acercar) end
     m.rotation = GIRO
     m:SetFacing(GIRO)
 end
