@@ -34,7 +34,7 @@ local function CrearFila(b)
     b.nivel:SetPoint('LEFT', 220, 0); b.nivel:SetWidth(30)
     b.clase = S.Texto(b)
     b.clase:SetPoint('LEFT', 266, 0); b.clase:SetPoint('RIGHT', 0, 0)
-    for _, t in ipairs({ b.nombre, b.medio, b.clase }) do t:SetHeight(ALTO_FILA) end -- una sola línea
+    for _, t in ipairs({ b.nombre, b.medio, b.clase }) do t:SetHeight(14) end -- cabe una sola línea: lo demás se corta con «...»
     b:SetScript('OnClick', function(self, boton)
         if not self.dato then return end
         S.Sonido('igMainMenuOptionCheckBoxOn')

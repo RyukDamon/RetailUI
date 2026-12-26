@@ -1,7 +1,7 @@
--- Ventana social (tecla O) como en Retail: Amigos (con ignorados), Quién, Hermandad y Banda, con
--- pestañas abajo. Este archivo lleva la ventana, las piezas comunes y el cambio por la del juego;
--- cada pestaña está en su archivo (SocialAmigos, SocialQuien, SocialHermandad, SocialBanda) y se
--- puede quitar por separado. Los canales de chat siguen en la ventana clásica (pestaña Canales).
+-- Ventana social (tecla O) como en Retail: Amigos (con ignorados), Quién, Hermandad, Banda y
+-- Canales, con pestañas abajo. Este archivo lleva la ventana, las piezas comunes y el cambio por la del juego;
+-- cada pestaña está en su archivo (SocialAmigos, SocialQuien, SocialHermandad, SocialBanda,
+-- SocialCanales) y se puede quitar por separado. Sin SocialCanales, su pestaña abre la clásica.
 -- Se apaga en /df (vuelve la ventana clásica) o quitando los Social*.lua del .toc.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local H = DF.Herramientas
@@ -16,7 +16,7 @@ S.ALTO_RETAIL = 424                    -- el de Contactos y ¿Quién? en Retail
 S.RETRATO = 'Interface\\AddOns\\RetailUI\\Textures\\Social\\Contactos'
 local CANALES = 4                      -- pestaña de los canales en la ventana clásica
 -- Pestañas de la ventana clásica (FriendsFrame) -> las nuestras
-local CLASICAS = { 'amigos', 'quien', 'hermandad', nil, 'banda' }
+local CLASICAS = { 'amigos', 'quien', 'hermandad', 'canales', 'banda' }
 
 local f, actual, db
 local secciones, porClave = {}, {}
@@ -161,7 +161,7 @@ function S.Hay(texto) return texto ~= nil and texto ~= '' end
 function S.Susurrar(nombre) if S.Hay(nombre) then ChatFrame_SendTell(nombre) end end
 function S.Invitar(nombre) if S.Hay(nombre) then InviteUnit(nombre) end end
 
--- Menú propio junto al ratón. No se usa el del juego (UnitPopup): abierto desde un addon deja
+-- Menú propio junto al ratón, que se cierra al hacer clic fuera (Menus.lua). No se usa el del juego (UnitPopup): abierto desde un addon deja
 -- bloqueadas sus opciones protegidas.
 local menu
 function S.Menu(titulo, opciones)
@@ -174,10 +174,9 @@ function S.Menu(titulo, opciones)
             l[#l + 1] = o
         end
     end
-    l[#l + 1] = { text = CANCEL or 'Cancelar', notCheckable = true, func = function() end }
-    S.menu = l
-    EasyMenu(l, menu, 'cursor', 0, 0, 'MENU')
+    H.AbrirMenu(menu, l)
 end
+function S.MenuAbierto() return menu ~= nil and H.MenuAbierto(menu) end
 
 -- Avisos con texto o de confirmación (uno a la vez)
 local pedido, confirmado
@@ -323,7 +322,7 @@ end
 -----------------------------------
 -- La ventana
 
--- { clave, orden, nombre, titulo (texto o función), ancho, alto, retrato (si no, el de contactos), Crear(p), AlMostrar(p, sub),
+-- { clave, orden, nombre, titulo (texto o función), ancho, alto, retrato (textura, o función que la pinta; si no, el de contactos), Crear(p), AlMostrar(p, sub),
 --   AlOcultar(p), Disponible() -> si, motivo }
 function S.Registrar(s)
     if porClave[s.clave] then return end
@@ -424,7 +423,7 @@ local function CrearVentana()
             S.Mostrar(s.clave)
         end)
     end
-    if FriendsFrame then
+    if FriendsFrame and not porClave.canales then
         local n = #f.pestanas + 1
         f.pestanas[n] = Pestana(n, 'Canales', function() S.Clasica(CANALES) end)
         f.pestanas[n].motivo = 'Abre los canales de chat en la ventana clásica.'
@@ -483,7 +482,14 @@ function S.Mostrar(clave, sub)
     f:SetHitRectInsets(0, -(s.sobresale or 0), 0, 0)
     local p = Panel(s)
     if f.retrato then
-        if s.retrato then SetPortraitToTexture(f.retrato, s.retrato) else f.retrato:SetTexture(S.RETRATO) end -- el nuestro ya es redondo
+        f.retrato:SetTexCoord(0, 1, 0, 1)
+        if type(s.retrato) == 'function' then
+            s.retrato(f.retrato)
+        elseif s.retrato then
+            SetPortraitToTexture(f.retrato, s.retrato)
+        else
+            f.retrato:SetTexture(S.RETRATO) -- el nuestro ya es redondo
+        end
     end
     S.Titulo()
     S.PintarPestanas()
@@ -503,7 +509,7 @@ end
 -- En lugar de la ventana del juego (FriendsFrame)
 
 local originales                       -- funciones del juego que se cambian
-local permitida = false                -- la clásica se abrió a propósito (canales)
+local permitida = false                -- la clásica se abrió a propósito (S.Clasica)
 
 local function Intocable(m) return Combate() and m.IsProtected and m:IsProtected() and true or false end
 
@@ -539,7 +545,7 @@ desviar:SetScript('OnUpdate', function(self)
     if not FriendsFrame:IsShown() or permitida or not S.Activo() then return end
     if Intocable(FriendsFrame) then FriendsFrame:SetAlpha(1) return end
     local n = PanelTemplates_GetSelectedTab(FriendsFrame) or 1
-    if n == CANALES then
+    if not porClave[CLASICAS[n]] then
         permitida = true
         FriendsFrame:SetAlpha(1)
         return
@@ -568,7 +574,7 @@ local function Enganchar()
 end
 
 local function Alternar(pestana)
-    if pestana == CANALES then
+    if pestana == CANALES and not porClave.canales then
         if FriendsFrame:IsShown() then
             if not Intocable(FriendsFrame) then HideUIPanel(FriendsFrame) end
         else

@@ -119,6 +119,7 @@ Modules\ChatCorto.lua
 # Iconos de facción y emojis en los mensajes
 Modules\ChatIconos.lua
 Modules\Herramientas.lua
+Modules\Menus.lua
 Modules\BaseBotin.lua
 Modules\Botin.lua
 Modules\BotinDados.lua
@@ -184,7 +185,7 @@ Modules\MapaGuia.lua
 # Ventana de monturas y mascotas de compañía (/monturas, /mascotas); se puede quitar
 Modules\Colecciones.lua
 
-# Ventana social (tecla O): amigos, quién, hermandad y banda. Social.lua es la ventana (sin ella no
+# Ventana social (tecla O): amigos, quién, hermandad, banda y canales. Social.lua es la ventana (sin ella no
 # funciona ninguna); cada una de las demás es una pestaña o una parte y se puede quitar
 Modules\Social.lua
 Modules\SocialAmigos.lua
@@ -194,6 +195,7 @@ Modules\SocialHermandadChat.lua
 Modules\SocialMiembro.lua
 Modules\SocialGuardadas.lua
 Modules\SocialBanda.lua
+Modules\SocialCanales.lua
 
 # Casa de subastas como en Retail: consultas, ventana, confirmación y una pestaña por archivo; se puede quitar
 Modules\Subastas.lua

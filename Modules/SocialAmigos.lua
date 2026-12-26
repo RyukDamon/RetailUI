@@ -271,6 +271,15 @@ end
 
 -----------------------------------
 
+-- El icono redondo de la clase del personaje; sin él, el de contactos
+local function Retrato(t)
+    local _, clave = UnitClass('player')
+    local c = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[clave or '']
+    if not c then t:SetTexture(S.RETRATO) return end
+    t:SetTexture('Interface\\TargetingFrame\\UI-Classes-Circles')
+    t:SetTexCoord(unpack(c))
+end
+
 -- Pestaña de arriba: la activa de abajo, dada la vuelta
 local function PestanaArriba(texto, ancho)
     local m = CreateFrame('Frame', nil, p)
@@ -355,7 +364,7 @@ local function Crear(panel)
 end
 
 S.Registrar({
-    clave = 'amigos', orden = 1, nombre = 'Contactos', titulo = 'Contactos', alto = S.ALTO_RETAIL,
+    clave = 'amigos', orden = 1, nombre = 'Contactos', titulo = 'Contactos', alto = S.ALTO_RETAIL, retrato = Retrato,
     Crear = Crear,
     AlMostrar = function(_, sub)
         ShowFriends() -- pide la lista al servidor

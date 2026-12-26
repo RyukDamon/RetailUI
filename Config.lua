@@ -1093,7 +1093,7 @@ options.args.social = {
     args = {
         activado = {
             type = 'toggle', width = 'full', order = 1,
-            name = 'Amigos, quién, hermandad y banda como en Retail',
+            name = 'Amigos, quién, hermandad, banda y canales como en Retail',
             desc = 'La ventana de la tecla O. Desactívalo para volver a la ventana clásica.',
             disabled = function() return not DF.Social end,
             get = function() return DF.Social and DF.Social.Activo() or false end,
