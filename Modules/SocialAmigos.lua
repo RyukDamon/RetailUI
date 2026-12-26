@@ -1,5 +1,7 @@
--- Ventana social: pestaña Amigos, con la lista de ignorados. Se puede quitar.
+-- Ventana social: pestaña Contactos como la de Retail (amigos), con la lista de ignorados en una
+-- ventanita al lado que se abre desde el menú de la flecha. Se puede quitar.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
+local H = DF.Herramientas
 local S = DF.Social
 if not S then return end
 
@@ -7,12 +9,14 @@ local A = {}
 S.Amigos = A
 
 local FILAS, ALTO_FILA = 9, 34
+local FILAS_IGNORADOS, ALTO_IGNORADO = 12, 17
+local AMARILLO = { 0.996, 0.882, 0.361 } -- el de los amigos del juego en Retail
 local ESTADO = 'Interface\\FriendsFrame\\StatusIcon-'
 local ESTADOS = { { 'Online', 'Disponible' }, { 'Away', 'Ausente' }, { 'DnD', 'Ocupado' } }
 
 local p
-local vista = 'amigos'                 -- o 'ignorados'
-local elegido = {}                     -- nombre elegido en cada vista
+local ig                               -- la ventanita de ignorados
+local elegido, elegidoIgnorado         -- nombres elegidos
 
 -----------------------------------
 -- Datos
@@ -25,31 +29,29 @@ local function Amigo(i)
 end
 
 local function Leer()
-    local l = {}
-    if vista == 'ignorados' then
-        for i = 1, GetNumIgnores() or 0 do l[#l + 1] = { nombre = GetIgnoreName(i), ignorado = true } end
-        return l
-    end
-    local si, no = {}, {}
+    local l, no = {}, {}
     for i = 1, GetNumFriends() or 0 do
         local a = Amigo(i)
         if a then
-            local t = a.conectado and si or no
+            local t = a.conectado and l or no
             t[#t + 1] = a
         end
     end
-    for _, g in ipairs({ { 'Conectados', si }, { 'Desconectados', no } }) do
-        if #g[2] > 0 then
-            l[#l + 1] = { seccion = g[1] .. ' (' .. #g[2] .. ')' }
-            for _, a in ipairs(g[2]) do l[#l + 1] = a end
-        end
-    end
+    -- Una raya separa a los conectados de los demás
+    if #l > 0 and no[1] then no[1].raya = true end
+    for _, a in ipairs(no) do l[#l + 1] = a end
     return l
 end
 
-local function Elegido()
-    for _, d in ipairs(p.lista.datos) do
-        if d.nombre and d.nombre == elegido[vista] then return d end
+local function LeerIgnorados()
+    local l = {}
+    for i = 1, GetNumIgnores() or 0 do l[#l + 1] = { nombre = GetIgnoreName(i) } end
+    return l
+end
+
+local function Elegido(lista, nombre)
+    for _, d in ipairs(lista.datos) do
+        if d.nombre and d.nombre == nombre then return d end
     end
 end
 
@@ -65,10 +67,6 @@ local function Quitar(a)
 end
 
 local function Menu(a)
-    if a.ignorado then
-        S.Menu(a.nombre, { { text = 'Dejar de ignorar', func = function() DelIgnore(a.nombre) end } })
-        return
-    end
     S.Menu(a.nombre, {
         a.conectado and { text = 'Susurrar', func = function() S.Susurrar(a.nombre) end },
         a.conectado and { text = 'Invitar a grupo', func = function() S.Invitar(a.nombre) end },
@@ -89,16 +87,21 @@ local function Objetivo()
     return nombre
 end
 
-local function Agregar()
-    if vista == 'amigos' then return FriendsFrameAddFriendButton_OnClick(FriendsFrameAddFriendButton) end
+local function Agregar() FriendsFrameAddFriendButton_OnClick(FriendsFrameAddFriendButton) end
+
+local function Ignorar()
     local nombre = Objetivo()
     if nombre then AddIgnore(nombre) else StaticPopup_Show('ADD_IGNORE') end
 end
 
-local function Accion()
-    local a = Elegido()
-    if not a then return end
-    if a.ignorado then DelIgnore(a.nombre) else S.Susurrar(a.nombre) end
+local function Mensaje()
+    local a = Elegido(p.lista, elegido)
+    if a then S.Susurrar(a.nombre) end
+end
+
+local function DejarDeIgnorar()
+    local d = Elegido(ig.lista, elegidoIgnorado)
+    if d then DelIgnore(d.nombre) end
 end
 
 -----------------------------------
@@ -108,11 +111,10 @@ local function CrearFila(b)
     b.fondo = b:CreateTexture(nil, 'BACKGROUND')
     b.fondo:SetPoint('TOPLEFT', 0, -1)
     b.fondo:SetPoint('BOTTOMRIGHT', 0, 1)
-    b.cabeza = S.Poner(b:CreateTexture(nil, 'BORDER'), 'seccion')
-    b.cabeza:SetPoint('LEFT', 0, 0); b.cabeza:SetPoint('RIGHT', 0, 0)
-    b.cabeza:SetHeight(24)
-    b.seccion = S.Texto(b, 'GameFontNormalSmall')
-    b.seccion:SetPoint('LEFT', 10, 0)
+    b.raya = b:CreateTexture(nil, 'ARTWORK')
+    b.raya:SetTexture('Interface\\FriendsFrame\\UI-FriendsFrame-OnlineDivider')
+    b.raya:SetHeight(16)
+    b.raya:SetPoint('LEFT', b, 'TOPLEFT', 0, 0); b.raya:SetPoint('RIGHT', b, 'TOPRIGHT', 0, 0)
     b.estado = b:CreateTexture(nil, 'ARTWORK')
     b.estado:SetWidth(16); b.estado:SetHeight(16)
     b.estado:SetPoint('TOPLEFT', 4, -3)
@@ -135,9 +137,9 @@ local function CrearFila(b)
     S.Ayuda(b.invitar, 'Invitar a grupo')
     b:SetScript('OnClick', function(self, boton)
         local a = self.dato
-        if not a or a.seccion then return end
+        if not a then return end
         S.Sonido('igMainMenuOptionCheckBoxOn')
-        elegido[vista] = a.nombre
+        elegido = a.nombre
         A.Pintar()
         if boton == 'RightButton' then Menu(a) end
     end)
@@ -147,7 +149,7 @@ local function CrearFila(b)
     end)
     b:SetScript('OnEnter', function(self)
         local a = self.dato
-        if not a or a.seccion or a.ignorado then return end
+        if not a then return end
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
         GameTooltip:SetText(a.nombre, S.Color(a.clave))
         if a.conectado then
@@ -163,25 +165,14 @@ local function CrearFila(b)
 end
 
 local function PintarFila(b, a)
-    local es = a.seccion ~= nil
-    S.Ver(b.cabeza, es); S.Ver(b.seccion, es)
-    S.Ver(b.fondo, not es); S.Ver(b.nombre, not es)
-    S.Ver(b.info, not es and not a.ignorado)
-    S.Ver(b.estado, not es and not a.ignorado)
+    S.Ver(b.raya, a.raya)
     S.Ver(b.invitar, a.conectado)
-    S.Ver(b.marca, not es and a.nombre == elegido[vista])
-    if es then b.seccion:SetText(a.seccion) return end
-    if a.ignorado then
-        b.nombre:SetText(a.nombre or '')
-        b.nombre:SetTextColor(1, 1, 1)
-        b.fondo:SetTexture(0.6, 0.6, 0.6, 0.05)
-        return
-    end
+    S.Ver(b.marca, a.nombre == elegido)
     if a.conectado then
         local cual = a.estado == (CHAT_FLAG_AFK or '<Ausente>') and 'Away' or a.estado == (CHAT_FLAG_DND or '<Ocupado>') and 'DnD' or 'Online'
         b.estado:SetTexture(ESTADO .. cual)
-        b.nombre:SetText(a.nombre .. '|cffffffff, nivel ' .. (a.nivel or '?') .. ' ' .. (a.clase or '') .. '|r')
-        b.nombre:SetTextColor(S.Color(a.clave))
+        b.nombre:SetText(a.nombre .. ', nivel ' .. (a.nivel or '?') .. ' ' .. (a.clase or ''))
+        b.nombre:SetTextColor(unpack(AMARILLO))
         b.fondo:SetTexture(1, 0.824, 0, 0.05)
     else
         b.estado:SetTexture(ESTADO .. 'Offline')
@@ -189,16 +180,13 @@ local function PintarFila(b, a)
         b.nombre:SetTextColor(0.49, 0.52, 0.54)
         b.fondo:SetTexture(0.588, 0.588, 0.588, 0.05)
     end
-    local info = a.conectado and a.zona or 'Desconectado'
-    if S.Hay(a.nota) then info = info .. '  |cffffd100' .. a.nota .. '|r' end
-    b.info:SetText(info)
+    b.info:SetText(a.conectado and a.zona or 'Desconectado')
 end
 
 local function PintarEstado()
     local n = UnitIsAFK('player') and 2 or UnitIsDND('player') and 3 or 1
     p.estado.n = n
     p.estado.icono:SetTexture(ESTADO .. ESTADOS[n][1])
-    p.estado.texto:SetText(ESTADOS[n][2])
 end
 
 -- Cambia Disponible, Ausente u Ocupado (repetir el aviso lo quita)
@@ -213,50 +201,106 @@ end
 
 function A.Pintar()
     p.lista:Pintar()
-    local a = Elegido()
-    S.Activar(p.accion, a and (a.ignorado or a.conectado))
+    local a = Elegido(p.lista, elegido)
+    S.Activar(p.mensaje, a and a.conectado)
+end
+
+local function PintarIgnorados()
+    ig.lista:Pintar()
+    S.Activar(ig.quitar, Elegido(ig.lista, elegidoIgnorado))
 end
 
 function A.Actualizar()
     if not (p and S.Viendo('amigos')) then return end
     p.lista.datos = Leer()
     PintarEstado()
-    local amigos = vista == 'amigos'
     S.Ver(p.vacio, #p.lista.datos == 0)
-    p.vacio:SetText(amigos and 'Tu lista de amigos está vacía.' or 'No ignoras a nadie.')
-    p.agregar:SetText(amigos and 'Añadir amigo' or 'Ignorar jugador')
-    p.accion:SetText(amigos and 'Enviar mensaje' or 'Dejar de ignorar')
-    for clave, b in pairs(p.vistas) do
-        if clave == vista then b:LockHighlight() else b:UnlockHighlight() end
-    end
     A.Pintar()
+    if ig and ig:IsShown() then
+        ig.lista.datos = LeerIgnorados()
+        PintarIgnorados()
+    end
 end
 
-function A.Vista(v)
-    if v ~= vista then
-        vista = v
-        if p then p.lista:Arriba() end
-    end
-    S.Titulo()
+-----------------------------------
+-- Lista de ignorados
+
+local function CrearIgnorados()
+    ig = CreateFrame('Frame', 'DFSocialIgnorados', p)
+    ig:SetWidth(267); ig:SetHeight(288)
+    ig:SetPoint('TOPLEFT', p, 'TOPRIGHT', 12, -54)
+    ig:SetFrameLevel(p:GetFrameLevel() + 14)
+    ig:EnableMouse(true)
+    ig:Hide()
+    H.Material(ig)
+    local arriba = CreateFrame('Frame', nil, ig)
+    arriba:SetAllPoints()
+    arriba:SetFrameLevel(ig:GetFrameLevel() + 12)
+    local titulo = S.Texto(arriba, 'GameFontNormal', 'CENTER')
+    titulo:SetPoint('TOPLEFT', 24, -6); titulo:SetPoint('TOPRIGHT', -24, -6)
+    titulo:SetText('Lista de ignorados')
+    ig.cerrar = CreateFrame('Button', nil, arriba, 'UIPanelCloseButton')
+    ig.cerrar:SetPoint('TOPRIGHT', 4, 4)
+    ig.cerrar:SetScript('OnClick', function() ig:Hide() end)
+    ig.lista = S.Lista(ig, 'DFSocialIgnoradosLista', FILAS_IGNORADOS, ALTO_IGNORADO, function(b)
+        b.nombre = S.Texto(b, 'GameFontNormalSmall')
+        b.nombre:SetPoint('LEFT', 8, 0)
+        b:SetScript('OnClick', function(self)
+            if not self.dato then return end
+            S.Sonido('igMainMenuOptionCheckBoxOn')
+            elegidoIgnorado = self.dato.nombre
+            PintarIgnorados()
+        end)
+    end, function(b, d)
+        b.nombre:SetText(d.nombre)
+        S.Ver(b.marca, d.nombre == elegidoIgnorado)
+    end)
+    ig.lista:SetPoint('TOPLEFT', 8, -26)
+    ig.lista:SetPoint('BOTTOMRIGHT', -5, 34)
+    ig.agregar = S.Boton(ig, 'Ignorar jugador', 118, Ignorar)
+    ig.agregar:SetPoint('BOTTOMLEFT', 9, 7)
+    ig.quitar = S.Boton(ig, 'Eliminar de la lista', 130, DejarDeIgnorar)
+    ig.quitar:SetPoint('BOTTOMRIGHT', -6, 7)
+end
+
+function A.Ignorados(si)
+    if not ig then CrearIgnorados() end
+    S.Ver(ig, si)
     A.Actualizar()
 end
 
 -----------------------------------
 
+-- Pestaña de arriba: la activa de abajo, dada la vuelta
+local function PestanaArriba(texto, ancho)
+    local m = CreateFrame('Frame', nil, p)
+    m:SetWidth(ancho); m:SetHeight(34)
+    m.texto = S.Texto(m, 'GameFontHighlightSmall', 'CENTER')
+    m.texto:SetPoint('CENTER', -2, -2)
+    m.texto:SetText(texto)
+    local B, arte = DF.Buscador, DF.BuscadorArte
+    if not (B and B.Pieza and arte and arte.activaI) then return m end
+    local function T(nombre, w)
+        local t, a = B.Pieza(m, 'BACKGROUND', nombre, w, 34), arte[nombre]
+        t:SetTexCoord(a[1], a[2], a[4], a[3] + (a[4] - a[3]) * 8 / 42)
+        return t
+    end
+    local i, d, c = T('activaI', 35), T('activaD', 37), T('activaC', 10)
+    i:SetPoint('BOTTOMLEFT'); d:SetPoint('BOTTOMRIGHT')
+    c:SetPoint('BOTTOMLEFT', i, 'BOTTOMRIGHT'); c:SetPoint('BOTTOMRIGHT', d, 'BOTTOMLEFT')
+    return m
+end
+
 local function Crear(panel)
     p = panel
     p.estado = CreateFrame('Button', nil, p)
-    p.estado:SetWidth(110); p.estado:SetHeight(20)
-    p.estado:SetPoint('TOPLEFT', 66, -32)
+    p.estado:SetWidth(50); p.estado:SetHeight(24)
+    p.estado:SetPoint('TOPLEFT', 95, -27)
+    local vestido = S.Desplegable(p.estado)
     p.estado.icono = p.estado:CreateTexture(nil, 'ARTWORK')
     p.estado.icono:SetWidth(16); p.estado.icono:SetHeight(16)
-    p.estado.icono:SetPoint('LEFT')
-    p.estado.texto = S.Texto(p.estado)
-    p.estado.texto:SetPoint('LEFT', 20, 0)
-    local flecha = p.estado:CreateTexture(nil, 'ARTWORK')
-    flecha:SetTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up')
-    flecha:SetWidth(18); flecha:SetHeight(18)
-    flecha:SetPoint('LEFT', p.estado.texto, 'RIGHT', 2, 0)
+    p.estado.icono:SetPoint('LEFT', 7, 0)
+    if not vestido then p.estado:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square', 'ADD') end
     p.estado:SetScript('OnClick', function()
         local l = {}
         for i, e in ipairs(ESTADOS) do
@@ -264,37 +308,58 @@ local function Crear(panel)
         end
         S.Menu('Tu estado', l)
     end)
+    p.estado:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        GameTooltip:SetText('Tu estado: ' .. ESTADOS[self.n or 1][2], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    p.estado:SetScript('OnLeave', function() GameTooltip:Hide() end)
 
-    p.vistas = {}
-    local antes
-    for _, v in ipairs({ { 'ignorados', 'Ignorados' }, { 'amigos', 'Amigos' } }) do
-        local b = S.Boton(p, v[2], 84, function() S.Sonido('igCharacterInfoTab'); A.Vista(v[1]) end)
-        if antes then b:SetPoint('RIGHT', antes, 'LEFT', -2, 0) else b:SetPoint('TOPRIGHT', -12, -31) end
-        p.vistas[v[1]], antes = b, b
-    end
+    -- Donde Retail pone el BattleTag, el nombre del personaje
+    local barra = CreateFrame('Frame', nil, p)
+    barra:SetWidth(190); barra:SetHeight(28)
+    barra:SetPoint('TOPLEFT', 152, -25)
+    S.Estirar(barra, 'azul', 6)
+    p.yo = S.Texto(barra, 'GameFontNormal', 'CENTER')
+    p.yo:SetPoint('CENTER')
+    p.yo:SetTextColor(0.51, 0.77, 1)
+    p.yo:SetText(UnitName('player'))
+
+    p.menu = CreateFrame('Button', nil, p)
+    p.menu:SetWidth(30); p.menu:SetHeight(30)
+    p.menu:SetPoint('TOPLEFT', 345, -24)
+    p.menu:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up')
+    p.menu:SetPushedTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Down')
+    p.menu:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight', 'ADD')
+    p.menu:SetScript('OnClick', function()
+        S.Menu('Contactos', { { text = 'Lista de ignorados', func = function() A.Ignorados(not (ig and ig:IsShown())) end } })
+    end)
+    S.Ayuda(p.menu, 'Menú')
+
+    PestanaArriba('Amigos', 106):SetPoint('TOPLEFT', 14, -50)
 
     p.lista = S.Lista(p, 'DFSocialAmigosLista', FILAS, ALTO_FILA, CrearFila, PintarFila)
-    p.lista:SetPoint('TOPLEFT', 8, -60)
-    p.lista:SetPoint('BOTTOMRIGHT', -8, 34)
+    p.lista:SetPoint('TOPLEFT', 5, -84)
+    p.lista:SetPoint('BOTTOMRIGHT', -5, 27)
     p.vacio = S.Texto(p.lista, 'GameFontDisable', 'CENTER')
     p.vacio:SetPoint('TOP', 0, -40)
+    p.vacio:SetText('Tu lista de amigos está vacía.')
 
-    p.agregar = S.Boton(p, 'Añadir amigo', 140, Agregar)
-    p.agregar:SetPoint('BOTTOMLEFT', 10, 7)
-    p.accion = S.Boton(p, 'Enviar mensaje', 140, Accion)
-    p.accion:SetPoint('BOTTOMRIGHT', -10, 7)
+    p.agregar = S.Boton(p, 'Añadir amigo', 130, Agregar)
+    p.agregar:SetPoint('BOTTOMLEFT', 5, 4)
+    p.mensaje = S.Boton(p, 'Enviar mensaje', 130, Mensaje)
+    p.mensaje:SetPoint('BOTTOMRIGHT', -5, 4)
 
     p:SetScript('OnEvent', function() A.Actualizar() end)
     for _, e in ipairs({ 'FRIENDLIST_UPDATE', 'IGNORELIST_UPDATE', 'PLAYER_FLAGS_CHANGED' }) do p:RegisterEvent(e) end
 end
 
 S.Registrar({
-    clave = 'amigos', orden = 1, nombre = 'Amigos',
-    titulo = function() return vista == 'amigos' and 'Lista de amigos' or 'Lista de ignorados' end,
-    retrato = 'Interface\\FriendsFrame\\FriendsFrameScrollIcon',
+    clave = 'amigos', orden = 1, nombre = 'Contactos', titulo = 'Contactos', alto = S.ALTO_RETAIL,
     Crear = Crear,
     AlMostrar = function(_, sub)
         ShowFriends() -- pide la lista al servidor
-        A.Vista(sub or vista)
+        if sub == 'ignorados' then A.Ignorados(true) else A.Actualizar() end
     end,
+    AlOcultar = function() if ig then ig:Hide() end end,
 })

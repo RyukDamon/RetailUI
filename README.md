@@ -134,7 +134,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **Blizzard Entertainment**: el pergamino de la bandeja de entrada (`Textures\Correo`) es el de Retail, sacado de los archivos del juego (**wago.tools**); las medidas de la ventana y la forma de abrir todas las cartas siguen a las de su interfaz.
 - **Scrap**, de Jaliborc (João Cardoso): la idea del botón que vende la chatarra y de marcar objetos arrastrándolos a él (`Modules\VendedorChatarra.lua`, con código propio).
 - **Blizzard Entertainment**: el arte de la ventana del vendedor (`Textures\Vendedor`: casillas, placas, flechas, franja e iconos de reparar y vender) es el de Retail, sacado de New Era UI, igual que las medidas.
-- **Blizzard Entertainment**: el arte de la ventana social (`Textures\Social`: placa y estandarte de la hermandad, icono del chat, franja de sección y botón de invitar) es el de Retail, sacado de New Era UI, igual que las medidas.
+- **Blizzard Entertainment**: el arte de la ventana social (`Textures\Social`: placa y estandarte de la hermandad, icono del chat y botón de invitar) es el de Retail, sacado de New Era UI. El icono de contactos y la barra azul del nombre están dibujados para el addon imitando los de Retail.
 - **Baganator**, de plusmouse: la idea de juntar todas las pestañas del banco de hermandad y la disposición de su ventana (`Modules\BancoHermandad*.lua`, con código propio).
 - **ElvUI**: la idea de recuperar los mensajes enviados con las flechas sin pulsar Alt (`Modules\ChatCorto.lua`, con código propio).
 - **Blizzard Entertainment**: texturas e iconos del juego.

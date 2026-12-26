@@ -11,6 +11,9 @@ DF.Social = S
 
 local ANCHO, ALTO = 385, 460
 S.ANCHO, S.ALTO = ANCHO, ALTO
+S.ALTO_RETAIL = 424                    -- el de Contactos y ¿Quién? en Retail
+-- Icono de contactos de Retail, el mismo en toda la ventana menos en Hermandad
+S.RETRATO = 'Interface\\AddOns\\RetailUI\\Textures\\Social\\Contactos'
 local CANALES = 4                      -- pestaña de los canales en la ventana clásica
 -- Pestañas de la ventana clásica (FriendsFrame) -> las nuestras
 local CLASICAS = { 'amigos', 'quien', 'hermandad', nil, 'banda' }
@@ -39,17 +42,50 @@ local PIEZAS = {
     estandarte = { 226, 0, 74, 69 },
     estandarteBorde = { 302, 0, 74, 69 },
     chat = { 378, 0, 64, 64 },
-    seccion = { 0, 82, 293, 26 },
     invitar = { 295, 82, 24, 32 },
     invitarPulsado = { 321, 82, 24, 32 },
     invitarApagado = { 347, 82, 24, 32 },
     invitarLuz = { 373, 82, 24, 32 },
+    azul = { 446, 0, 64, 28 },
 }
 function S.Poner(t, nombre)
     local p = PIEZAS[nombre]
     t:SetTexture('Interface\\AddOns\\RetailUI\\Textures\\Social\\Piezas')
     t:SetTexCoord(p[1] / 512, (p[1] + p[3]) / 512, p[2] / 128, (p[2] + p[4]) / 128)
     return t
+end
+
+-- Estira una pieza a lo ancho de m sin deformar sus puntas (de «punta» píxeles)
+function S.Estirar(m, nombre, punta)
+    local p = PIEZAS[nombre]
+    local function T(x, ancho)
+        local t = S.Poner(m:CreateTexture(nil, 'BACKGROUND'), nombre)
+        t:SetTexCoord((p[1] + x) / 512, (p[1] + x + ancho) / 512, p[2] / 128, (p[2] + p[4]) / 128)
+        return t
+    end
+    local i, c, d = T(0, punta), T(punta, p[3] - 2 * punta), T(p[3] - punta, punta)
+    i:SetWidth(punta); i:SetPoint('TOPLEFT'); i:SetPoint('BOTTOMLEFT')
+    d:SetWidth(punta); d:SetPoint('TOPRIGHT'); d:SetPoint('BOTTOMRIGHT')
+    c:SetPoint('TOPLEFT', i, 'TOPRIGHT'); c:SetPoint('BOTTOMRIGHT', d, 'BOTTOMLEFT')
+end
+
+-- Casilla de desplegable de Retail (el arte del buscador) en un botón de unos 24 de alto, con su
+-- flecha a la derecha. El dibujo lleva 8 de margen a los lados y queda 1 por encima de su centro
+function S.Desplegable(m)
+    local B, a = DF.Buscador, DF.BuscadorArte and DF.BuscadorArte.soporte
+    if not (B and B.Pieza and a) then return end
+    local i, d, c = B.Pieza(m, 'BACKGROUND', 'soporte', 16, 41), B.Pieza(m, 'BACKGROUND', 'soporte', 16, 41), B.Pieza(m, 'BACKGROUND', 'soporte', 10, 41)
+    local corte = (a[2] - a[1]) * 32 / a[5]
+    i:SetTexCoord(a[1], a[1] + corte, a[3], a[4])
+    d:SetTexCoord(a[2] - corte, a[2], a[3], a[4])
+    c:SetTexCoord(a[1] + corte, a[2] - corte, a[3], a[4])
+    i:SetPoint('LEFT', -8, -1); d:SetPoint('RIGHT', 8, -1)
+    c:SetPoint('TOPLEFT', i, 'TOPRIGHT'); c:SetPoint('BOTTOMRIGHT', d, 'BOTTOMLEFT')
+    local flecha = B.Pieza(m, 'ARTWORK', 'flecha', 27, 27)
+    flecha:SetPoint('RIGHT', 2, -3)
+    local luz = B.Pieza(m, 'HIGHLIGHT', 'flechaLuz', 27, 27)
+    luz:SetPoint('RIGHT', 2, -3)
+    return true
 end
 
 function S.Texto(padre, fuente, lado)
@@ -254,6 +290,7 @@ function S.Columnas(padre, columnas, alPulsar)
         i1:SetWidth(5); i1:SetPoint('TOPLEFT'); i1:SetPoint('BOTTOMLEFT')
         d:SetWidth(4); d:SetPoint('TOPRIGHT'); d:SetPoint('BOTTOMRIGHT')
         m:SetPoint('TOPLEFT', i1, 'TOPRIGHT'); m:SetPoint('BOTTOMRIGHT', d, 'BOTTOMLEFT')
+        b.placa = { i1, m, d }
         b.texto = S.Texto(b)
         b.texto:SetPoint('LEFT', 7, 0)
         b.texto:SetPoint('RIGHT', -3, 0)
@@ -265,9 +302,10 @@ function S.Columnas(padre, columnas, alPulsar)
     return l
 end
 
--- Cuadro de texto de una línea con su pista en gris
-function S.Cuadro(padre, nombre, ancho, pista)
-    local e = CreateFrame('EditBox', nombre, padre, 'InputBoxTemplate')
+-- Cuadro de texto de una línea con su pista en gris. liso: sin el borde del juego
+function S.Cuadro(padre, nombre, ancho, pista, liso)
+    local e = CreateFrame('EditBox', nombre, padre, not liso and 'InputBoxTemplate' or nil)
+    if liso then e:SetFontObject(ChatFontNormal) end
     e:SetAutoFocus(false)
     e:SetWidth(ancho); e:SetHeight(20)
     e.pista = e:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
@@ -285,7 +323,7 @@ end
 -----------------------------------
 -- La ventana
 
--- { clave, orden, nombre, titulo (texto o función), ancho, retrato, Crear(p), AlMostrar(p, sub),
+-- { clave, orden, nombre, titulo (texto o función), ancho, alto, retrato (si no, el de contactos), Crear(p), AlMostrar(p, sub),
 --   AlOcultar(p), Disponible() -> si, motivo }
 function S.Registrar(s)
     if porClave[s.clave] then return end
@@ -304,15 +342,15 @@ local function Pestana(i, texto, alClic)
     p.texto = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
     p.texto:SetText(texto)
     p:SetFrameLevel(math.max(1, f:GetFrameLevel() - 1))
-    p:SetWidth(math.max(70, math.floor((p.texto:GetStringWidth() or 50) + 36)))
+    p:SetWidth(math.max(70, math.floor((p.texto:GetStringWidth() or 50) + 31)))
     p.i = p:CreateTexture(nil, 'BACKGROUND'); p.i:SetPoint('BOTTOMLEFT'); p.i:SetWidth(35)
     p.d = p:CreateTexture(nil, 'BACKGROUND'); p.d:SetPoint('BOTTOMRIGHT'); p.d:SetWidth(37)
     p.c = p:CreateTexture(nil, 'BACKGROUND')
     p.c:SetPoint('BOTTOMLEFT', p.i, 'BOTTOMRIGHT'); p.c:SetPoint('BOTTOMRIGHT', p.d, 'BOTTOMLEFT')
     if i == 1 then
-        p:SetPoint('TOPLEFT', f, 'BOTTOMLEFT', 11, 2)
+        p:SetPoint('TOPLEFT', f, 'BOTTOMLEFT', 2, 2)
     else
-        p:SetPoint('TOPLEFT', f.pestanas[i - 1], 'TOPRIGHT', -16, 0)
+        p:SetPoint('TOPLEFT', f.pestanas[i - 1], 'TOPRIGHT', -6, 0) -- el arte lleva 3 y 7 de margen: quedan 4 entre una y otra
     end
     p:SetScript('OnClick', alClic)
     p:SetScript('OnEnter', function(self)
@@ -440,10 +478,13 @@ function S.Mostrar(clave, sub)
     end
     actual = s
     f:SetWidth(s.ancho or ANCHO)
+    f:SetHeight(s.alto or ALTO)
     -- Lo que sobresale por la derecha cuenta para el orden de las ventanas
     f:SetHitRectInsets(0, -(s.sobresale or 0), 0, 0)
     local p = Panel(s)
-    if f.retrato and s.retrato then SetPortraitToTexture(f.retrato, s.retrato) end
+    if f.retrato then
+        if s.retrato then SetPortraitToTexture(f.retrato, s.retrato) else f.retrato:SetTexture(S.RETRATO) end -- el nuestro ya es redondo
+    end
     S.Titulo()
     S.PintarPestanas()
     f:Show()

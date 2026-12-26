@@ -6,7 +6,7 @@ if not S then return end
 local Q = {}
 S.Quien = Q
 
-local FILAS, ALTO_FILA = 19, 16
+local FILAS, ALTO_FILA = 10, 24
 local MAXIMO = 50                      -- los que manda el servidor como mucho
 -- La columna del medio, a elegir como en el juego
 local VARIABLES = { { 'zone', 'Zona', 'zona' }, { 'guild', 'Hermandad', 'hermandad' }, { 'race', 'Raza', 'raza' } }
@@ -27,16 +27,14 @@ end
 
 local function CrearFila(b)
     b.nombre = S.Texto(b, 'GameFontNormalSmall')
-    b.nombre:SetPoint('LEFT', 6, 0); b.nombre:SetWidth(100)
+    b.nombre:SetPoint('LEFT', 5, 0); b.nombre:SetWidth(106)
     b.medio = S.Texto(b)
-    b.medio:SetPoint('LEFT', 112, 0); b.medio:SetWidth(118)
+    b.medio:SetPoint('LEFT', 116, 0); b.medio:SetWidth(98)
     b.nivel = S.Texto(b, nil, 'CENTER')
-    b.nivel:SetPoint('LEFT', 232, 0); b.nivel:SetWidth(30)
-    b.icono = b:CreateTexture(nil, 'ARTWORK')
-    b.icono:SetWidth(14); b.icono:SetHeight(14)
-    b.icono:SetPoint('LEFT', 270, 0)
+    b.nivel:SetPoint('LEFT', 220, 0); b.nivel:SetWidth(30)
     b.clase = S.Texto(b)
-    b.clase:SetPoint('LEFT', 287, 0); b.clase:SetPoint('RIGHT', 0, 0)
+    b.clase:SetPoint('LEFT', 266, 0); b.clase:SetPoint('RIGHT', 0, 0)
+    for _, t in ipairs({ b.nombre, b.medio, b.clase }) do t:SetHeight(ALTO_FILA) end -- una sola línea
     b:SetScript('OnClick', function(self, boton)
         if not self.dato then return end
         S.Sonido('igMainMenuOptionCheckBoxOn')
@@ -60,10 +58,8 @@ end
 
 local function PintarFila(b, d)
     b.nombre:SetText(d.nombre)
-    b.nombre:SetTextColor(S.Color(d.clave))
     b.medio:SetText(d[VARIABLES[variable][3]] or '')
     b.nivel:SetText(d.nivel)
-    S.IconoClase(b.icono, d.clave)
     b.clase:SetText(d.clase)
     b.clase:SetTextColor(S.Color(d.clave))
     S.Ver(b.marca, d.nombre == elegido)
@@ -115,37 +111,58 @@ local function Columna(clave)
     S.Menu('Mostrar', l)
 end
 
+-- Buscador grande de Retail: caja negra de borde redondeado con su lupa
+local function Buscador()
+    local e = S.Cuadro(p, 'DFSocialQuienCuadro', 362, 'Buscar zonas, hermandades, clases, razas y niveles', true)
+    e:SetHeight(31)
+    e:SetTextInsets(24, 8, 0, 0)
+    e:SetBackdrop({ bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background', edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border',
+        tile = true, tileSize = 16, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    e:SetBackdropColor(0, 0, 0, 1)
+    e:SetBackdropBorderColor(0.45, 0.45, 0.45, 1)
+    e.pista:SetPoint('LEFT', 24, 0)
+    local lupa = e:CreateTexture(nil, 'OVERLAY')
+    lupa:SetTexture('Interface\\Common\\UI-Searchbox-Icon')
+    lupa:SetWidth(14); lupa:SetHeight(14)
+    lupa:SetPoint('LEFT', 7, -2)
+    lupa:SetVertexColor(0.6, 0.6, 0.6)
+    return e
+end
+
 local function Crear(panel)
     p = panel
-    p.total = S.Texto(p, 'GameFontNormalSmall')
-    p.total:SetPoint('TOPLEFT', 70, -34)
-    p.columnas = S.Columnas(p, { { 'name', 'Nombre', 108 }, { 'medio', 'Zona', 122 }, { 'level', 'Niv.', 38 }, { 'class', 'Clase', 78 } }, Columna)
-    p.columnas[1]:SetPoint('TOPLEFT', 11, -56)
-    local flecha = p.columnas[2]:CreateTexture(nil, 'ARTWORK')
-    flecha:SetTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up')
-    flecha:SetWidth(18); flecha:SetHeight(18)
-    flecha:SetPoint('RIGHT', -3, 0)
+    p.columnas = S.Columnas(p, { { 'name', 'Nombre', 115 }, { 'medio', 'Zona', 103 }, { 'level', 'Niv', 52 }, { 'class', 'Clase', 86 } }, Columna)
+    p.columnas[1]:SetPoint('TOPLEFT', 6, -60)
+    -- La del medio es un desplegable
+    local medio = p.columnas[2]
+    if S.Desplegable(medio) then
+        for _, t in ipairs(medio.placa) do t:Hide() end
+        medio.texto:SetPoint('RIGHT', -24, 0)
+    end
 
     p.lista = S.Lista(p, 'DFSocialQuienLista', FILAS, ALTO_FILA, CrearFila, PintarFila)
-    p.lista:SetPoint('TOPLEFT', 8, -77)
-    p.lista:SetPoint('BOTTOMRIGHT', -8, 60)
-
-    p.cuadro = S.Cuadro(p, 'DFSocialQuienCuadro', 350, 'Nombre, zona, clase o nivel (por ejemplo: 70-80)')
-    p.cuadro:SetPoint('BOTTOMLEFT', 18, 35)
+    p.lista:SetPoint('TOPLEFT', 5, -82)
+    p.lista:SetPoint('BOTTOMRIGHT', -5, 27)
+    -- Debajo de las filas, en el mismo recuadro, van la cuenta y el buscador
+    p.lista.barra:SetPoint('BOTTOMRIGHT', -26, 62)
+    p.total = S.Texto(p.lista, 'GameFontNormalSmall', 'CENTER')
+    p.total:SetPoint('BOTTOM', 0, 43)
+    p.cuadro = Buscador()
+    p.cuadro:SetFrameLevel(p.lista:GetFrameLevel() + 4)
+    p.cuadro:SetPoint('BOTTOM', p.lista, 'BOTTOM', 0, 6)
     p.cuadro:SetScript('OnEnterPressed', function() Q.Buscar() end)
     S.Ayuda(p.cuadro, 'Buscar jugadores', 'Se puede afinar: n-"nombre", z-"zona", g-"hermandad", r-"raza", c-"clase" y niveles como 70-80. En blanco, los de tu nivel en esta zona.')
 
-    p.buscar = S.Boton(p, 'Buscar', 90, function() Q.Buscar() end)
-    p.buscar:SetPoint('BOTTOMLEFT', 10, 7)
-    p.invitar = S.Boton(p, 'Invitar a grupo', 125, function() S.Invitar(elegido) end)
-    p.invitar:SetPoint('BOTTOMRIGHT', -10, 7)
-    p.amigo = S.Boton(p, 'Añadir amigo', 120, function() if elegido then AddFriend(elegido) end end)
-    p.amigo:SetPoint('RIGHT', p.invitar, 'LEFT', -4, 0)
+    p.invitar = S.Boton(p, 'Invitar al grupo', 118, function() S.Invitar(elegido) end)
+    p.invitar:SetPoint('BOTTOMRIGHT', -5, 4)
+    p.amigo = S.Boton(p, 'Añadir amigo', 118, function() if elegido then AddFriend(elegido) end end)
+    p.amigo:SetPoint('RIGHT', p.invitar, 'LEFT', -3, 0)
+    p.buscar = S.Boton(p, 'Actualizar', 84, function() Q.Buscar() end)
+    p.buscar:SetPoint('RIGHT', p.amigo, 'LEFT', -3, 0)
 end
 
 S.Registrar({
-    clave = 'quien', orden = 2, nombre = 'Quién', titulo = 'Quién está conectado',
-    retrato = 'Interface\\FriendsFrame\\FriendsFrameScrollIcon',
+    clave = 'quien', orden = 2, nombre = '¿Quién?', titulo = 'Lista de miembros', alto = S.ALTO_RETAIL,
     Crear = Crear,
     AlMostrar = function()
         SetWhoToUI(1) -- los resultados, a la ventana y no al chat

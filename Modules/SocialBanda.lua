@@ -433,7 +433,6 @@ end
 
 S.Registrar({
     clave = 'banda', orden = 4, nombre = 'Banda', titulo = 'Banda',
-    retrato = 'Interface\\Icons\\INV_Misc_GroupNeedMore',
     Crear = Crear,
     AlMostrar = function(_, sub)
         R.Actualizar()
