@@ -590,41 +590,39 @@ end
 
 -- Menú del título: qué medir, qué combate y si se guardan solo los jefes
 local function Menu(ancla)
-    local opciones = { { text = 'Qué medir', isTitle = true, notCheckable = true } }
+    local opciones = { { texto = 'Qué medir', titulo = true } }
     for i, m in ipairs(MODOS) do
-        opciones[#opciones + 1] = { text = m.nombre, checked = db.modo == i, func = function()
+        opciones[#opciones + 1] = { texto = m.nombre, opcion = true, marcado = db.modo == i, alClic = function()
             db.modo = i
             ventana.desde = 0
             Refrescar()
         end }
     end
-    opciones[#opciones + 1] = { text = 'Combate', isTitle = true, notCheckable = true }
-    opciones[#opciones + 1] = { text = 'Combate actual / último', checked = not elegido and db.tramo == 'actual', func = function()
+    opciones[#opciones + 1] = { texto = 'Combate', titulo = true }
+    opciones[#opciones + 1] = { texto = 'Combate actual / último', opcion = true, marcado = not elegido and db.tramo == 'actual', alClic = function()
         elegido, db.tramo, detalle = nil, 'actual', nil
         Refrescar()
     end }
-    opciones[#opciones + 1] = { text = 'Total (toda la banda o sesión)', checked = not elegido and db.tramo == 'total', func = function()
+    opciones[#opciones + 1] = { texto = 'Total (toda la banda o sesión)', opcion = true, marcado = not elegido and db.tramo == 'total', alClic = function()
         elegido, db.tramo, detalle = nil, 'total', nil
         Refrescar()
     end }
     for i, c in ipairs(combates) do
         if i > 20 then break end
         opciones[#opciones + 1] = {
-            text = c.nombre .. '  |cff999999' .. date('%H:%M', c.hora) .. '  ' .. Duracion(c.duracion) .. '|r',
-            checked = elegido == c,
-            func = function()
+            texto = c.nombre .. '  |cff999999' .. date('%H:%M', c.hora) .. '  ' .. Duracion(c.duracion) .. '|r',
+            opcion = true, marcado = elegido == c,
+            alClic = function()
                 elegido, detalle = c, nil
                 Refrescar()
             end,
         }
     end
-    opciones[#opciones + 1] = { text = 'Historial de batallas...', notCheckable = true, func = function() Medidor.Historial(true) end }
-    opciones[#opciones + 1] = { text = 'Opciones', isTitle = true, notCheckable = true }
-    opciones[#opciones + 1] = { text = 'Guardar solo combates de jefes', checked = db.soloJefes, keepShownOnClick = true,
-        func = function() db.soloJefes = not db.soloJefes end }
-    opciones[#opciones + 1] = { text = 'Cerrar', notCheckable = true, func = function() end }
-    ventana.menu = ventana.menu or CreateFrame('Frame', 'DFMedidorMenu', ventana, 'UIDropDownMenuTemplate')
-    EasyMenu(opciones, ventana.menu, ancla, 0, 0, 'MENU')
+    opciones[#opciones + 1] = { texto = 'Historial de batallas...', alClic = function() Medidor.Historial(true) end }
+    opciones[#opciones + 1] = { texto = 'Opciones', titulo = true }
+    opciones[#opciones + 1] = { texto = 'Guardar solo combates de jefes', casilla = true, marcado = function() return db.soloJefes end,
+        alClic = function() db.soloJefes = not db.soloJefes end }
+    DF.Herramientas.AbrirMenu(ancla, opciones, { filas = 24 })
 end
 Medidor.Menu = Menu
 
@@ -1073,14 +1071,12 @@ local function CrearHistorial()
     h.vista = CreateFrame('Frame', 'DFMedidorHistorialVista', h, 'UIDropDownMenuTemplate')
     h.vista:SetPoint('TOPLEFT', h.lista, 'TOPRIGHT', -4, -34)
     UIDropDownMenu_SetWidth(h.vista, 150)
-    UIDropDownMenu_Initialize(h.vista, function()
+    H.MenuCasilla(h.vista, function()
+        local l = {}
         for i, p in ipairs(PESTANAS) do
-            local info = UIDropDownMenu_CreateInfo()
-            info.text = p.nombre
-            info.checked = h.pestana == i
-            info.func = function() ElegirPestana(i) end
-            UIDropDownMenu_AddButton(info)
+            l[i] = { texto = p.nombre, opcion = true, marcado = h.pestana == i, alClic = function() ElegirPestana(i) end }
         end
+        return l
     end)
     UIDropDownMenu_SetText(h.vista, PESTANAS[1].nombre)
     h.detalle = CreateFrame('Frame', nil, h)

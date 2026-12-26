@@ -132,9 +132,7 @@ function Piel.BotonModos()
     local v = Recount.MainWindow
     if not v or v.dfModos or not DF.Herramientas then return end
     local b = DF.Herramientas.Boton(v, 'Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up', 'Elegir qué ver: daño, DPS, sanación...', function(self)
-        if RetailUI_MenuAbierto and RetailUI_MenuAbierto(_G.Recount_ModeDropDownMenu) then CloseDropDownMenus() return end
         Recount:ModeDropDownOpen(self)
-        ToggleDropDownMenu(1, nil, _G.Recount_ModeDropDownMenu)
     end)
     b:SetPoint('TOPLEFT', v, 'TOPLEFT', 5, -2)
     b:SetFrameLevel(v:GetFrameLevel() + 12)

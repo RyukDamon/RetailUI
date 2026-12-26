@@ -69,8 +69,12 @@ vigia:SetScript('OnUpdate', function(self)
     if m.duena and not m.duena:IsVisible() then
         m:Hide()
     -- El clic en su propio botón lo atiende el botón, que la cierra
-    elseif nuevo and not Encima(m) and not (m.ancla and m.ancla:IsMouseOver()) then
-        m:Hide()
+    elseif nuevo and not Encima(m) then
+        if m.ancla and m.ancla:IsMouseOver() then m.enBoton = 2 else m:Hide() end
+    elseif m.enBoton and not (pulsados.LeftButton or pulsados.RightButton or pulsados.MiddleButton) then
+        -- Si ese clic no era para cerrarla (izquierdo donde se abre con el derecho), se cierra igual
+        m.enBoton = m.enBoton > 0 and m.enBoton - 1
+        if not m.enBoton then m:Hide() end
     end
 end)
 
@@ -271,7 +275,7 @@ function H.CrearMenu(padre, ancho, maxFilas)
     function m:Abrir(ancla, items)
         if abierto and abierto ~= self then abierto:Hide() end
         if self.hijo then self.hijo:Hide() end
-        self.ancla, self.elegido = ancla or false, false
+        self.ancla, self.elegido, self.enBoton = ancla or false, false, false
         self:Cambiar(items)
         self:Colocar(ancla)
         self:Show()

@@ -98,30 +98,22 @@ end
 
 -- Las opciones que no caben abajo: abren lo mismo que sus botones de la ventana grande
 local function MenuMas(v)
-    local function Pulsar(boton)
-        -- Un momento después: si no, el menú que se cierra se lleva el que se abre
-        v.mas:SetScript('OnUpdate', function(self)
-            self:SetScript('OnUpdate', nil)
-            boton:GetScript('OnClick')(self)
-        end)
-    end
+    local function Pulsar(boton) boton:GetScript('OnClick')(v.mas) end
     local opciones = {
-        { text = 'Talentos', isTitle = true, notCheckable = true },
-        { text = 'Importar / Exportar', notCheckable = true, func = function() Pulsar(v.exportar) end },
+        { texto = 'Talentos', titulo = true },
+        { texto = 'Importar / Exportar', alClic = function() Pulsar(v.exportar) end },
     }
     if not Talentos.Inspeccionando() then
-        opciones[#opciones + 1] = { text = 'Copiar de...', notCheckable = true, func = function() Pulsar(v.copiar) end }
+        opciones[#opciones + 1] = { texto = 'Copiar de...', alClic = function() Pulsar(v.copiar) end }
     end
-    opciones[#opciones + 1] = { text = 'Compartir', notCheckable = true, func = function() Pulsar(v.compartir) end }
-    opciones[#opciones + 1] = { text = 'Cerrar', notCheckable = true, func = function() end }
-    v.menuMas = v.menuMas or CreateFrame('Frame', 'DFTalentosMas' .. (Cual() or ''), v, 'UIDropDownMenuTemplate')
-    EasyMenu(opciones, v.menuMas, v.mas, 0, 0, 'MENU')
+    opciones[#opciones + 1] = { texto = 'Compartir', alClic = function() Pulsar(v.compartir) end }
+    DF.Herramientas.AbrirMenu(v.mas, opciones)
 end
 
 local function Crear(v)
     if not DF.Contraida then return end
     v.nav = {}
-    v.elegida, v.deQuien, v.puesta, v.menuMas = false, false, false, false
+    v.elegida, v.deQuien, v.puesta = false, false, false
     v.contraer = DF.Contraida.Boton(v, v.cerrar, Cual())
     v.mas = DF.Herramientas.BotonTexto(v, 'Más...', 60, function() MenuMas(v) end,
         'Importar, exportar, copiar de otro personaje o compartir')

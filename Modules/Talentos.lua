@@ -1073,7 +1073,7 @@ Talentos.MostrarCodigo = MostrarCodigo
 local function MenuCopiar(ancla)
     local _, miClase = UnitClass('player')
     local yo = (GetRealmName() or '?') .. ' - ' .. (UnitName('player') or '?')
-    local opciones = { { text = 'Copiar talentos de...', isTitle = true, notCheckable = true } }
+    local opciones = { { texto = 'Copiar talentos de...', titulo = true } }
     local claves = {}
     for clave in pairs(global.personajes) do claves[#claves + 1] = clave end
     table.sort(claves)
@@ -1082,19 +1082,16 @@ local function MenuCopiar(ancla)
         if p.clase == miClase and clave ~= yo then
             for g, codigo in ipairs(p.codigos or {}) do
                 opciones[#opciones + 1] = {
-                    text = (p.nombre or '?') .. ' - Esp. ' .. g .. '  |cff999999(' .. (p.reparto and p.reparto[g] or '') .. ')|r',
-                    notCheckable = true,
-                    func = function() MostrarCodigo('https://www.wowhead.com/wotlk/talent-calc/' .. codigo) end,
+                    texto = (p.nombre or '?') .. ' - Esp. ' .. g .. '  |cff999999(' .. (p.reparto and p.reparto[g] or '') .. ')|r',
+                    alClic = function() MostrarCodigo('https://www.wowhead.com/wotlk/talent-calc/' .. codigo) end,
                 }
             end
         end
     end
     if #opciones == 1 then
-        opciones[#opciones + 1] = { text = '|cff999999No hay otros personajes de tu clase guardados|r', notCheckable = true, disabled = true }
+        opciones[#opciones + 1] = { texto = 'No hay otros personajes de tu clase guardados', apagado = true }
     end
-    opciones[#opciones + 1] = { text = 'Cerrar', notCheckable = true, func = function() end }
-    ventana.menu = ventana.menu or CreateFrame('Frame', Nom('DFTalentosMenu'), ventana, 'UIDropDownMenuTemplate')
-    EasyMenu(opciones, ventana.menu, ancla, 0, 0, 'MENU')
+    DF.Herramientas.AbrirMenu(ancla, opciones)
 end
 
 local BotonAbajo = DF.Herramientas.BotonTexto
@@ -1169,7 +1166,7 @@ end
 local function CrearVentana()
     local v = CreateFrame('Frame', Nom('DFTalentos'), UIParent)
     ventana = v
-    v.dialogo, v.menu = false, false
+    v.dialogo = false
     local ancho, alto = ANCHO_VENTANA, ALTO_VENTANA
     if DF.Hechizos and DF.Hechizos.MedidaGrande then ancho, alto = DF.Hechizos.MedidaGrande() end
     v:SetWidth(ancho)

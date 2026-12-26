@@ -1,10 +1,9 @@
 if RetailUI_RecountSuelto then return end -- Retail UI: el Recount suelto ya está cargado
 
--- Retail UI: ¿está abierta ahora mismo esta lista desplegable?
-function RetailUI_MenuAbierto(menu)
-	local abierto = UIDROPDOWNMENU_OPEN_MENU
-	return menu and DropDownList1 and DropDownList1:IsShown()
-		and (abierto == menu or (menu.GetName and abierto == menu:GetName())) and true or false
+-- Retail UI: las listas de Recount usan la desplegable común del addon (Modules\Menus.lua).
+-- Pulsar otra vez el mismo botón la cierra
+local function Lista(ancla, opciones)
+	LibStub('AceAddon-3.0'):GetAddon('RetailUI').Herramientas.AbrirMenu(ancla, opciones)
 end
 local me={}
 local SM = LibStub:GetLibrary("LibSharedMedia-3.0")
@@ -69,31 +68,20 @@ function me:SetFontSize(string, size)
 	string:SetFont(Font, size, Flags)
 end
 
+-- Retail UI: clic derecho en una barra
 function Recount:BarDropDownOpen(myframe)
-	Recount_BarDropDownMenu = CreateFrame("Frame", "Recount_BarDropDownMenu", myframe);
-	Recount_BarDropDownMenu.displayMode = "MENU";
-	Recount_BarDropDownMenu.initialize	= Recount_CreateBarDropdown;
-	local leftPos = myframe:GetLeft() -- Elsia: Side code adapted from Mirror
-	local rightPos = myframe:GetRight()
-	local side
-	local oside
-	if not rightPos then
-		rightPos = 0
+	local name = myframe.name
+	local opciones = {
+		{ texto = myframe.LeftText and myframe.LeftText:GetText() or "", titulo = true },
+		{ texto = L["Show Details (Left Click)"], alClic = function() me:ShowDetail(name) end },
+		{ texto = L["Show Graph (Shift Click)"], alClic = function() me:ShowGraphWindow(name) end },
+		{ texto = L["Add to Current Graph (Alt Click)"], alClic = function() me:AddCombatantToGraph(name) end },
+	}
+	if Recount.MainWindow.RealtimeSettings then
+		opciones[#opciones+1] = { texto = L["Show Realtime Graph (Ctrl Click)"], alClic = function() me:ShowRealtime(name) end }
 	end
-	if not leftPos then
-		leftPos = 0
-	end
-
-	local rightDist = GetScreenWidth() - rightPos
-
-	if leftPos and rightDist < leftPos then
-		side = "TOPLEFT"
-		oside = "TOPRIGHT"
-	else
-		side = "TOPRIGHT"
-		oside = "TOPLEFT"
-	end
-	UIDropDownMenu_SetAnchor(Recount_BarDropDownMenu , 0, 0, oside, myframe, side)
+	opciones[#opciones+1] = { texto = L["Delete Combatant (Ctrl-Alt Click)"], alClic = function() me:DeleteCombatant(name) end }
+	Lista(myframe, opciones)
 end
 
 function Recount:SetupBar(row)
@@ -164,8 +152,6 @@ function me:CreateRow(num)
 		row:SetScript("OnClick", function(self,button) 
 						if button=="RightButton" then
 							Recount:BarDropDownOpen(self)
-							CloseDropDownMenus(1)
-							ToggleDropDownMenu(1, nil, Recount_BarDropDownMenu)
 						elseif type(self.clickFunc)=="function" and self.clickData then
 							self:clickFunc(self.clickData)						
 						end
@@ -190,64 +176,6 @@ function me:CreateRow(num)
 
 	row.id=num
 
-end
-
-local info = {}
-function Recount_CreateBarDropdown(self,level)
-	if (not level) then return end
-	for k in pairs(info) do info[k] = nil end
-	if (level == 1) then
-	if self and self.relativeTo.LeftText then
-		info.isTitle		= 1
-		info.text		= self.relativeTo.LeftText:GetText()
-		info.notCheckable	= 1
-		UIDropDownMenu_AddButton(info, level)
-
-		info = {}
-		
-		info.isTitle		= nil
-		info.notCheckable	= 1
-		info.disabled		= nil
-
-		info.text		= L["Show Details (Left Click)"]
-		info.notCheckable	= 1
-		info.func = me.ShowDetail
-		--info.arg1 = me
-		info.arg1 = self.relativeTo.name
-		UIDropDownMenu_AddButton(info, level)
-
-		info.text		= L["Show Graph (Shift Click)"]
-		info.notCheckable	= 1
-		info.func = me.ShowGraphWindow
-		--info.arg1 = me
-		info.arg1 = self.relativeTo.name
-		UIDropDownMenu_AddButton(info, level)
-		
-		info.text		= L["Add to Current Graph (Alt Click)"]
-		info.notCheckable	= 1
-		info.func = me.AddCombatantToGraph
-		--info.arg1 = me
-		info.arg1 = self.relativeTo.name
-		UIDropDownMenu_AddButton(info, level)
-
-		local Settings=Recount.MainWindow.RealtimeSettings
-		if Settings then
-			info.text		= L["Show Realtime Graph (Ctrl Click)"]
-			info.notCheckable	= 1
-			info.func = me.ShowRealtime
-			--info.arg1 = me
-			info.arg1 = self.relativeTo.name
-			UIDropDownMenu_AddButton(info, level)
-		end
-
-		info.text		= L["Delete Combatant (Ctrl-Alt Click)"]
-		info.notCheckable	= 1
-		info.func = me.DeleteCombatant
-		--info.arg1 = me
-		info.arg1 = self.relativeTo.name
-		UIDropDownMenu_AddButton(info, level)
-	end
-	end
 end
 
 function Recount:DeleteCombatant(name)
@@ -486,13 +414,7 @@ function Recount:CreateMainWindow()
 	theFrame.TitleClick:EnableMouse(true)
 	theFrame.TitleClick:SetScript("OnMouseDown",function(self,button) 
 							if button=="RightButton" then
-								-- Retail UI: si la lista ya está abierta, el mismo clic la cierra
-								if RetailUI_MenuAbierto(Recount_ModeDropDownMenu) then
-									CloseDropDownMenus()
-								else
-									Recount:ModeDropDownOpen(self)
-									ToggleDropDownMenu(1, nil, Recount_ModeDropDownMenu)
-								end
+								Recount:ModeDropDownOpen(self)
 							end
 
 							local parent=self:GetParent()
@@ -581,12 +503,7 @@ function Recount:CreateMainWindow()
 	theFrame.FileButton:SetHeight(16)
 	theFrame.FileButton:SetPoint("RIGHT",theFrame.ResetButton,"LEFT",0,0)
 	theFrame.FileButton:SetScript("OnClick",function(self) 
-						if RetailUI_MenuAbierto(Recount_FightDropDownMenu) then
-							CloseDropDownMenus()
-							return
-						end
 						Recount:FightDropDownOpen(self)
-						ToggleDropDownMenu(1, nil, Recount_FightDropDownMenu) 
 						end)
 	theFrame.FileButton:SetFrameLevel(theFrame.FileButton:GetFrameLevel()+1)
 
@@ -1008,109 +925,38 @@ ConvertDataSet2["OverallData"]="a_overall"
 ConvertDataSet2["CurrentFightData"]="b_current"
 ConvertDataSet2["LastFightData"]="c_last"
 
+-- Retail UI: elegir el combate
 function Recount:FightDropDownOpen(myframe)
-	Recount_FightDropDownMenu = CreateFrame("Frame", "Recount_FightDropDownMenu", myframe);
-	Recount_FightDropDownMenu.displayMode = "MENU";
-	Recount_FightDropDownMenu.initialize	= me.CreateFightDropdown;
-	local leftPos = myframe:GetLeft() -- Elsia: Side code adapted from Mirror
-	local rightPos = myframe:GetRight()
-	local side
-	local oside
-	if not rightPos then
-		rightPos = 0
+	local actual = Recount.db.profile.CurDataSet
+	local function Ver(datos, nombre)
+		Recount.db.profile.CurDataSet = datos
+		me:UpdateDetailData()
+		Recount.MainWindow.DispTableSorted = {}
+		Recount.MainWindow.DispTableLookup = {}
+		Recount.FightName = nombre
+		Recount:RefreshMainWindow()
+		if RecountDeathTrack then RecountDeathTrack:SetFight(datos) end
 	end
-	if not leftPos then
-		leftPos = 0
+	local opciones = {
+		{ texto = L["Overall Data"], opcion = true, marcado = actual == "OverallData", alClic = function() Ver("OverallData", "Overall Data") end },
+		{ texto = L["Current Fight"], opcion = true, marcado = actual == "CurrentFightData" or actual == "LastFightData",
+			alClic = function() Ver(Recount.InCombat and "CurrentFightData" or "LastFightData", "Current Fight") end },
+	}
+	for k, v in pairs(Recount.db2.FoughtWho) do
+		opciones[#opciones+1] = { texto = L["Fight"].." "..k.." - "..v, opcion = true, marcado = actual == "Fight"..k,
+			alClic = function() Ver("Fight"..k, v) end }
 	end
-
-	local rightDist = GetScreenWidth() - rightPos
-
-	if leftPos and rightDist < leftPos then
-		side = "TOPLEFT"
-		oside = "TOPRIGHT"
-	else
-		side = "TOPRIGHT"
-		oside = "TOPLEFT"
-	end
-
-	UIDropDownMenu_SetAnchor(Recount_FightDropDownMenu , 0, 0, oside, myframe, side)
+	Lista(myframe, opciones)
 end
 
-
-
---Should add saved datasets here
-function me:CreateFightDropdown(level)
-		local info = {}
-
-		info.checked = nil
-		info.text		= L["Overall Data"]
-		if Recount.db.profile.CurDataSet == "OverallData" then
-			info.checked = 1
-		end
-		info.func = function() Recount.db.profile.CurDataSet="OverallData";me:UpdateDetailData();Recount.MainWindow.DispTableSorted={};Recount.MainWindow.DispTableLookup={};Recount.FightName="Overall Data";Recount:RefreshMainWindow();if RecountDeathTrack then RecountDeathTrack:SetFight(Recount.db.profile.CurDataSet) end end
-		UIDropDownMenu_AddButton(info, level)
-
-		info.checked = nil
-		
-		info.text = L["Current Fight"]
-		if Recount.db.profile.CurDataSet == "CurrentFightData" or Recount.db.profile.CurDataSet == "LastFightData" then
-			info.checked = 1
-		end
-		info.func = function() if Recount.InCombat then Recount.db.profile.CurDataSet="CurrentFightData" else Recount.db.profile.CurDataSet="LastFightData" end;me:UpdateDetailData();Recount.MainWindow.DispTableSorted={};Recount.MainWindow.DispTableLookup={}; Recount.FightName="Current Fight";Recount:RefreshMainWindow();if RecountDeathTrack then RecountDeathTrack:SetFight(Recount.db.profile.CurDataSet) end  end
-		UIDropDownMenu_AddButton(info, level)
-
-		for k, v in pairs(Recount.db2.FoughtWho) do
-			info.checked = nil
-			info.text = L["Fight"].." "..k.." - "..v
-			if Recount.db.profile.CurDataSet == "Fight"..k then
-				info.checked = 1
-			end
-			info.func = function() Recount.db.profile.CurDataSet="Fight"..k;me:UpdateDetailData();Recount.MainWindow.DispTableSorted={};Recount.MainWindow.DispTableLookup={};Recount.FightName=v;Recount:RefreshMainWindow();if RecountDeathTrack then RecountDeathTrack:SetFight(Recount.db.profile.CurDataSet) end  end
-			UIDropDownMenu_AddButton(info, level)
-		end
-end
-
+-- Retail UI: elegir qué se mide
 function Recount:ModeDropDownOpen(myframe)
-	Recount_ModeDropDownMenu = CreateFrame("Frame", "Recount_ModeDropDownMenu", myframe);
-	Recount_ModeDropDownMenu.displayMode = "MENU";
-	Recount_ModeDropDownMenu.initialize	= me.CreateModeDropdown;
-	local leftPos = myframe:GetLeft() -- Elsia: Side code adapted from Mirror
-	local rightPos = myframe:GetRight()
-	local side
-	local oside
-	if not rightPos then
-		rightPos = 0
+	local opciones = {}
+	for k, v in pairs(Recount.MainWindowData) do
+		opciones[#opciones+1] = { texto = v[1], opcion = true, marcado = Recount.db.profile.MainWindowMode == k,
+			alClic = function() Recount:SetMainWindowMode(k) end }
 	end
-	if not leftPos then
-		leftPos = 0
-	end
-
-	local rightDist = GetScreenWidth() - rightPos
-
-	if leftPos and rightDist < leftPos then
-		side = "TOPLEFT"
-		oside = "TOPRIGHT"
-	else
-		side = "TOPRIGHT"
-		oside = "TOPLEFT"
-	end
-	UIDropDownMenu_SetAnchor(Recount_ModeDropDownMenu , 0, 0, oside, myframe, side)
-end
-
-function me:CreateModeDropdown(level)
-	local info = {}
-	for k,v in pairs(Recount.MainWindowData) do
-
-		info.checked = nil
-		info.text = v[1]
-		info.func = function() Recount:SetMainWindowMode(k) end
-		if Recount.db.profile.MainWindowMode==k then
-			info.checked = 1
-		else
-			info.checked = nil
-		end
-		UIDropDownMenu_AddButton(info, level)
-	end
+	Lista(myframe, opciones)
 end
 
 local ConvertDataSet={}
