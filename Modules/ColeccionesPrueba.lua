@@ -183,6 +183,9 @@ function Prueba.Aspecto()
         H.Aviso('Inspecciona a alguien y vuelve a escribir /pruebaaspecto.')
         return
     end
+    -- El número que traía antes de contestar el servidor (lo apunta Inspeccion.lua)
+    local piezas = I and I.Piezas and I.Piezas() or {}
+    local hubo = false
     for _, r in ipairs(RANURAS) do
         local i = GetInventorySlotInfo(r[1] .. 'Slot')
         local enlace = GetInventoryItemLink(unidad, i)
@@ -191,11 +194,16 @@ function Prueba.Aspecto()
             local numero = GetInventoryItemID and GetInventoryItemID(unidad, i)
             local visto = Icono(GetInventoryItemTexture(unidad, i))
             local real = Icono(select(10, GetItemInfo(enlace)))
-            local difiere = (numero and numero ~= delEnlace) or (real ~= '-' and visto:lower() ~= real:lower())
-            H.Aviso(string.format('%s: enlace %s, número %s, icono %s, real %s%s', r[2], tostring(delEnlace),
-                tostring(numero), visto, real, difiere and ' |cffff8000<< DIFIERE|r' or ''))
+            local previo = piezas[r[1]] and piezas[r[1]].previo
+            hubo = hubo or previo ~= nil
+            local difiere = (numero and numero ~= delEnlace) or (previo and previo ~= delEnlace)
+                or (real ~= '-' and visto:lower() ~= real:lower())
+            H.Aviso(string.format('%s: enlace %s, número %s, previo %s, icono %s, real %s%s', r[2], tostring(delEnlace),
+                tostring(numero), previo and tostring(previo) or 'ninguno', visto, real,
+                difiere and ' |cffff8000<< DIFIERE|r' or ''))
         end
     end
+    if not hubo then H.Aviso('Sin lectura previa: el juego ya tenía los datos de este jugador (prueba con uno sin inspeccionar).') end
 end
 
 SLASH_DFPRUEBAASPECTO1 = '/pruebaaspecto'

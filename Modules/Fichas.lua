@@ -141,6 +141,15 @@ function Fichas.ConMejoras(enlace)
     return false
 end
 
+-- ¿Ninguna pieza trae ni un encantamiento ni una gema? Del equipo de otro, casi siempre es que aún
+-- no llegaron (lo usan Inspeccion.lua y NivelObjeto.lua)
+function Fichas.Pelado(enlaces)
+    for _, enlace in pairs(enlaces) do
+        if Fichas.ConMejoras(enlace) then return false end
+    end
+    return true
+end
+
 -- Textos de encantamiento y gemas, cada uno con su color
 function Base:Textos(f)
     local textos = {}

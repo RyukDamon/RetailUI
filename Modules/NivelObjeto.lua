@@ -287,17 +287,43 @@ end
 -- Para ver el equipo de otro hay que pedirlo al servidor (NotifyInspect) y esperar
 -- a que llegue; el resultado se guarda unos minutos para no volver a pedirlo
 
-local cache = {}          -- [guid] = { gs, medio, momento }
-local pedido              -- { guid, unidad, momento }
+local cache = {}          -- [guid] = { gs, medio, momento, deInspeccion }
+local fallos = {}         -- [guid] = cuándo se agotó la espera
+local pedido              -- { guid, unidad, momento, respondido, anterior, lleva }
 local ultimoPedido = 0
+local ultimo              -- a quién se le pidió por última vez, nosotros u otro addon
 local VIGENCIA = 300
+local CADA, TOPE, REPETIR = 0.3, 4, 3 -- cada cuánto se vuelve a leer, hasta cuándo y cuándo se puede repetir
 
-local function AgregarLinea(tt, gs, medio)
-    if tt.dfGS then return end
-    tt.dfGS = true
-    local r, g, b = ColorPuntos(gs)
-    tt:AddDoubleLine('GearScore: ' .. gs, string.format('Nivel: %.1f', medio), r, g, b, 1, 0.82, 0)
-    tt:Show()
+if hooksecurefunc and NotifyInspect then
+    hooksecurefunc('NotifyInspect', function(u) ultimo = u and UnitGUID(u) or ultimo end)
+end
+
+-- El equipo de otro llega a trozos: primero los objetos sin encantamientos ni gemas (y a veces sin
+-- ser los de verdad), y lo demás después, incluso tras el aviso. Este es el criterio para darlo por
+-- bueno, que también usa Inspeccion.lua
+
+function Nivel.Lectura(unidad)
+    local medio, gs, faltan = Nivel.Calcular(unidad)
+    local enlaces, firma = {}, {}
+    for _, r in ipairs(RANURAS) do
+        local enlace = GetInventoryItemLink(unidad, r[1])
+        if enlace then enlaces[#enlaces + 1] = enlace; firma[#firma + 1] = r[1] .. '=' .. enlace end
+    end
+    return { medio = medio, gs = gs, faltan = faltan, pelado = DF.Fichas and DF.Fichas.Pelado and DF.Fichas.Pelado(enlaces) or false,
+        firma = table.concat(firma, ';') }
+end
+
+-- Sin faltar nada y dos lecturas seguidas iguales. «agotado»: ya no se espera a las gemas (puede
+-- que de verdad no lleve)
+function Nivel.Completa(l, anterior, agotado)
+    if l.faltan or l.medio <= 0 or not anterior or anterior.firma ~= l.firma or anterior.gs ~= l.gs then return false end
+    return agotado or not l.pelado
+end
+
+local function Vigente(guid)
+    local c = guid and cache[guid]
+    if c and GetTime() - c[3] < VIGENCIA then return c end
 end
 
 local function UnidadDeDescripcion(tt)
@@ -306,52 +332,132 @@ local function UnidadDeDescripcion(tt)
     return unidad
 end
 
+-- Nuestra línea: se pone una vez y luego se cambia su texto
+local function Linea(tt, gs, medio, aviso)
+    local izquierda = 'GearScore: ' .. (gs or aviso)
+    local derecha = medio and string.format('Nivel: %.1f', medio) or ' '
+    local r, g, b = 0.62, 0.62, 0.62
+    if gs then r, g, b = ColorPuntos(gs) end
+    local n = tt.dfGS
+    local nombre = tt.GetName and tt:GetName()
+    local texto = n and nombre and _G[nombre .. 'TextLeft' .. n]
+    if texto then
+        texto:SetText(izquierda)
+        texto:SetTextColor(r, g, b)
+        local d = _G[nombre .. 'TextRight' .. n]
+        if d then d:SetText(derecha); d:SetTextColor(1, 0.82, 0) end
+    elseif not n then
+        tt:AddDoubleLine(izquierda, derecha, r, g, b, 1, 0.82, 0)
+        tt.dfGS = tt.NumLines and tt:NumLines() or true
+    end
+    tt:Show()
+end
+
+local function EnDescripcion(guid, gs, medio, aviso)
+    if GameTooltip:IsShown() and UnitGUID(UnidadDeDescripcion(GameTooltip) or '') == guid then
+        Linea(GameTooltip, gs, medio, aviso)
+    end
+end
+
+-- Un resultado completo. El de la ventana de inspección manda sobre el de pasar el ratón
+function Nivel.Guardar(guid, gs, medio, deInspeccion)
+    if not (guid and medio and medio > 0) then return end
+    local c = Vigente(guid)
+    if c and c[4] and not deInspeccion then return end
+    cache[guid] = { gs, medio, GetTime(), deInspeccion }
+    fallos[guid] = nil
+    if pedido and pedido.guid == guid then pedido = nil end
+    EnDescripcion(guid, gs, medio)
+end
+
+local function Ocupada()
+    return (InspectFrame and InspectFrame:IsShown()) or (DF.Inspeccion and DF.Inspeccion.Ocupada())
+end
+
+local espera = 0
+local vigia = CreateFrame('Frame')
+vigia:Hide()
+
+local function Fin(guid)
+    pedido = nil
+    vigia:Hide()
+end
+
+local function SinDatos()
+    local guid = pedido.guid
+    fallos[guid] = GetTime()
+    Fin(guid)
+    EnDescripcion(guid, nil, nil, 'sin datos')
+end
+
+local function UnidadPedida()
+    if UnitGUID(pedido.unidad) == pedido.guid then return pedido.unidad end
+    if UnitGUID('mouseover') == pedido.guid then return 'mouseover' end
+end
+
+local function Mirar()
+    if not pedido then vigia:Hide() return end
+    -- Con la inspección abierta, o si otro pidió después los de otro, lo que hay ya no es suyo
+    if Ocupada() or ultimo and ultimo ~= pedido.guid then SinDatos() return end
+    local agotado = GetTime() - pedido.momento >= TOPE
+    local unidad = pedido.respondido and UnidadPedida()
+    if unidad then
+        local l = Nivel.Lectura(unidad)
+        local antes = pedido.anterior
+        pedido.anterior = l
+        if Nivel.Completa(l, antes, agotado) then
+            local guid = pedido.guid
+            Nivel.Guardar(guid, l.gs, l.medio)
+            vigia:Hide()
+            return
+        end
+    end
+    if agotado then SinDatos() end
+end
+vigia:SetScript('OnUpdate', function(_, dt)
+    espera = espera + (dt or 0)
+    if espera < CADA then return end
+    espera = 0
+    Mirar()
+end)
+
 local function AlMostrarUnidad(tt)
     local unidad = UnidadDeDescripcion(tt)
     if not unidad or not UnitIsPlayer(unidad) then return end
     local guid = UnitGUID(unidad)
     if UnitIsUnit(unidad, 'player') then
         local medio, gs = Nivel.Calcular('player')
-        if medio > 0 then AgregarLinea(tt, gs, medio) end
+        if medio > 0 then Linea(tt, gs, medio) end
         return
     end
-    local c = cache[guid]
-    if c and GetTime() - c[3] < VIGENCIA then
-        AgregarLinea(tt, c[1], c[2])
+    local c = Vigente(guid)
+    if c then
+        Linea(tt, c[1], c[2])
+        return
+    end
+    if pedido and pedido.guid == guid then
+        Linea(tt, nil, nil, '...')
+        return
+    end
+    if fallos[guid] and GetTime() - fallos[guid] < REPETIR then
+        Linea(tt, nil, nil, 'sin datos')
         return
     end
     -- No se pide si tienes abierta la ventana de inspección (se mezclarían los datos)
-    if InspectFrame and InspectFrame:IsShown() then return end
-    if DF.Inspeccion and DF.Inspeccion.Ocupada() then return end
+    if Ocupada() then return end
     if not CanInspect(unidad) or GetTime() - ultimoPedido < 1 then return end
     ultimoPedido = GetTime()
     pedido = { guid = guid, unidad = unidad, momento = GetTime() }
     NotifyInspect(unidad)
+    Linea(tt, nil, nil, '...')
+    espera = 0
+    vigia:Show()
 end
 
--- Llegó el equipo pedido: se calcula y se agrega a la descripción si sigue abierta
+-- Llegó la respuesta del servidor: desde ahora se lee hasta tenerlo todo
 local function LlegoInspeccion()
-    -- Con la inspección abierta, lo que llega es del inspeccionado
-    if DF.Inspeccion and DF.Inspeccion.Ocupada() then pedido = nil end
-    if not pedido or GetTime() - pedido.momento > 5 then return end
-    local unidad = pedido.unidad
-    if UnitGUID(unidad) ~= pedido.guid then
-        unidad = UnitGUID('mouseover') == pedido.guid and 'mouseover' or nil
-    end
-    if not unidad then return end
-    local guid = pedido.guid
-    local function Probar()
-        if UnitGUID(unidad) ~= guid then return false end
-        local medio, gs, faltan = Nivel.Calcular(unidad)
-        if medio > 0 then
-            cache[guid] = { gs, medio, GetTime() }
-            if GameTooltip:IsShown() and UnitGUID(UnidadDeDescripcion(GameTooltip) or '') == guid then
-                AgregarLinea(GameTooltip, gs, medio)
-            end
-        end
-        return faltan
-    end
-    if Probar() then Reintentar('descripcion', Probar) end
+    if not pedido or Ocupada() or ultimo and ultimo ~= pedido.guid then return end
+    pedido.respondido = true
 end
 
 GameTooltip:HookScript('OnTooltipSetUnit', AlMostrarUnidad)

@@ -124,6 +124,21 @@ end
 local function Ajeno() return ultimo and memo and ultimo ~= memo.guid end
 Inspeccion.Ajeno = Ajeno
 
+-- Carga de los datos: el equipo se ve enseguida, pero los encantamientos y las gemas llegan con
+-- la respuesta del servidor, y a veces un poco después del aviso. Se mira cada poco hasta tenerlo
+-- todo, y si no contesta se le vuelve a pedir.
+local CADA, REPEDIR, PEDIDOS = 0.3, 2, 6
+local SEGUIR, TOPE = 1.5, 10 -- segundos mirando después de la respuesta: lo normal y como mucho
+local carga -- { pedida, veces, respondida }
+
+local function Cargar() carga = { pedida = GetTime(), veces = 1 } end
+
+local function Pelado()
+    local enlaces = {}
+    for hueco, p in pairs(memo.piezas) do enlaces[hueco] = p.enlace end
+    return Fichas.Pelado(enlaces)
+end
+
 local function Pieza(enlace) return enlace and enlace:match('item:(%-?%d+)') end
 
 local function Leer()
@@ -140,13 +155,22 @@ local function Leer()
         if textura then p.textura = textura end
         if enlace then
             local misma = Pieza(enlace) == Pieza(p.enlace)
-            if p.enlace and not misma then memo.cambio = true end
-            if not misma then p.aspecto = nil end
+            -- Antes de la respuesta los enlaces llegan sin mejoras, quizá con el número de la
+            -- apariencia: se apunta, y que al contestar cambie no es que haya cambiado de pieza
+            local sinMejoras = not Fichas.ConMejoras(enlace)
+            if not p.previo and sinMejoras and carga and not carga.respondida then p.previo = tonumber(Pieza(enlace)) end
+            local eraPrevio = p.previo and p.enlace and tonumber(Pieza(p.enlace)) == p.previo
+                and not Fichas.ConMejoras(p.enlace)
+            if p.enlace and not misma then
+                if not eraPrevio then memo.cambio, p.previo = true, nil end
+                p.aspecto = nil
+            end
             -- Transfigurado: el número de la apariencia no es el del enlace
             local numero = GetInventoryItemID and GetInventoryItemID(unidad, id)
             if numero and numero > 0 then p.aspecto = numero ~= tonumber(Pieza(enlace)) and numero or nil end
             -- A veces el juego contesta la pieza pelada: no pisa lo que ya se sabía de ella
             if not (misma and Fichas.ConMejoras(p.enlace) and not Fichas.ConMejoras(enlace)) then p.enlace = enlace end
+            if p.previo and not p.aspecto and p.previo ~= tonumber(Pieza(p.enlace)) then p.aspecto = p.previo end
         end
     end
     memo.nombre = UnitPVPName and UnitPVPName(unidad) or UnitName(unidad) or memo.nombre
@@ -157,9 +181,13 @@ local function Leer()
     if hermandad then memo.hermandad, memo.rango = hermandad, rango end
     local N = DF.NivelObjeto
     if N and N.Calcular then
-        local medio, gs = N.Calcular(unidad)
+        local medio, gs, faltan = N.Calcular(unidad)
         if medio and medio > 0 then memo.medio = medio end
         if gs and gs > 0 then memo.gs = gs end
+        -- Ya completo: la ficha emergente usa estos mismos números
+        if memo.listo and not faltan and N.Guardar and (not carga or carga.respondida and not Pelado()) then
+            N.Guardar(memo.guid, gs, medio, true)
+        end
     end
 end
 
@@ -437,23 +465,6 @@ local function Pedir(u)
     if NotifyInspect and CanInspect and CanInspect(u) then NotifyInspect(u) end
 end
 
--- Carga de los datos: el equipo se ve enseguida, pero los encantamientos y las gemas llegan con
--- la respuesta del servidor, y a veces un poco después del aviso. Se mira cada poco hasta tenerlo
--- todo, y si no contesta se le vuelve a pedir.
-local CADA, REPEDIR, PEDIDOS = 0.3, 2, 6
-local SEGUIR, TOPE = 1.5, 10 -- segundos mirando después de la respuesta: lo normal y como mucho
-local carga -- { pedida, veces, respondida }
-
-local function Cargar() carga = { pedida = GetTime(), veces = 1 } end
-
--- ¿No trae ni un encantamiento ni una gema en ninguna pieza? Casi siempre es que aún no llegaron
-local function Pelado()
-    for _, p in pairs(memo.piezas) do
-        if Fichas.ConMejoras(p.enlace) then return false end
-    end
-    return true
-end
-
 -- Vuelve a leer y a dibujar; devuelve true si aún falta algo del juego
 local function Mirar()
     if ventana and ventana:IsShown() then return Inspeccion.Dibujar() end
@@ -550,6 +561,7 @@ function Inspeccion.VerTalentos()
 end
 
 function Inspeccion.Ventana() return ventana end
+function Inspeccion.Piezas() return memo and memo.piezas end
 function Inspeccion.Unidad() return unidad end
 
 -----------------------------------
