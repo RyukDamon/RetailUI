@@ -5,8 +5,10 @@
 --
 --   H.AbrirMenu(ancla, items, op)   la lista que comparten todas las ventanas; pulsar otra vez el mismo
 --                                   botón la cierra. Sin ancla sale junto al ratón (op.duena: marco con el que se cierra).
+--                                   op.x, op.y: margen vacío del ancla, a los lados y abajo
 --                                   op.alSalir(): se cerró sin elegir nada, o el ratón está en algo sin «vista»
 --   H.MenuAbierto(ancla), H.CerrarMenu()
+--   H.MenuCasilla(dd, Items)       la abre una casilla con la plantilla de desplegable del juego (UIDropDownMenuTemplate)
 --   H.CrearMenu(padre, ancho, filas)   una lista propia de una ventana: m:Alternar(ancla, items)
 --
 -- items = { {
@@ -201,6 +203,7 @@ function H.CrearMenu(padre, ancho, maxFilas)
     tapa:SetTexture(0.04, 0.04, 0.05, 1)
     tapa:SetPoint('TOPLEFT', 4, -4); tapa:SetPoint('BOTTOMRIGHT', -4, 4)
     m.filas, m.items, m.desde, m.maxFilas, m.raiz = {}, {}, 0, maxFilas or FILAS, m
+    m.x, m.y = 0, 0
     m.hijo, m.ancla, m.duena, m.alSalir, m.elegido, m.cerrando = false, false, false, false, false, false
     m.mas = m:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
     m.mas:SetPoint('BOTTOM', 0, 6)
@@ -230,7 +233,7 @@ function H.CrearMenu(padre, ancho, maxFilas)
             w = math.max(w, Ancho(it.texto) + derecha + ((it.icono or it.opcion or it.casilla) and 26 or 4) + (it.menu and 18 or 0) + 2 * MARGEN + 10)
         end
         local boton = ancla and tonumber((ancla:GetWidth())) or 0
-        self:SetWidth(math.min(ANCHO_MAX, math.max(w, math.min(boton, 320))))
+        self:SetWidth(math.min(ANCHO_MAX, math.max(w, math.min(boton - 2 * self.x, 320))))
     end
 
     -- Cambia lo que lleva sin moverla de sitio
@@ -259,9 +262,9 @@ function H.CrearMenu(padre, ancho, maxFilas)
             encima = abajo * s < self.alto + 2 and tope - arriba * s > self.alto + 2
         end
         if encima then
-            self:SetPoint('BOTTOM' .. lado, ancla, 'TOP' .. lado, 0, 2)
+            self:SetPoint('BOTTOM' .. lado, ancla, 'TOP' .. lado, self.x, 2 - self.y)
         else
-            self:SetPoint('TOP' .. lado, ancla, 'BOTTOM' .. lado, 0, -2)
+            self:SetPoint('TOP' .. lado, ancla, 'BOTTOM' .. lado, self.x, self.y - 2)
         end
     end
 
@@ -348,7 +351,18 @@ function H.AbrirMenu(ancla, items, op)
     comun:Hide()
     comun.duena = op and op.duena or ancla or false
     comun.maxFilas = op and op.filas or FILAS
+    comun.x, comun.y = op and op.x or 0, op and op.y or 0
     comun:Abrir(ancla, items)
     comun.alSalir = op and op.alSalir or false
     return comun
+end
+
+-- La casilla del juego solo pone el dibujo y el texto (UIDropDownMenu_SetWidth y SetText)
+function H.MenuCasilla(dd, Items)
+    local b = _G[(dd:GetName() or '') .. 'Button']
+    if not b then return end
+    b:SetScript('OnClick', function()
+        PlaySound('igMainMenuOptionCheckBoxOn')
+        H.AbrirMenu(dd, Items(), { x = 16, y = 6 })
+    end)
 end

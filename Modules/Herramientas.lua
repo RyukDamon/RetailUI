@@ -60,15 +60,13 @@ function H.Enviar(lineas, canal)
 end
 
 -- Menú con los canales; Lineas() devuelve lo que se va a enviar
-local menu
 function H.MenuCompartir(ancla, Lineas)
-    menu = menu or CreateFrame('Frame', 'DFMenuCompartir', UIParent, 'UIDropDownMenuTemplate')
-    local opciones = { { text = 'Compartir en...', isTitle = true, notCheckable = true } }
+    local opciones = { { texto = 'Compartir en...', titulo = true } }
     for _, c in ipairs(CANALES) do
         local disponible = c[3]()
         opciones[#opciones + 1] = {
-            text = c[2], notCheckable = true, disabled = not disponible,
-            func = function()
+            texto = c[2], apagado = not disponible,
+            alClic = function()
                 local lineas = Lineas()
                 if not lineas or #lineas == 0 then
                     DEFAULT_CHAT_FRAME:AddMessage('|cff1784d1Retail UI|r: no hay nada que compartir todavía.')
@@ -78,8 +76,7 @@ function H.MenuCompartir(ancla, Lineas)
             end,
         }
     end
-    opciones[#opciones + 1] = { text = 'Cancelar', notCheckable = true, func = function() end }
-    EasyMenu(opciones, menu, ancla, 0, 0, 'MENU')
+    H.AbrirMenu(ancla, opciones)
 end
 
 -- Fondo oscuro detrás de la barra de desplazamiento (si no, se ve "suelta")

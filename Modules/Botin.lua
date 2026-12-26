@@ -895,48 +895,30 @@ local function CrearVentana()
     v.menu:SetPoint('TOPLEFT', -8, -30)
     UIDropDownMenu_SetWidth(v.menu, 250)
     -- La última noche, a la vista; las anteriores, cada una en su submenú
-    UIDropDownMenu_Initialize(v.menu, function(_, nivel)
-        nivel = nivel or 1
+    DF.Herramientas.MenuCasilla(v.menu, function()
         local _, actual = Filas()
-        local grupos = Grupos()
-        local function Titular(texto)
-            local info = UIDropDownMenu_CreateInfo()
-            info.text, info.isTitle, info.notCheckable = texto, true, true
-            UIDropDownMenu_AddButton(info, nivel)
-        end
-        local function Jefes(g)
+        local grupos, l = Grupos(), {}
+        local function Jefes(g, items)
             for i, x in ipairs(g.encuentros) do
                 if i > 30 then break end
-                local info = UIDropDownMenu_CreateInfo()
                 local clave = x.clave
-                info.text = x.texto
-                info.checked = clave == actual
-                info.func = function()
+                items[#items + 1] = { texto = x.texto, opcion = true, marcado = clave == actual, alClic = function()
                     encuentro = clave; v.detalle.entrada = nil; v.detalle:Hide(); v:Refrescar()
-                    if CloseDropDownMenus then CloseDropDownMenus() end
-                end
-                UIDropDownMenu_AddButton(info, nivel)
+                end }
             end
+            return items
         end
-        if nivel > 1 then
-            for _, g in ipairs(grupos) do
-                if g.clave == UIDROPDOWNMENU_MENU_VALUE then Jefes(g) end
-            end
-            return
-        end
-        if not grupos[1] then return end
-        Titular(grupos[1].titulo)
-        Jefes(grupos[1])
-        if grupos[2] then Titular('Anteriores') end
+        if not grupos[1] then return { { texto = 'Sin jefes todavía', apagado = true } } end
+        l[1] = { texto = grupos[1].titulo, titulo = true }
+        Jefes(grupos[1], l)
+        if grupos[2] then l[#l + 1] = { texto = 'Anteriores', titulo = true } end
         for i = 2, math.min(#grupos, 15) do
             local g = grupos[i]
-            local info = UIDropDownMenu_CreateInfo()
-            info.text, info.value, info.hasArrow = g.titulo, g.clave, true
-            for _, x in ipairs(g.encuentros) do
-                if x.clave == actual then info.checked = true end
-            end
-            UIDropDownMenu_AddButton(info, nivel)
+            local it = { texto = g.titulo, menu = function() return Jefes(g, {}) end }
+            for _, x in ipairs(g.encuentros) do it.marcado = it.marcado or x.clave == actual end
+            l[#l + 1] = it
         end
+        return l
     end)
 
     -- Debajo de la lista desplegable (antes quedaba tapado por ella) y más claro, para leerse
@@ -1085,7 +1067,7 @@ local function CrearVentana()
     v.quieta = 0
     v:SetScript('OnUpdate', function(self, dt)
         local encima = MouseIsOver(self) or (self.detalle:IsShown() and MouseIsOver(self.detalle))
-            or (DropDownList1 and DropDownList1:IsShown())
+            or DF.Herramientas.MenuAbierto()
         if encima then
             self.quieta = 0
             self.automatica = false

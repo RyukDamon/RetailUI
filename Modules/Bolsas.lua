@@ -1845,23 +1845,21 @@ end)
 -----------------------------------
 -- Asignar bolsas: clic derecho en el botón de una bolsa (barra o banco)
 
-local menuAsignar
-function Mochila.MenuAsignar(bolsa)
+function Mochila.MenuAsignar(bolsa, ancla)
     if not yo then return end
-    menuAsignar = menuAsignar or CreateFrame('Frame', 'DFMenuAsignarBolsa', UIParent, 'UIDropDownMenuTemplate')
     local nombre = bolsa == 0 and 'Mochila' or (GetBagName and GetBagName(bolsa)) or ('Bolsa ' .. bolsa)
     local a = Asignada(bolsa) or {}
-    local items = { { text = nombre .. ': preferir', isTitle = true, notCheckable = true } }
+    local items = { { texto = nombre .. ': preferir', titulo = true } }
     for _, c in ipairs(CATEGORIAS) do
         local campo = c[1]
-        items[#items + 1] = { text = c[2], checked = a[campo] and true or false, keepShownOnClick = true,
-            func = function() Mochila.Asignar(bolsa, campo, not (Asignada(bolsa) or {})[campo]) end }
+        items[#items + 1] = { texto = c[2], casilla = true, marcado = a[campo] and true or false,
+            alClic = function() Mochila.Asignar(bolsa, campo, not (Asignada(bolsa) or {})[campo]) end }
     end
-    items[#items + 1] = { text = 'Excluir del ordenar', checked = a.ignorar and true or false, keepShownOnClick = true,
-        func = function() Mochila.Asignar(bolsa, 'ignorar', not (Asignada(bolsa) or {}).ignorar) end }
-    items[#items + 1] = { text = 'Quitar todo', notCheckable = true,
-        func = function() if yo.asignar then yo.asignar[bolsa] = nil end end }
-    EasyMenu(items, menuAsignar, 'cursor', 0, 0, 'MENU')
+    items[#items + 1] = { texto = 'Excluir del ordenar', casilla = true, marcado = a.ignorar and true or false,
+        alClic = function() Mochila.Asignar(bolsa, 'ignorar', not (Asignada(bolsa) or {}).ignorar) end }
+    items[#items + 1] = { texto = 'Quitar todo',
+        alClic = function() if yo.asignar then yo.asignar[bolsa] = nil end end }
+    DF.Herramientas.AbrirMenu(ancla, items)
 end
 
 -- Texto de lo asignado, para la descripción del botón de la bolsa
@@ -1883,7 +1881,7 @@ local function EngancharAsignar(b, bolsa)
         local id = bolsa or self:GetID()
         if boton == 'RightButton' and not CursorHasItem() and db and db.activado
             and (id == 0 or (GetContainerNumSlots(id) or 0) > 0) then
-            Mochila.MenuAsignar(id)
+            Mochila.MenuAsignar(id, self)
             return
         end
         if original then return original(self, boton, ...) end

@@ -179,32 +179,31 @@ Profesiones.Refrescar = Refrescar
 -- Filtros
 
 local function MenuFiltro(ancla)
-    local opciones = { { text = 'Filtros', isTitle = true, notCheckable = true } }
+    local opciones = { { texto = 'Filtros', titulo = true } }
     opciones[#opciones + 1] = {
-        text = 'Solo lo que puedo crear', checked = soloCreables, keepShownOnClick = true,
-        func = function()
+        texto = 'Solo lo que puedo crear', casilla = true, marcado = function() return soloCreables end,
+        alClic = function()
             soloCreables = not soloCreables
             TradeSkillOnlyShowMakeable(soloCreables)
             Profesiones.MarcarPestana(soloCreables and 2 or 1)
         end,
     }
     local function Lista(titulo, ...)
-        local sub = { { text = 'Todas', notCheckable = true, func = function() Profesiones.Filtrar(titulo, 0) end } }
+        local sub = { { texto = 'Todas', alClic = function() Profesiones.Filtrar(titulo, 0) end } }
         for i = 1, select('#', ...) do
             local nombre = select(i, ...)
-            sub[#sub + 1] = { text = nombre, notCheckable = true, func = function() Profesiones.Filtrar(titulo, i) end }
+            sub[#sub + 1] = { texto = nombre, alClic = function() Profesiones.Filtrar(titulo, i) end }
         end
         return sub
     end
     if GetTradeSkillSubClasses then
-        opciones[#opciones + 1] = { text = 'Tipo de objeto', notCheckable = true, hasArrow = true, menuList = Lista('tipo', GetTradeSkillSubClasses()) }
+        opciones[#opciones + 1] = { texto = 'Tipo de objeto', menu = Lista('tipo', GetTradeSkillSubClasses()) }
     end
     if GetTradeSkillInvSlots then
-        opciones[#opciones + 1] = { text = 'Ranura', notCheckable = true, hasArrow = true, menuList = Lista('ranura', GetTradeSkillInvSlots()) }
+        opciones[#opciones + 1] = { texto = 'Ranura', menu = Lista('ranura', GetTradeSkillInvSlots()) }
     end
-    opciones[#opciones + 1] = { text = 'Quitar filtros', notCheckable = true, func = function() Profesiones.Filtrar() end }
-    v.menu = v.menu or CreateFrame('Frame', 'DFProfesionesMenu', v, 'UIDropDownMenuTemplate')
-    EasyMenu(opciones, v.menu, ancla, 0, 0, 'MENU')
+    opciones[#opciones + 1] = { texto = 'Quitar filtros', alClic = function() Profesiones.Filtrar() end }
+    DF.Herramientas.AbrirMenu(ancla, opciones)
 end
 
 function Profesiones.Filtrar(cual, indice)
@@ -273,7 +272,6 @@ end
 
 local function Crear()
     v = CreateFrame('Frame', 'DFProfesiones', UIParent)
-    v.menu = false
     v:SetWidth(ANCHO)
     v:SetHeight(ALTO)
     v:SetScale(db.escala or 1)
