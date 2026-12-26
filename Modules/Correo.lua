@@ -81,7 +81,7 @@ local function VestirMarco(f, cerrar, texto)
     arriba:SetFrameLevel(f:GetFrameLevel() + 12)
     local t = arriba:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     t:SetPoint('TOPLEFT', 58, -6)
-    t:SetPoint('TOPRIGHT', -52, -6)
+    t:SetPoint('TOPRIGHT', -24, -6) -- como en Retail; estos títulos son cortos y no llegan al candado
     t:SetHeight(12)
     t:SetText(texto)
     Mover(cerrar, 'TOPRIGHT', f, 'TOPRIGHT', 4, 4)
