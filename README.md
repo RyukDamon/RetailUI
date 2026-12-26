@@ -34,6 +34,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Mapa en ventana** como en Retail: lista de misiones integrada, buscador, filtros, zoom con la rueda, puntos de mazmorras, transportes, servicios y NPC de las capitales.
 - **Mapas de mazmorras y bandas** con los jefes numerados y sus retratos de la Guía de aventura (incluidas las 50 de Clásico y BC con sus pisos). Cada jefe tiene su página con **botín** por dificultad (con marca BiS para tu clase y rol), **habilidades** por rol e **imagen** del jefe.
 - **Monturas y mascotas**: ventana aparte del personaje, como la de Retail, con la lista y su buscador, el modelo 3D y el botón para montar o invocar; los iconos se arrastran a la barra. Se abre con su botón del micromenú, con Mayús+P (con mascota de combate fuera, Mayús+P abre su pestaña de Personaje) o con `/monturas` y `/mascotas`.
+- **Ventana social** (tecla **O**) como la de Retail: amigos e ignorados, quién, hermandad (chat, lista con ficha de cada miembro, información y registro) y banda (grupos que se cambian arrastrando, comprobar listos y bandas guardadas). Los canales de chat siguen en la ventana clásica, con su pestaña. Se apaga en `/df`.
 - **Guía de aventuras** (en construcción): ventana con las mazmorras y bandas de Clásico, BC y Rasganorte en tarjetas, como la de Retail; cada una tiene su página con los jefes, la ilustración, la descripción y «Mostrar mapa». Va en la misma ventana que el mapa: se abre con Mayús+J o con el botón del libro, al costado.
 - **Vendedor** con el aspecto de Retail: la rueda del ratón pasa de página y un botón vende la chatarra (los objetos grises y los que marques arrastrándolos al botón) y dice cuánto ganaste.
 - **Casa de subastas** (en construcción): buscar y comprar con el aspecto de Retail. Los resultados se agrupan por objeto con su precio más bajo por unidad; al comprar o pujar se ve el total y se comprueba que la subasta sigue siendo la misma. Vender, tus subastas y tus pujas abren por ahora la ventana del juego. Se apaga en `/df`.
@@ -67,6 +68,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 | `/talentos` | Ventana de talentos (también con la tecla **N**) |
 | `/hechizos` | Libro de hechizos (también con la tecla **P**) |
 | `/monturas` · `/mascotas` | Ventana de monturas y mascotas de compañía |
+| `/social` | Ventana social (también con la tecla **O**) |
 | `/guia` | Guía de aventuras (también con **Mayús+J**; se cambia en **Esc → Teclas → Retail UI**) |
 | `/bandas` o `/rui` | Bandas guardadas de todos tus personajes y accesos |
 | `/mochila` | Activa o desactiva la mochila unificada |
@@ -131,6 +133,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **Blizzard Entertainment**: el pergamino de la bandeja de entrada (`Textures\Correo`) es el de Retail, sacado de los archivos del juego (**wago.tools**); las medidas de la ventana y la forma de abrir todas las cartas siguen a las de su interfaz.
 - **Scrap**, de Jaliborc (João Cardoso): la idea del botón que vende la chatarra y de marcar objetos arrastrándolos a él (`Modules\VendedorChatarra.lua`, con código propio).
 - **Blizzard Entertainment**: el arte de la ventana del vendedor (`Textures\Vendedor`: casillas, placas, flechas, franja e iconos de reparar y vender) es el de Retail, sacado de New Era UI, igual que las medidas.
+- **Blizzard Entertainment**: el arte de la ventana social (`Textures\Social`: placa y estandarte de la hermandad, icono del chat, franja de sección y botón de invitar) es el de Retail, sacado de New Era UI, igual que las medidas.
 - **ElvUI**: la idea de recuperar los mensajes enviados con las flechas sin pulsar Alt (`Modules\ChatCorto.lua`, con código propio).
 - **Blizzard Entertainment**: texturas e iconos del juego.
 

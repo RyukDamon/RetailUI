@@ -26,6 +26,7 @@ local NUESTRAS = {
     DFInspeccion = { 'inspeccion', 2 }, DFTalentosInsp = { 'inspeccion', 2 },
     DFProfesiones = { 'profesion', 3 },
     DFBuscador = { 'buscador', 4 }, DFGuia = { 'guia', 4 }, DFColecciones = { 'colecciones', 4 },
+    DFSocial = { 'social', 4 },
     DFDialogo = { 'dialogo', 5 }, DFSubastas = { 'subastas', 5 },
 }
 -- Las del juego que no son «otras» (4)

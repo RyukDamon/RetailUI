@@ -1087,6 +1087,21 @@ options.args.subastas = {
     },
 }
 
+-- Ventana social (Modules\Social*.lua)
+options.args.social = {
+    type = 'group', inline = true, name = 'Ventana social', order = 2.755,
+    args = {
+        activado = {
+            type = 'toggle', width = 'full', order = 1,
+            name = 'Amigos, quién, hermandad y banda como en Retail',
+            desc = 'La ventana de la tecla O. Desactívalo para volver a la ventana clásica.',
+            disabled = function() return not DF.Social end,
+            get = function() return DF.Social and DF.Social.Activo() or false end,
+            set = function(_, v) DF.Social.Cambiar(v) end,
+        },
+    },
+}
+
 -- Vendedor (Modules\Vendedor.lua y VendedorChatarra.lua)
 local function OpcionVendedor(campo, orden, nombre, desc)
     return {
@@ -1218,6 +1233,7 @@ local SECCIONES = {
     { clave = 'mapa', espacios = { 'Mapa' }, activar = 'activado' },
     { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
     { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Contraida', 'Profesiones', 'Dialogo', 'OrdenVentanas' } },
+    { clave = 'social', espacios = { 'Social' }, activar = 'activado' },
     { clave = 'subastas', espacios = { 'Subastas' }, activar = 'activado' },
     { clave = 'vendedor', espacios = { 'Vendedor' }, activar = 'activado' },
     { clave = 'correo', espacios = { 'Correo' }, activar = 'activado' },
