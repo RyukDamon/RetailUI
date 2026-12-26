@@ -212,6 +212,9 @@ Modules\Vendedor.lua
 # Botón para vender la chatarra (necesita Vendedor.lua); se puede quitar
 Modules\VendedorChatarra.lua
 
+# Ventana del instructor como en Retail (profesiones, clase, montar, armas); se puede quitar
+Modules\Instructor.lua
+
 # Banco de hermandad con las casillas de la mochila (necesita Bolsas.lua): por pestaña o todas juntas; se puede quitar
 Modules\BancoHermandad.lua
 # Sus registros y la información de la pestaña, y cambiarle el nombre y el icono; se pueden quitar

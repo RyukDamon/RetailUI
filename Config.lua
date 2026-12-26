@@ -1243,6 +1243,21 @@ options.args.bancoHermandad = {
 }
 
 -----------------------------------
+-- Instructor (Modules\Instructor.lua)
+options.args.instructor = {
+    type = 'group', inline = true, name = 'Instructor', order = 2.79,
+    args = {
+        activado = {
+            type = 'toggle', width = 'full', order = 1, name = 'Usar la ventana del instructor de Retail UI (necesita /reload)',
+            desc = 'Lista con icono, requisitos y coste, el siguiente rango arriba y la barra de la profesión. Desactívalo para volver a la ventana original del juego; los filtros quedan como los tenías.',
+            disabled = function() return not DF.Instructor end,
+            get = function() return DF.Instructor and DF.Instructor.Activo() or false end,
+            set = function(_, v) DF.Instructor.Cambiar(v) end,
+        },
+    },
+}
+
+-----------------------------------
 -- Pestañas desplegables: cada sección va en su propia página del menú (bajo
 -- "Retail UI by Ryuk"), con su Activado arriba y su propio Restablecer.
 
@@ -1260,6 +1275,7 @@ local SECCIONES = {
     { clave = 'vendedor', espacios = { 'Vendedor' }, activar = 'activado' },
     { clave = 'correo', espacios = { 'Correo' }, activar = 'activado' },
     { clave = 'bancoHermandad', espacios = { 'BancoHermandad' }, activar = 'activado' },
+    { clave = 'instructor', espacios = { 'Instructor' }, activar = 'activado' },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
     { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
 }
