@@ -17,11 +17,11 @@ local elegido
 
 local function Menu(d)
     S.Menu(d.nombre, {
-        { text = 'Susurrar', func = function() S.Susurrar(d.nombre) end },
-        { text = 'Invitar a grupo', func = function() S.Invitar(d.nombre) end },
-        { text = 'Añadir a amigos', func = function() AddFriend(d.nombre) end },
-        CanGuildInvite() and not S.Hay(d.hermandad) and { text = 'Invitar a la hermandad', func = function() GuildInvite(d.nombre) end },
-        { text = 'Ignorar', func = function() AddIgnore(d.nombre) end },
+        { texto = 'Susurrar', alClic = function() S.Susurrar(d.nombre) end },
+        { texto = 'Invitar a grupo', alClic = function() S.Invitar(d.nombre) end },
+        { texto = 'Añadir a amigos', alClic = function() AddFriend(d.nombre) end },
+        CanGuildInvite() and not S.Hay(d.hermandad) and { texto = 'Invitar a la hermandad', alClic = function() GuildInvite(d.nombre) end },
+        { texto = 'Ignorar', alClic = function() AddIgnore(d.nombre) end },
     })
 end
 
@@ -102,13 +102,13 @@ local function Columna(clave)
     -- La del medio ofrece qué enseñar, y ordena por ello
     local l = {}
     for i, v in ipairs(VARIABLES) do
-        l[i] = { text = v[2], checked = i == variable, func = function()
+        l[i] = { texto = v[2], opcion = true, marcado = i == variable, alClic = function()
             variable = i
             SortWho(v[1])
             Q.Actualizar()
         end }
     end
-    S.Menu('Mostrar', l)
+    S.Menu('Mostrar', l, p.columnas[2])
 end
 
 -- Buscador grande de Retail: caja negra de borde redondeado con su lupa

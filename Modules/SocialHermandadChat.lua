@@ -61,12 +61,12 @@ end
 
 local function Crear(marco)
     v = marco
-    v.canal = S.Boton(v, CANALES[canal], 120, function()
+    v.canal = S.Boton(v, CANALES[canal], 120, function(self)
         local l = {}
         for i, tipo in ipairs({ 'GUILD', 'OFFICER' }) do
-            l[i] = { text = CANALES[tipo], checked = tipo == canal, func = function() C.Canal(tipo) end }
+            l[i] = { texto = CANALES[tipo], opcion = true, marcado = tipo == canal, alClic = function() C.Canal(tipo) end }
         end
-        S.Menu('Canal', l)
+        S.Menu('Canal', l, self)
     end)
     v.canal:SetPoint('TOPLEFT', 2, -5)
     v.cuenta = S.Texto(v, 'GameFontNormalSmall', 'RIGHT')

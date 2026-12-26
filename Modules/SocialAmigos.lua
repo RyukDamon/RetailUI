@@ -68,14 +68,14 @@ end
 
 local function Menu(a)
     S.Menu(a.nombre, {
-        a.conectado and { text = 'Susurrar', func = function() S.Susurrar(a.nombre) end },
-        a.conectado and { text = 'Invitar a grupo', func = function() S.Invitar(a.nombre) end },
+        a.conectado and { texto = 'Susurrar', alClic = function() S.Susurrar(a.nombre) end },
+        a.conectado and { texto = 'Invitar a grupo', alClic = function() S.Invitar(a.nombre) end },
         -- Recluta a un amigo: traerlo contigo
         a.conectado and CanSummonFriend and CanSummonFriend(a.nombre)
-            and { text = 'Invocar', func = function() SummonFriend(a.nombre) end },
-        { text = 'Cambiar la nota', func = function() Nota(a) end },
-        { text = 'Ignorar', func = function() AddIgnore(a.nombre) end },
-        { text = 'Quitar de amigos', func = function() Quitar(a) end },
+            and { texto = 'Invocar', alClic = function() SummonFriend(a.nombre) end },
+        { texto = 'Cambiar la nota', alClic = function() Nota(a) end },
+        { texto = 'Ignorar', alClic = function() AddIgnore(a.nombre) end },
+        { texto = 'Quitar de amigos', alClic = function() Quitar(a) end },
     })
 end
 
@@ -313,9 +313,9 @@ local function Crear(panel)
     p.estado:SetScript('OnClick', function()
         local l = {}
         for i, e in ipairs(ESTADOS) do
-            l[i] = { text = '|T' .. ESTADO .. e[1] .. ':16|t ' .. e[2], checked = i == p.estado.n, func = function() A.Estado(i) end }
+            l[i] = { texto = '|T' .. ESTADO .. e[1] .. ':16|t ' .. e[2], opcion = true, marcado = i == p.estado.n, alClic = function() A.Estado(i) end }
         end
-        S.Menu('Tu estado', l)
+        S.Menu('Tu estado', l, p.estado)
     end)
     p.estado:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
@@ -340,8 +340,8 @@ local function Crear(panel)
     p.menu:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up')
     p.menu:SetPushedTexture('Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Down')
     p.menu:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight', 'ADD')
-    p.menu:SetScript('OnClick', function()
-        S.Menu('Contactos', { { text = 'Lista de ignorados', func = function() A.Ignorados(not (ig and ig:IsShown())) end } })
+    p.menu:SetScript('OnClick', function(self)
+        S.Menu('Contactos', { { texto = 'Lista de ignorados', alClic = function() A.Ignorados(not (ig and ig:IsShown())) end } }, self)
     end)
     S.Ayuda(p.menu, 'Menú')
 

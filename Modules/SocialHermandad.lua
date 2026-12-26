@@ -140,15 +140,15 @@ end
 function G.Menu(m)
     local yo = m.nombre == UnitName('player')
     S.Menu(m.nombre, {
-        m.conectado and not yo and { text = 'Susurrar', func = function() S.Susurrar(m.nombre) end },
-        m.conectado and not yo and { text = 'Invitar a grupo', func = function() S.Invitar(m.nombre) end },
-        not yo and { text = 'Añadir a amigos', func = function() AddFriend(m.nombre) end },
-        not yo and { text = 'Ignorar', func = function() AddIgnore(m.nombre) end },
-        IsGuildLeader() and not yo and { text = 'Nombrar maestro de la hermandad', func = function()
+        m.conectado and not yo and { texto = 'Susurrar', alClic = function() S.Susurrar(m.nombre) end },
+        m.conectado and not yo and { texto = 'Invitar a grupo', alClic = function() S.Invitar(m.nombre) end },
+        not yo and { texto = 'Añadir a amigos', alClic = function() AddFriend(m.nombre) end },
+        not yo and { texto = 'Ignorar', alClic = function() AddIgnore(m.nombre) end },
+        IsGuildLeader() and not yo and { texto = 'Nombrar maestro de la hermandad', alClic = function()
             local d = StaticPopup_Show('CONFIRM_GUILD_PROMOTE', m.nombre)
             if d then d.data = m.nombre end
         end },
-        yo and { text = IsGuildLeader() and 'Disolver la hermandad' or 'Abandonar la hermandad', func = G.Salir },
+        yo and { texto = IsGuildLeader() and 'Disolver la hermandad' or 'Abandonar la hermandad', alClic = G.Salir },
     })
 end
 

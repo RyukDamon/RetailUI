@@ -39,10 +39,11 @@ local function Dialogo(cual, nombre)
     if d then d.data = nombre end
 end
 
-local function MenuCanal(c)
+-- completar: rellena el que ya está abierto
+local function MenuCanal(c, completar)
     local personal, hayVoz = c.categoria == PERSONAL, IsVoiceChatEnabled() and c.categoria ~= MUNDO
     local l = {}
-    local function Opcion(si, texto, fn) if si then l[#l + 1] = { text = texto, func = fn } end end
+    local function Opcion(si, texto, fn) if si then l[#l + 1] = { texto = texto, alClic = fn } end end
     Opcion(hayVoz and not c.voz and IsDisplayChannelOwner(), 'Activar voz', function() DisplayChannelVoiceOn(c.id) end)
     Opcion(hayVoz and c.voz and not c.vozActiva, 'Chat de voz', function() SetActiveVoiceChannel(c.id) end)
     Opcion(personal and IsDisplayChannelOwner(), 'Establecer contraseña', function() Dialogo('CHANNEL_PASSWORD', c.nombre) end)
@@ -50,7 +51,7 @@ local function MenuCanal(c)
     Opcion(c.categoria == MUNDO and not c.activo, 'Unirse', function() JoinPermanentChannel(c.nombre) end)
     Opcion(c.categoria ~= GRUPO and c.activo, 'Salir', function() LeaveChannelByName(c.nombre) end)
     pedido = { id = c.id, opciones = #l }
-    if #l > 0 then S.Menu(c.nombre, l) end
+    if #l > 0 then S.Menu(c.nombre, l, nil, completar) end
 end
 
 -- El servidor contesta después si eres quien manda en el canal: el menú se completa si sigue abierto
@@ -59,7 +60,7 @@ local function Completar(id)
     local c = Canal(id)
     local antes = pedido.opciones
     if c and c.categoria == PERSONAL and antes < 1 + (IsDisplayChannelOwner() and 1 or 0) + (IsDisplayChannelModerator() and 1 or 0) then
-        MenuCanal(c)
+        MenuCanal(c, true)
     end
 end
 
@@ -71,14 +72,14 @@ local function MenuPersona(d)
     local voz = IsVoiceChatEnabled() and not yo
     local callable = voz and IsDisplayChannelModerator() and GetVoiceStatus(d.nombre)
     S.Menu(d.nombre, {
-        not yo and { text = 'Susurrar', func = function() S.Susurrar(d.nombre) end },
-        voz and (IsMuted(d.nombre) and { text = 'Oír', func = function() DelMute(d.nombre) end }
-            or { text = 'Silenciar', func = function() AddMute(d.nombre) end }),
-        callable and (IsSilenced(d.nombre) and { text = 'Oír en el canal', func = function() ChannelUnSilenceVoice(c.nombre, d.nombre) end }
-            or { text = 'Silenciar en el canal', func = function() ChannelSilenceVoice(c.nombre, d.nombre) end }),
-        manda and not d.ayudante and { text = 'Ascender', func = function() ChannelModerator(c.nombre, d.nombre) end },
-        manda and d.ayudante and { text = 'Degradar', func = function() ChannelUnmoderator(c.nombre, d.nombre) end },
-        manda and { text = 'Hacer dueño', func = function() SetChannelOwner(c.nombre, d.nombre) end },
+        not yo and { texto = 'Susurrar', alClic = function() S.Susurrar(d.nombre) end },
+        voz and (IsMuted(d.nombre) and { texto = 'Oír', alClic = function() DelMute(d.nombre) end }
+            or { texto = 'Silenciar', alClic = function() AddMute(d.nombre) end }),
+        callable and (IsSilenced(d.nombre) and { texto = 'Oír en el canal', alClic = function() ChannelUnSilenceVoice(c.nombre, d.nombre) end }
+            or { texto = 'Silenciar en el canal', alClic = function() ChannelSilenceVoice(c.nombre, d.nombre) end }),
+        manda and not d.ayudante and { texto = 'Ascender', alClic = function() ChannelModerator(c.nombre, d.nombre) end },
+        manda and d.ayudante and { texto = 'Degradar', alClic = function() ChannelUnmoderator(c.nombre, d.nombre) end },
+        manda and { texto = 'Hacer dueño', alClic = function() SetChannelOwner(c.nombre, d.nombre) end },
     })
 end
 

@@ -36,7 +36,7 @@ local BORDE = {
 
 local espacio
 local vestida = false
-local retrato, barra, caja, lista, desplazar, destacada, vacio, menu
+local retrato, barra, caja, lista, desplazar, destacada, vacio
 local filas, datos = {}, {}
 local plegadas, habilidadesPlegadas = {}, {} -- cabeceras que la persona tenía cerradas, por nombre
 local habilidadesLeidas = false
@@ -103,15 +103,13 @@ function I.DevolverFiltros()
 end
 
 local function OpcionesFiltro()
-    for _, d in ipairs(FILTROS) do
+    local l = {}
+    for i, d in ipairs(FILTROS) do
         local tipo = d[1]
-        local info = UIDropDownMenu_CreateInfo()
-        info.text = d[2] .. _G[d[3]] .. '|r'
-        info.checked = GetTrainerServiceTypeFilter(tipo) and 1 or nil
-        info.keepShownOnClick = 1
-        info.func = function() I.CambiarFiltro(tipo) end
-        UIDropDownMenu_AddButton(info)
+        l[i] = { texto = d[2] .. _G[d[3]] .. '|r', casilla = true, alClic = function() I.CambiarFiltro(tipo) end,
+            marcado = function() return GetTrainerServiceTypeFilter(tipo) end }
     end
+    return l
 end
 
 -----------------------------------
@@ -484,7 +482,6 @@ local function CrearCabecera(f)
     barra.texto = borde:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
     barra.texto:SetPoint('CENTER')
 
-    menu = CreateFrame('Frame', 'DFInstructorFiltros', f, 'UIDropDownMenuTemplate')
     local filtro = CreateFrame('Button', nil, f)
     I.BotonFiltro = filtro
     filtro:SetWidth(100); filtro:SetHeight(20)
@@ -505,8 +502,7 @@ local function CrearCabecera(f)
     luz:SetPoint('BOTTOMRIGHT', -3, 3)
     filtro:SetScript('OnClick', function(self)
         PlaySound('igMainMenuOptionCheckBoxOn')
-        UIDropDownMenu_Initialize(menu, OpcionesFiltro, 'MENU')
-        ToggleDropDownMenu(1, nil, menu, self, 0, 0)
+        H.AbrirMenu(self, OpcionesFiltro())
     end)
 end
 

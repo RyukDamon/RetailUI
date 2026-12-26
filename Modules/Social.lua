@@ -161,22 +161,20 @@ function S.Hay(texto) return texto ~= nil and texto ~= '' end
 function S.Susurrar(nombre) if S.Hay(nombre) then ChatFrame_SendTell(nombre) end end
 function S.Invitar(nombre) if S.Hay(nombre) then InviteUnit(nombre) end end
 
--- Menú propio junto al ratón, que se cierra al hacer clic fuera (Menus.lua). No se usa el del juego (UnitPopup): abierto desde un addon deja
--- bloqueadas sus opciones protegidas.
-local menu
-function S.Menu(titulo, opciones)
-    menu = menu or CreateFrame('Frame', 'DFSocialMenu', UIParent, 'UIDropDownMenuTemplate')
-    local l = { { text = titulo, isTitle = true, notCheckable = true } }
+-- Menú con la lista común del addon (Menus.lua): debajo de ancla o, sin ella, junto al ratón. No se
+-- usa el del juego (UnitPopup): abierto desde un addon deja bloqueadas sus opciones protegidas.
+-- cambiar: rellena el que ya está abierto en vez de abrir otro
+local menu, enMenu
+function S.Menu(titulo, opciones, ancla, cambiar)
+    local l = { { texto = titulo, titulo = true } }
     for i = 1, table.maxn(opciones) do -- las que no tocan llegan como nil o false
-        local o = opciones[i]
-        if o then
-            o.notCheckable = o.checked == nil
-            l[#l + 1] = o
-        end
+        if opciones[i] then l[#l + 1] = opciones[i] end
     end
-    H.AbrirMenu(menu, l)
+    if cambiar then menu:Cambiar(l) else menu = H.AbrirMenu(ancla, l, { duena = f }) or menu end
+    enMenu = l
 end
-function S.MenuAbierto() return menu ~= nil and H.MenuAbierto(menu) end
+-- ¿Sigue abierto el último que se pidió?
+function S.MenuAbierto() return menu ~= nil and menu:IsShown() and menu.items == enMenu and true or false end
 
 -- Avisos con texto o de confirmación (uno a la vez)
 local pedido, confirmado

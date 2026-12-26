@@ -97,21 +97,20 @@ function R.Menu(m)
     local grupos = {}
     for g = 1, GRUPOS do
         if g ~= m.grupo and #(R.porGrupo[g] or {}) < PUESTOS then
-            grupos[#grupos + 1] = { text = 'Grupo ' .. g, notCheckable = true, func = function()
-                CloseDropDownMenus()
+            grupos[#grupos + 1] = { texto = 'Grupo ' .. g, alClic = function()
                 R.Mover(m.nombre, g)
             end }
         end
     end
     S.Menu(m.nombre, {
-        not yo and m.conectado and { text = 'Susurrar', func = function() S.Susurrar(m.nombre) end },
-        lider and not yo and { text = 'Nombrar líder', func = function() PromoteToLeader(m.nombre, 1) end },
-        lider and m.rango == 0 and { text = 'Nombrar ayudante', func = function() PromoteToAssistant(m.nombre, 1) end },
-        lider and m.rango == 1 and { text = 'Quitar de ayudante', func = function() DemoteAssistant(m.nombre, 1) end },
-        lider and not m.despoja and { text = 'Nombrar maestro despojador', func = function() SetLootMethod('master', m.nombre, 1) end },
-        manda and #grupos > 0 and { text = 'Mover al grupo', hasArrow = true, menuList = grupos },
-        manda and not yo and m.rango < (lider and 2 or 1) and { text = 'Expulsar de la banda', func = function() R.Expulsar(m.nombre) end },
-        yo and { text = 'Abandonar la banda', func = R.Salir },
+        not yo and m.conectado and { texto = 'Susurrar', alClic = function() S.Susurrar(m.nombre) end },
+        lider and not yo and { texto = 'Nombrar líder', alClic = function() PromoteToLeader(m.nombre, 1) end },
+        lider and m.rango == 0 and { texto = 'Nombrar ayudante', alClic = function() PromoteToAssistant(m.nombre, 1) end },
+        lider and m.rango == 1 and { texto = 'Quitar de ayudante', alClic = function() DemoteAssistant(m.nombre, 1) end },
+        lider and not m.despoja and { texto = 'Nombrar maestro despojador', alClic = function() SetLootMethod('master', m.nombre, 1) end },
+        manda and #grupos > 0 and { texto = 'Mover al grupo', menu = grupos },
+        manda and not yo and m.rango < (lider and 2 or 1) and { texto = 'Expulsar de la banda', alClic = function() R.Expulsar(m.nombre) end },
+        yo and { texto = 'Abandonar la banda', alClic = R.Salir },
     })
 end
 
