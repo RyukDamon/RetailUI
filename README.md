@@ -72,7 +72,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 | `/hechizos` | Libro de hechizos (también con la tecla **P**) |
 | `/monturas` · `/mascotas` | Ventana de monturas y mascotas de compañía |
 | `/social` | Ventana social (también con la tecla **O**) |
-| **Ctrl+clic** en una montura o mascota | Vista previa de su modelo (bolsas, chat, vendedor, subastas, botín) |
+| **Ctrl+clic** en una montura o mascota | Vista previa de su modelo (bolsas, chat, vendedor, subastas, botín); en las bolsas y el banco, también **Mayús+clic derecho** |
 | `/guia` | Guía de aventuras (también con **Mayús+J**; se cambia en **Esc → Teclas → Retail UI**) |
 | `/bandas` o `/rui` | Bandas guardadas de todos tus personajes y accesos |
 | `/mochila` | Activa o desactiva la mochila unificada |

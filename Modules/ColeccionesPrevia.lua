@@ -1,6 +1,7 @@
 -- Vista previa de monturas y mascotas de compañía, como en Retail: Ctrl+clic en su objeto (bolsa,
 -- enlace del chat, vendedor, subastas, botín) abre una ventana pequeña con el modelo. El probador de
--- 3.3.5 solo sirve para equipo, así que con estos objetos no hacía nada.
+-- 3.3.5 solo sirve para equipo, así que con estos objetos no hacía nada. En las bolsas y el banco
+-- también con Mayús+clic derecho.
 -- Qué criatura enseña cada objeto está en Datos\ColeccionesObjetos.lua.
 -- Se puede quitar este archivo (con esos datos): no lo usa nadie más.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -146,4 +147,47 @@ end
 -- Con lo que no es equipo, el probador del juego no hace nada: se añade detrás, sin cambiarlo
 if hooksecurefunc and DressUpItemLink then
     hooksecurefunc('DressUpItemLink', Previa.Abrir)
+end
+
+-----------------------------------
+-- Mayús+clic derecho en las bolsas y el banco (la mochila del addon usa los botones del juego).
+-- Se añade detrás del clic modificado del juego, que no usa ni aprende el objeto; su acción con
+-- esa combinación, engarzar gemas, no hace nada en una montura o mascota y sigue igual en lo demás
+local function Combinacion(boton)
+    return boton == 'RightButton' and IsShiftKeyDown() and not IsControlKeyDown()
+end
+
+if hooksecurefunc and ContainerFrameItemButton_OnModifiedClick then
+    hooksecurefunc('ContainerFrameItemButton_OnModifiedClick', function(self, boton)
+        if Combinacion(boton) then Previa.Abrir(GetContainerItemLink(self:GetParent():GetID(), self:GetID())) end
+    end)
+end
+-- Las casillas del propio banco
+if hooksecurefunc and BankFrameItemButtonGeneric_OnModifiedClick then
+    hooksecurefunc('BankFrameItemButtonGeneric_OnModifiedClick', function(self, boton)
+        if Combinacion(boton) and not self.isBag then
+            Previa.Abrir(GetContainerItemLink(BANK_CONTAINER, self:GetID()))
+        end
+    end)
+end
+
+-- La línea en la ayuda emergente de esos objetos
+local function Pista(tt, enlace)
+    if not Previa.De(enlace) then return end
+    tt:AddLine('Mayús+clic derecho: vista previa', 0.6, 0.6, 0.6)
+    tt:Show()
+end
+
+if hooksecurefunc and GameTooltip and GameTooltip.SetBagItem then
+    hooksecurefunc(GameTooltip, 'SetBagItem', function(tt, bolsa, ranura)
+        Pista(tt, GetContainerItemLink(bolsa, ranura))
+    end)
+    -- Las casillas del banco se describen como huecos del personaje
+    hooksecurefunc(GameTooltip, 'SetInventoryItem', function(tt, unidad, hueco)
+        if not BankButtonIDToInvSlotID then return end
+        local casilla = hueco - BankButtonIDToInvSlotID(1) + 1
+        if unidad == 'player' and casilla >= 1 and casilla <= (NUM_BANKGENERIC_SLOTS or 28) then
+            Pista(tt, GetInventoryItemLink(unidad, hueco))
+        end
+    end)
 end
