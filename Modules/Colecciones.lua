@@ -314,6 +314,7 @@ local function Buscador()
     end)
     e:SetScript('OnEscapePressed', function(self) self:SetText(''); self:ClearFocus() end)
     e:SetScript('OnEnterPressed', function(self) self:ClearFocus() end)
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(e, { pista = e.pista }) end
     return e
 end
 

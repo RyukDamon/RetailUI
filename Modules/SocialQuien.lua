@@ -126,6 +126,7 @@ local function Buscador()
     lupa:SetWidth(14); lupa:SetHeight(14)
     lupa:SetPoint('LEFT', 7, -2)
     lupa:SetVertexColor(0.6, 0.6, 0.6)
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(e, { pista = e.pista, izquierda = 24, margen = 8 }) end
     return e
 end
 

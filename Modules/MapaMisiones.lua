@@ -426,7 +426,7 @@ function Mapa.CrearPanel(nivel)
     caja:SetPoint('RIGHT', p.titulo, 'LEFT', -12, 0)
     caja:SetHeight(20)
     caja:SetAutoFocus(false)
-    caja:SetTextInsets(16, 16, 0, 0)
+    caja:SetTextInsets(16, 0, 0, 0)
     caja:SetFontObject(GameFontHighlightSmall)
     local lupa = caja:CreateTexture(nil, 'OVERLAY')
     lupa:SetTexture('Interface\\Common\\UI-Searchbox-Icon')
@@ -436,22 +436,14 @@ function Mapa.CrearPanel(nivel)
     caja.aviso = caja:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
     caja.aviso:SetPoint('LEFT', 17, 0)
     caja.aviso:SetText('Buscar: misión, objetivo o zona')
-    local borrar = CreateFrame('Button', nil, caja)
-    borrar:SetWidth(14); borrar:SetHeight(14)
-    borrar:SetPoint('RIGHT', -3, 0)
-    borrar:SetNormalTexture('Interface\\FriendsFrame\\ClearBroadcastIcon')
-    borrar:SetScript('OnClick', function() caja:SetText(''); caja:ClearFocus() end)
-    borrar:Hide()
     caja:SetScript('OnTextChanged', function(self)
         local t = strtrim(self:GetText() or '')
         if t == '' then
             Mapa.busqueda = nil
             if not self:HasFocus() then self.aviso:Show() end
-            borrar:Hide()
         else
             Mapa.busqueda = strlower(t)
             self.aviso:Hide()
-            borrar:Show()
         end
         p:Pedir()
     end)
@@ -460,6 +452,7 @@ function Mapa.CrearPanel(nivel)
         if (self:GetText() or '') == '' then self.aviso:Show() end
     end)
     caja:SetScript('OnEscapePressed', function(self) self:ClearFocus() end)
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(caja, { pista = caja.aviso, izquierda = 16 }) end
     caja:SetScript('OnEnterPressed', function(self) self:ClearFocus() end)
     p.buscar = caja
 

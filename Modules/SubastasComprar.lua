@@ -496,6 +496,7 @@ local function Crear(marco)
     end)
     f.texto:SetScript('OnEnterPressed', function() C.Buscar() end)
     f.texto:SetScript('OnEscapePressed', function(self) self:ClearFocus() end)
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(f.texto, { pista = f.texto.pista }) end
     CrearCategorias()
     CrearFiltros()
 

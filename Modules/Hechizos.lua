@@ -566,6 +566,7 @@ local function CrearVentana()
         pagina = 1
         Dibujar() -- en combate queda pendiente y se aplica al salir
     end)
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(buscar, { pista = pista }) end
     v.buscar, v.pista = buscar, pista
 
     -- Las hojas del libro

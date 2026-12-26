@@ -407,6 +407,7 @@ local function Crear()
         SetTradeSkillItemNameFilter(t)
         FauxScrollFrame_SetOffset(v.desplazar, 0)
     end)
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(v.buscar, { pista = v.buscar.ayuda, tapa = lupa }) end
 
     -- Filtro
     local filtro = CreateFrame('Button', nil, v, 'UIPanelButtonTemplate')

@@ -229,6 +229,7 @@ local function CrearLista(v)
         v.lista:Arriba()
         G.Actualizar()
     end
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(v.buscar, { pista = v.buscar.pista }) end
     v.cuenta = S.Texto(v, 'GameFontNormalSmall', 'RIGHT')
     v.cuenta:SetPoint('RIGHT', v.buscar, 'LEFT', -14, 0)
     v.columnas = S.Columnas(v, COLUMNAS, function(clave)

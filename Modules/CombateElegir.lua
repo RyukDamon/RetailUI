@@ -542,6 +542,7 @@ local function Crear()
         self:ClearFocus()
         ventana.resultados:Hide()
     end)
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(caja) end
     ventana:SetScript('OnHide', function() ventana.resultados:Hide() end)
     local agregar = DF.Herramientas.BotonTexto(ventana, 'Agregar', 80, Escrito)
     agregar:SetPoint('TOPLEFT', 346, -461)

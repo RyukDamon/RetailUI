@@ -416,3 +416,39 @@ function H.BotonTexto(padre, texto, ancho, alClic, ayuda)
     end
     return b
 end
+
+-- La x de los buscadores (como en Retail): sale solo si hay algo escrito y, al pulsarla,
+-- borra, quita el foco y vuelve el texto gris de ayuda. Llamar después de los SetScript del
+-- cuadro. op (todo opcional):
+--   pista: el texto gris que reaparece          izquierda: margen que ya tenía el texto
+--   margen: separación del borde derecho        tapa: dibujo del final que la x sustituye
+function H.Borrador(caja, op)
+    op = op or {}
+    local margen = op.margen or 3
+    local x = CreateFrame('Button', nil, caja)
+    x:SetWidth(14)
+    x:SetHeight(14)
+    x:SetPoint('RIGHT', -margen, 0)
+    x:SetNormalTexture('Interface\\FriendsFrame\\ClearBroadcastIcon')
+    x:SetHighlightTexture('Interface\\FriendsFrame\\ClearBroadcastIcon', 'ADD')
+    local function Ver()
+        local hay = (caja:GetText() or '') ~= ''
+        if hay then x:Show() else x:Hide() end
+        if op.tapa then
+            if hay then op.tapa:Hide() else op.tapa:Show() end
+        end
+    end
+    x:SetScript('OnClick', function()
+        PlaySound('igMainMenuOptionCheckBoxOn')
+        caja:SetText('')
+        caja:ClearFocus()
+        if op.pista then op.pista:Show() end
+        Ver()
+    end)
+    caja:HookScript('OnTextChanged', Ver)
+    -- Lo escrito no llega a meterse debajo de la x
+    caja:SetTextInsets(op.izquierda or 0, margen + 15, 0, 0)
+    caja.borrar = x
+    Ver()
+    return x
+end

@@ -1163,7 +1163,6 @@ local function CrearBuscador(v, nombre, derecha)
         local t = self:GetText()
         if t ~= '' then self.ayuda:Hide() end
         local function Aplicar(w)
-            if t == '' then w.buscar.borrar:Hide() else w.buscar.borrar:Show() end
             w:AplicarFiltro(t:lower())
         end
         Aplicar(v)
@@ -1176,23 +1175,7 @@ local function CrearBuscador(v, nombre, derecha)
         end
     end)
     v.buscar = buscar
-
-    -- La x al final del buscador (como en Retail): borra lo escrito de una vez
-    local borrar = CreateFrame('Button', nil, buscar)
-    borrar:SetWidth(14)
-    borrar:SetHeight(14)
-    borrar:SetPoint('RIGHT', -3, 0)
-    borrar:SetNormalTexture('Interface\\FriendsFrame\\ClearBroadcastIcon')
-    borrar:SetHighlightTexture('Interface\\FriendsFrame\\ClearBroadcastIcon', 'ADD')
-    borrar:SetScript('OnClick', function()
-        PlaySound('igMainMenuOptionCheckBoxOn')
-        buscar:SetText('')
-        buscar:ClearFocus()
-        buscar.ayuda:Show()
-    end)
-    borrar:Hide()
-    buscar.borrar = borrar
-    buscar:SetTextInsets(0, 18, 0, 0)
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(buscar, { pista = buscar.ayuda }) end
     conBuscador[#conBuscador + 1] = v
     return buscar
 end

@@ -343,6 +343,7 @@ local function Crear()
     v.buscar:SetAutoFocus(false)
     v.buscar:SetScript('OnTextChanged', function() v.pagina = 1; Dibujar() end)
     v.buscar:SetScript('OnEscapePressed', function(self) self:ClearFocus() end)
+    if DF.Herramientas.Borrador then DF.Herramientas.Borrador(v.buscar) end
     local lupa = v:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
     lupa:SetPoint('LEFT', v.buscar, 'RIGHT', 8, 0)
     lupa:SetText('Buscar (retratos: nombre del jefe; iconos: en inglés)')
