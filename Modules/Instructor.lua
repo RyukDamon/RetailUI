@@ -249,14 +249,29 @@ local function PintarFila(b, i)
     b.indice = i
     b.icono:SetTexture(GetTrainerServiceIcon(i) or 'Interface\\Icons\\INV_Misc_QuestionMark')
     b.icono:SetDesaturated(tipo == 'unavailable' and 1 or nil)
-    Mostrar(b.apagada, tipo == 'unavailable')
+    -- Lo no disponible, icono gris y fondo rojizo; lo ya conocido, en color pero apagado y con
+    -- letra gris, para que destaque lo que se puede aprender
+    local sabida = tipo == 'used'
+    local elegida = ClassTrainerFrame.selectedService and GetTrainerSelectionIndex() == i
+    local luz = sabida and 0.5 or 1
+    b.icono:SetVertexColor(luz, luz, luz)
+    if sabida then b.apagada:SetTexture(0.4, 0.4, 0.4, 1) else b.apagada:SetTexture(0.65, 0.5, 0.5, 1) end
+    Mostrar(b.apagada, sabida or tipo == 'unavailable')
+    if sabida then
+        local gris = elegida and 0.85 or 0.55 -- sobre el dorado, más claro para que se lea
+        b.nombre:SetTextColor(gris, gris, gris)
+        b.detalle:SetTextColor(gris, gris, gris)
+    else
+        b.nombre:SetTextColor(1, 0.82, 0)
+        b.detalle:SetTextColor(1, 1, 1)
+    end
     local coste = tipo ~= 'used' and GetTrainerServiceCost(i) or 0
     if coste > 0 then
         b.coste:SetText((GetMoney() >= coste and '' or '|cffff2020') .. GetCoinTextureString(coste))
     else
         b.coste:SetText('')
     end
-    b.nombre:SetText((nombre or UNKNOWN) .. (rango and rango ~= '' and (' |cffb0a080(%s)|r'):format(rango) or ''))
+    b.nombre:SetText((nombre or UNKNOWN) .. (rango and rango ~= '' and (sabida and ' (%s)' or ' |cffb0a080(%s)|r'):format(rango) or ''))
     b.nombre:SetWidth(b:GetWidth() - 60 - (coste > 0 and b.coste:GetStringWidth() + 4 or 0))
     b.detalle:SetWidth(b:GetWidth() - 56)
     if tipo == 'used' then
@@ -265,7 +280,7 @@ local function PintarFila(b, i)
         local pide = I.Requisitos(i)
         b.detalle:SetText(pide ~= '' and REQUIRES_LABEL .. ' ' .. pide or '')
     end
-    Mostrar(b.elegida, ClassTrainerFrame.selectedService and GetTrainerSelectionIndex() == i)
+    Mostrar(b.elegida, elegida)
     b:Show()
 end
 
@@ -393,9 +408,8 @@ local function CrearFila(padre)
     local b = CreateFrame('Button', nil, padre)
     b:SetHeight(FILA)
     b:SetWidth(SIN_BARRA)
-    -- Lo que no se puede aprender: el pergamino, más oscuro y rojizo
+    -- Oscurece el pergamino de lo no disponible y de lo ya conocido (PintarFila pone el color)
     b.apagada = b:CreateTexture(nil, 'BACKGROUND')
-    b.apagada:SetTexture(0.65, 0.5, 0.5, 1)
     b.apagada:SetBlendMode('MOD')
     b.apagada:SetPoint('TOPLEFT', 2, -2)
     b.apagada:SetPoint('BOTTOMRIGHT', -2, 2)
