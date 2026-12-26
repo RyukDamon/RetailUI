@@ -29,6 +29,9 @@ local NUESTRAS = {
     DFSocial = { 'social', 4 },
     DFDialogo = { 'dialogo', 5 }, DFSubastas = { 'subastas', 5 },
 }
+-- Para las que otro módulo vuelve nuestras (el probador)
+function Orden.Nuestra(nombre, grupo, lugar) NUESTRAS[nombre] = { grupo, lugar } end
+
 -- Las del juego que no son «otras» (4)
 local DEL_JUEGO = {
     CharacterFrame = 1, SpellBookFrame = 1, PlayerTalentFrame = 1,

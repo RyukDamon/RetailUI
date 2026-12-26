@@ -183,6 +183,8 @@ Modules\GuiaPortada.lua
 Modules\MapaGuia.lua
 
 # Ventana de monturas y mascotas de compañía (/monturas, /mascotas); se puede quitar
+# Probador como en Retail (la ventana del juego vestida); se puede quitar, con Textures\Probador
+Modules\Probador.lua
 Modules\Colecciones.lua
 # Vista previa con Ctrl+clic en el objeto de una montura o mascota; se puede quitar
 Datos\ColeccionesObjetos.lua
