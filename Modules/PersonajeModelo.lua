@@ -64,6 +64,12 @@ function Modelo.Mover(m, lado, alto)
     return d[1], d[2]
 end
 
+-- Cuánto está acercado, movido de lado y de alto
+function Modelo.Estado(m)
+    local d = mov[m] or { 0, 0 }
+    return zoom[m] or 0, d[1], d[2]
+end
+
 -- De frente y sin acercar (o acercado lo que se diga)
 function Modelo.Reiniciar(m, acercar)
     if not m then return end

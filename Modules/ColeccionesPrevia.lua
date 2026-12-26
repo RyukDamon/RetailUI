@@ -54,6 +54,26 @@ local function Revisar(self, pasado)
     end
 end
 
+-- El marco de cada criatura, que se reutiliza. No se limpia uno para cargar otra (a la ventana del
+-- juego no le hace falta y quizá sea lo que dejaba a los gnomos en blanco), así que con un solo marco
+-- quedaría la ruta del modelo anterior y no se sabría si la nueva cargó
+local function Modelo(criatura)
+    local m = f.modelos[criatura]
+    if not m then
+        m = CreateFrame('DressUpModel', nil, f.caja)
+        m:SetPoint('TOPLEFT', 6, -6)
+        m:SetPoint('BOTTOMRIGHT', -6, 6)
+        m:SetFrameLevel(f.sinModelo:GetFrameLevel() + 2)
+        if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(m) end
+        f.modelos[criatura] = m
+    end
+    if f.modelo and f.modelo ~= m then f.modelo:Hide() end
+    f.modelo = m
+    m.criatura = criatura
+    m:Show()
+    return m
+end
+
 local function Crear()
     if f then return f end
     f = CreateFrame('Frame', 'DFColeccionesPrevia', UIParent)
@@ -87,11 +107,7 @@ local function Crear()
     f.aviso:SetWidth(ANCHO - 60)
     f.aviso:SetText('Tu cliente aún no conoce este modelo.')
 
-    f.modelo = CreateFrame('PlayerModel', 'DFColeccionesPreviaModelo', f.caja)
-    f.modelo:SetPoint('TOPLEFT', 6, -6)
-    f.modelo:SetPoint('BOTTOMRIGHT', -6, 6)
-    f.modelo:SetFrameLevel(f.sinModelo:GetFrameLevel() + 2)
-    if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(f.modelo) end
+    f.modelos = {} -- uno por criatura (ver Modelo)
 
     f.nombre = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     f.nombre:SetPoint('TOPLEFT', 66, -34)
@@ -129,10 +145,9 @@ function Previa.Abrir(enlace)
     if LaTienes(tipo, criatura) then f.tienes:Show() else f.tienes:Hide() end
     f:Show()
 
-    local m = f.modelo
+    local m = Modelo(criatura)
     f.sinModelo:Show()
     f.aviso:Hide()
-    if m.ClearModel then m:ClearModel() end
     m:SetCreature(criatura)
     local Col = DF.Colecciones
     if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(m, Col and Col.Encuadre(criatura, tipo) or 0) end

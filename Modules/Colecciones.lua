@@ -171,7 +171,7 @@ local function PintarModelo(c)
     m:Show()
     if m.criatura == c.criatura then return end
     m.criatura = c.criatura
-    if m.ClearModel then m:ClearModel() end
+    -- Como la ventana del juego, sin ClearModel antes
     m:SetCreature(c.criatura)
     if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(m, Col.Encuadre(c.criatura, tipo)) end
     m.rotation = GIRO
@@ -385,7 +385,8 @@ local function Crear()
     f.derecha:SetPoint('BOTTOMRIGHT', -8, 34)
     H.Interior(f.derecha, true)
 
-    f.modelo = CreateFrame('PlayerModel', 'DFColeccionesModelo', f.derecha)
+    -- DressUpModel, el mismo tipo que usa el juego para las monturas y mascotas
+    f.modelo = CreateFrame('DressUpModel', 'DFColeccionesModelo', f.derecha)
     f.modelo:SetPoint('TOPLEFT', 6, -60)
     f.modelo:SetPoint('BOTTOMRIGHT', -6, 6)
     if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(f.modelo) end
