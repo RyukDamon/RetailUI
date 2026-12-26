@@ -43,6 +43,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Mascota de combate** (cazador, brujo y quien tenga mascota): pestaña de Personaje, sin la ventana clásica, con su modelo 3D, nombre, nivel y familia, la felicidad y la experiencia del cazador, atributos, daño y resistencias, y los botones para renombrarla o abandonarla cuando el juego lo permite (fuera de combate). La pestaña solo aparece con la mascota fuera.
 - **Inspección** en su propia ventana, al lado de la tuya: equipo en fichas, modelo, hermandad, GearScore y sus talentos (con su código para copiarlos).
 - **Libro de hechizos** con el arte y el tamaño de Retail.
+- **Diálogo y misiones de los NPC** en una ventana de piedra oscura: la charla, la lista de misiones, el detalle, lo que piden y la recompensa. Se apaga en `/df` y vuelven las ventanas del juego.
 - **Buscador de grupo** como en Retail: mazmorras y JcJ en una sola ventana, con el reloj de la espera y del desertor.
 - **Talentos** con los fondos de cada especialización, los tres árboles juntos, glifos (un glifo usado desde las bolsas abre esa página), doble especialización y **códigos para importar/exportar** (formato de la calculadora de Wowhead).
 - **Profesiones** con lista de recetas, búsqueda, filtros y materiales.
@@ -110,7 +111,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **Filtro de botín** (`Datos\BotinClases.lua`): a qué clase y rama le sirve cada objeto se calculó con las estadísticas de la base de objetos de **AzerothCore** (`item_template`, GPL v2); para abalorios y reliquias, con **ClassLoot** (Pneumatus), que trae la lista de botín por clase de **Kaliban** (wow-loot.com); la marca «BiS» sale de los equipos por fase de **WoWSims** (wowsims/wotlk, MIT).
 - **RyukMonedas**, de Ryuk, basado en FrostWatch, TriumphWatch y ShardWatch, de Auz: el reparto de monedas entre los personajes de la cuenta (`Modules\MonedasCuenta.lua`).
 - **RetailUI**, de Dmitriy (licencia MIT): la cabecera, las barras y los botones del seguimiento de misiones (`Textures\Seguimiento`), y las runas, los puntos de combo y los iconos de rol (`Textures\Extra`).
-- **DialogUI (WotLK)**, de José López (Sxus) y Bset (licencia MIT): las hojas de pergamino del libro de hechizos (`Textures\Libro`).
+- **DialogUI (WotLK)**, de José López (Sxus) y Bset (licencia MIT): las hojas de pergamino del libro de hechizos (`Textures\Libro`), y el aspecto, los botones y los iconos de la ventana de diálogo y misiones de los NPC (`Textures\Dialogo`; el código de `Modules\Dialogo.lua` es propio).
 - **New Era UI**, de Ashgaroth: referencia de aspecto del mapa; de allí salen las texturas del registro de misiones de Retail que usa el panel del mapa (`Textures\Mapa`), y el borde de metal y los recuadros interiores de las ventanas (`Textures\Marco`); todo es arte de Blizzard.
 - **ModernMapMarkers**, de Drakensangs: las posiciones de las entradas de mazmorras y bandas, los jefes de mundo y los transportes del mapa (`Datos\MapaPuntos.lua`). Los iconos de los puntos del mapa (`Textures\Mapa\Puntos`) son arte de Blizzard sacado de New Era UI.
 - **AtlasMajorCities Enhanced** (GPL v2), complemento de Atlas: los nombres, títulos y posiciones de los NPC de las capitales (`Datos\NPCsCiudades.lua`).

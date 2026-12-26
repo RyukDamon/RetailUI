@@ -161,6 +161,8 @@ Modules\TalentosJcJ.lua
 Modules\Inspeccion.lua
 Modules\Hechizos.lua
 Modules\Profesiones.lua
+# Hablar con los NPC: charla, misiones y recompensas en una ventana; se puede quitar
+Modules\Dialogo.lua
 # Orden de las ventanas de izquierda a derecha, y el candado para soltarlas; se puede quitar
 Modules\OrdenVentanas.lua
 # Buscador de grupo como en Retail: mazmorras y JcJ en una ventana, con el arte de Retail; se puede quitar

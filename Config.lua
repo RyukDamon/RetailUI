@@ -641,6 +641,31 @@ local options = {
                 },
             },
         },
+        dialogo = {
+            type = 'group',
+            inline = true,
+            name = 'Diálogo y misiones de los NPC',
+            order = 2.746,
+            args = {
+                activado = {
+                    type = 'toggle',
+                    name = 'Usar la ventana de diálogo de Retail UI',
+                    desc = 'Lo que dicen los NPC, sus misiones y las recompensas en una ventana de piedra oscura. Desactívalo para volver a las ventanas originales del juego.',
+                    width = 'full',
+                    order = 1,
+                    get = function() local t = DF.Dialogo and DF.Dialogo.Ajustes(); return t and t.activado end,
+                    set = function(_, v) if DF.Dialogo then DF.Dialogo.Cambiar('activado', v and true or false) end end,
+                },
+                escala = {
+                    type = 'range',
+                    name = 'Tamaño de la ventana',
+                    min = 0.6, max = 1.3, step = 0.05, isPercent = true,
+                    order = 2,
+                    get = function() local t = DF.Dialogo and DF.Dialogo.Ajustes(); return t and t.escala or 1 end,
+                    set = function(_, v) if DF.Dialogo then DF.Dialogo.Cambiar('escala', v) end end,
+                },
+            },
+        },
         profesiones = {
             type = 'group',
             inline = true,
@@ -1029,6 +1054,7 @@ Juntar('ventanas', 'personaje', 'Personaje', 1)
 Juntar('ventanas', 'hechizos', 'Libro de hechizos', 2)
 Juntar('ventanas', 'talentos', 'Talentos', 3)
 Juntar('ventanas', 'profesiones', 'Profesiones', 4)
+Juntar('ventanas', 'dialogo', 'Diálogo y misiones de los NPC', 5)
 
 -- Chat: el chat corto y el chat del addon juntos
 options.args.chat.args.modulo = {
@@ -1120,7 +1146,7 @@ local SECCIONES = {
     { clave = 'mochila', espacios = { 'Bolsas' }, activar = 'unica' },
     { clave = 'mapa', espacios = { 'Mapa' }, activar = 'activado' },
     { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
-    { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Contraida', 'Profesiones', 'OrdenVentanas' } },
+    { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Contraida', 'Profesiones', 'Dialogo', 'OrdenVentanas' } },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
     { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
 }
