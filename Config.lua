@@ -1065,6 +1065,28 @@ options.args.chat.args.modulo = {
     set = function(_, v) DF:SetModuleEnabled('Chat', v) end,
 }
 
+-- Casa de subastas (Modules\Subastas*.lua)
+options.args.subastas = {
+    type = 'group', inline = true, name = 'Casa de subastas', order = 2.765,
+    args = {
+        activado = {
+            type = 'toggle', width = 'full', order = 1,
+            name = 'Usar la casa de subastas de Retail UI',
+            desc = 'Buscar y comprar con el aspecto de Retail: resultados por objeto y precio por unidad. Desactívalo para volver a la ventana original del juego.',
+            disabled = function() return not DF.Subastas end,
+            get = function() local a = DF.Subastas and DF.Subastas.Ajustes(); return a and a.activado or false end,
+            set = function(_, v) DF.Subastas.Cambiar('activado', v and true or false) end,
+        },
+        escala = {
+            type = 'range', order = 2, name = 'Tamaño de la ventana',
+            min = 0.6, max = 1.3, step = 0.05, isPercent = true,
+            disabled = function() return not DF.Subastas end,
+            get = function() local a = DF.Subastas and DF.Subastas.Ajustes(); return a and a.escala or 1 end,
+            set = function(_, v) DF.Subastas.Cambiar('escala', v) end,
+        },
+    },
+}
+
 -- Vendedor (Modules\Vendedor.lua y VendedorChatarra.lua)
 local function OpcionVendedor(campo, orden, nombre, desc)
     return {
@@ -1196,6 +1218,7 @@ local SECCIONES = {
     { clave = 'mapa', espacios = { 'Mapa' }, activar = 'activado' },
     { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
     { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Contraida', 'Profesiones', 'Dialogo', 'OrdenVentanas' } },
+    { clave = 'subastas', espacios = { 'Subastas' }, activar = 'activado' },
     { clave = 'vendedor', espacios = { 'Vendedor' }, activar = 'activado' },
     { clave = 'correo', espacios = { 'Correo' }, activar = 'activado' },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
