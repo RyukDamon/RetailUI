@@ -99,7 +99,7 @@ local function AlProbar(enlace)
     if propio or not enlace then return end
     if type(enlace) == 'number' then enlace = 'item:' .. enlace end
     local hueco, lugar = HuecoDe(enlace)
-    if not hueco then return end
+    if not hueco then Probador.Equipo() return end
     puestos[hueco], quitados[hueco] = enlace, nil
     if hueco == 'MainHand' or hueco == 'SecondaryHand' then puestos.Ranged = nil end
     if lugar == 'INVTYPE_2HWEAPON' then
@@ -108,6 +108,7 @@ local function AlProbar(enlace)
         local arma = Pieza('MainHand')
         if arma and select(2, HuecoDe(arma)) == 'INVTYPE_2HWEAPON' then quitados.MainHand = true end
     end
+    Probador.Equipo() -- si se veía una montura, vuelve el personaje
 end
 
 -- Quitar o reponer una pieza
@@ -200,7 +201,10 @@ end
 -----------------------------------
 -- Vista
 
-function Probador.Modelo() return DressUpModel end
+function Probador.Modelo()
+    if f and f.criatura then return f.criatura.modelo end
+    return DressUpModel
+end
 
 local function Girar(cuanto)
     local m = Probador.Modelo()
@@ -215,7 +219,11 @@ local function Acercar(cuanto)
 end
 
 local function Centrar()
-    if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(DressUpModel) end
+    if f.criatura then
+        f.criatura.Centrar()
+    elseif DF.PersonajeModelo then
+        DF.PersonajeModelo.Reiniciar(DressUpModel)
+    end
 end
 
 local VISTA = {
@@ -244,6 +252,53 @@ local function Fondo()
     f.fondo:SetTexture(RUTA .. clase:lower())
     f.fondo:SetTexCoord(x / 512, (x + vw) / 512, y / 512, (y + vh) / 512)
     f.fondo:Show()
+end
+
+-----------------------------------
+-- Monturas y mascotas: en el mismo recuadro, en lugar del personaje (las pone ColeccionesPrevia.lua)
+
+-- Quita lo de la criatura y deja las cosas del equipo, sin tocar el modelo
+local function SinCriatura()
+    if not (f and f.criatura) then return false end
+    local marco = f.criatura
+    f.criatura = nil
+    marco:Hide()
+    DressUpModel:Show()
+    DressUpFrameResetButton:Show()
+    f.botonLista:Show()
+    return true
+end
+
+function Probador.Caja() return f and f.caja end
+
+function Probador.Abrir()
+    if not DressUpFrame:IsShown() then
+        DressUpFrame:Show()
+        DressUpModel:SetUnit('player')
+    end
+end
+
+function Probador.Criatura(marco, icono)
+    Probador.Abrir()
+    f.criatura = marco
+    DressUpModel:Hide()
+    DressUpFrameResetButton:Hide()
+    f.botonLista:Hide()
+    f.lista:Hide()
+    DressUpFrame:SetHitRectInsets(0, 0, 0, 0)
+    marco:Show()
+    if f.retrato then SetPortraitToTexture(f.retrato, icono) end
+end
+
+-- De vuelta al personaje, con lo que ya se le había probado
+function Probador.Equipo()
+    if not SinCriatura() then return end
+    if f.retrato then SetPortraitTexture(f.retrato, 'player') end
+    propio = true
+    DressUpModel:SetUnit('player')
+    propio = false
+    if desnudo or next(puestos) or next(quitados) then Repetir() end
+    MostrarLista()
 end
 
 -----------------------------------
@@ -362,6 +417,7 @@ local function Vestir()
     d:HookScript('OnHide', function(self)
         if self:IsShown() then return end
         Olvidar()
+        if SinCriatura() then MostrarLista() end
     end)
     d:RegisterEvent('UNIT_INVENTORY_CHANGED')
     d:SetScript('OnEvent', function(self, _, unidad) if unidad == 'player' and self:IsShown() then PintarLista() end end)
