@@ -10,8 +10,11 @@ local R = {}
 S.Banda = R
 
 local GRUPOS, PUESTOS = 8, 5
-local ANCHO_G, ALTO_G, FILA = 181, 84, 13
-local X, Y = 8, 58                     -- donde empieza el primer grupo
+-- Medidas del juego, las mismas de Retail: marco del grupo y puesto
+local ANCHO_G, ALTO_G, ANCHO, FILA = 162, 80, 156, 14
+local X, Y = 20, 56                    -- donde empieza el primer grupo
+local COLUMNA, HILERA = 179, 95        -- de un grupo al de al lado y al de abajo
+local PLACA = 'Interface\\RaidFrame\\UI-RaidFrame-GroupButton'
 local DURA = 8                         -- segundos que se ve el resultado de los preparados
 local LISTO = 'Interface\\RaidFrame\\ReadyCheck-'
 local ICONO = 'Interface\\GroupFrame\\UI-Group-'
@@ -20,6 +23,10 @@ local p
 local puestos = {}                     -- [grupo][puesto] = botón
 local listos, borrar = {}, nil         -- [nombre] = resultado de la comprobación
 local arrastrado                       -- botón que se está arrastrando
+
+-- Lugar de un grupo, y de un puesto dentro de su grupo
+local function LugarGrupo(g) return ((g - 1) % 2) * COLUMNA, -math.floor((g - 1) / 2) * HILERA end
+local function LugarPuesto(n) return 3, -3 - (n - 1) * (FILA + 1) end
 
 local function EnBanda() return (GetNumRaidMembers() or 0) > 0 end
 local function Manda() return (IsRaidLeader() or IsRaidOfficer()) and true or false end
@@ -40,8 +47,49 @@ function R.Leer()
     return l
 end
 
+-- Función de cada uno: la que eligió en el buscador de grupo o, si no hay, la que dicen sus
+-- talentos (LibGroupTalents, de los marcos de banda). El juego no la da de otra forma, y los
+-- talentos solo se leen de cerca: quien falta por leer se cuenta aparte, sin inventarlo
+local POR_TALENTOS = { tank = 'TANK', healer = 'HEALER', melee = 'DAMAGER', caster = 'DAMAGER' }
+function R.Funcion(unidad)
+    if UnitGroupRolesAssigned then
+        local tanque, sanador, dano = UnitGroupRolesAssigned(unidad)
+        if type(tanque) == 'string' then -- hay servidores que la dan como texto
+            if tanque == 'TANK' or tanque == 'HEALER' or tanque == 'DAMAGER' then return tanque end
+        elseif tanque or sanador or dano then
+            return tanque and 'TANK' or sanador and 'HEALER' or 'DAMAGER'
+        end
+    end
+    local T = LibStub('LibGroupTalents-1.0', true)
+    return T and T.GetUnitRole and POR_TALENTOS[T:GetUnitRole(unidad) or ''] or nil
+end
+
 -----------------------------------
 -- Acciones
+
+-- «Todos» de Retail: aquí no hay una orden única, se nombra o se quita a cada uno
+local function TodosAyudantes(miembros)
+    local hay = false
+    for _, m in ipairs(miembros) do
+        if m.rango == 0 then return false end
+        hay = hay or m.rango == 1
+    end
+    return hay
+end
+
+function R.Todos()
+    if not IsRaidLeader() then return end
+    local quitar = TodosAyudantes(R.Leer())
+    S.Confirmar(quitar and '¿Quitar el puesto de ayudante a toda la banda?' or '¿Nombrar ayudante a toda la banda?', function()
+        for _, m in ipairs(R.Leer()) do
+            if quitar and m.rango == 1 then
+                DemoteAssistant(m.nombre, 1)
+            elseif not quitar and m.rango == 0 then
+                PromoteToAssistant(m.nombre, 1)
+            end
+        end
+    end)
+end
 
 function R.Menu(m)
     local yo = m.nombre == UnitName('player')
@@ -96,7 +144,7 @@ local fantasma
 local function Fantasma()
     if fantasma then return fantasma end
     fantasma = CreateFrame('Frame', nil, UIParent)
-    fantasma:SetWidth(ANCHO_G - 12); fantasma:SetHeight(FILA + 6)
+    fantasma:SetWidth(ANCHO); fantasma:SetHeight(FILA + 6)
     fantasma:SetFrameStrata('TOOLTIP')
     H.MaterialFino(fantasma)
     fantasma.nombre = S.Texto(fantasma, 'GameFontNormalSmall')
@@ -164,29 +212,42 @@ local function Ayuda(b)
     GameTooltip:Show()
 end
 
-local function Puesto(marco, g, n)
+local function Puesto(marco, n)
     local b = CreateFrame('Button', nil, marco)
-    b:SetWidth(ANCHO_G - 10); b:SetHeight(FILA)
-    b:SetPoint('TOPLEFT', 5, -16 - (n - 1) * FILA)
+    b:SetWidth(ANCHO); b:SetHeight(FILA)
+    b:SetPoint('TOPLEFT', LugarPuesto(n))
     b:SetFrameLevel(marco:GetFrameLevel() + 3)
-    b:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight', 'ADD')
+    b.placa = b:CreateTexture(nil, 'BACKGROUND')
+    b.placa:SetTexture(PLACA)
+    b.placa:SetTexCoord(0, 0.640625, 0, 0.4375)
+    b.placa:SetAllPoints()
+    local luz = b:CreateTexture(nil, 'HIGHLIGHT')
+    luz:SetTexture(PLACA)
+    luz:SetTexCoord(0, 0.640625, 0.46875, 0.90625)
+    luz:SetBlendMode('ADD')
+    luz:SetAllPoints()
+    b:SetHighlightTexture(luz)
+    b.vacio = S.Texto(b, 'GameFontDisableSmall', 'CENTER')
+    b.vacio:SetPoint('CENTER')
+    b.vacio:SetText('Vacío')
     b.iconos = {}
     for i = 1, 3 do
         local t = b:CreateTexture(nil, 'ARTWORK')
         t:SetWidth(11); t:SetHeight(11)
-        t:SetPoint('LEFT', 1 + (i - 1) * 11, 0)
+        t:SetPoint('LEFT', 2 + (i - 1) * 9, 0)
         b.iconos[i] = t
     end
     b.nombre = S.Texto(b, 'GameFontNormalSmall')
-    b.nombre:SetPoint('LEFT', 36, 0); b.nombre:SetWidth(82); b.nombre:SetHeight(FILA)
-    b.nivel = S.Texto(b, nil, 'RIGHT')
-    b.nivel:SetPoint('RIGHT', -18, 0)
-    b.icono = b:CreateTexture(nil, 'ARTWORK')
-    b.icono:SetWidth(12); b.icono:SetHeight(12)
-    b.icono:SetPoint('RIGHT', -3, 0)
+    b.nombre:SetPoint('LEFT', 30, 0); b.nombre:SetWidth(54)
+    b.nivel = S.Texto(b, 'GameFontNormalSmall', 'CENTER')
+    b.nivel:SetPoint('LEFT', 84, 0); b.nivel:SetWidth(20)
+    b.clase = S.Texto(b, 'GameFontNormalSmall', 'CENTER')
+    b.clase:SetPoint('LEFT', 104, 0); b.clase:SetWidth(50)
+    for _, t in ipairs({ b.nombre, b.nivel, b.clase }) do t:SetHeight(FILA) end -- una sola línea
+    -- El resultado de comprobar listos ocupa el sitio de la clase
     b.listo = b:CreateTexture(nil, 'OVERLAY')
     b.listo:SetWidth(13); b.listo:SetHeight(13)
-    b.listo:SetPoint('RIGHT', -34, 0)
+    b.listo:SetPoint('CENTER', b.clase, 'CENTER')
     b:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
     b:RegisterForDrag('LeftButton')
     b:SetScript('OnClick', function(self, boton) if self.dato and boton == 'RightButton' then R.Menu(self.dato) end end)
@@ -206,18 +267,17 @@ local function PintarPuesto(b, m)
         if m.despoja then iconos[#iconos + 1] = 'MasterLooter' end
         b.nombre:SetText(m.nombre)
         b.nivel:SetText(m.nivel > 0 and m.nivel or '')
+        b.clase:SetText(m.clase or '')
+        local rojo, verde, azul = S.Color(m.clave)
         if not m.conectado then
-            b.nombre:SetTextColor(0.5, 0.5, 0.5)
+            rojo, verde, azul = 0.5, 0.5, 0.5
         elseif m.muerto then
-            b.nombre:SetTextColor(1, 0.1, 0.1)
-        else
-            b.nombre:SetTextColor(S.Color(m.clave))
+            rojo, verde, azul = 1, 0.1, 0.1
         end
-        S.IconoClase(b.icono, m.clave)
-    else
-        b.nombre:SetText(''); b.nivel:SetText('')
-        b.icono:Hide()
+        for _, t in ipairs({ b.nombre, b.nivel, b.clase }) do t:SetTextColor(rojo, verde, azul) end
     end
+    S.Ver(b.placa, m); S.Ver(b.vacio, not m)
+    S.Ver(b.nombre, m); S.Ver(b.nivel, m)
     for i, t in ipairs(b.iconos) do
         if iconos[i] then t:SetTexture(ICONO .. iconos[i]) end
         S.Ver(t, iconos[i])
@@ -225,6 +285,7 @@ local function PintarPuesto(b, m)
     local estado = m and listos[m.nombre]
     if estado then b.listo:SetTexture(LISTO .. (estado == 'ready' and 'Ready' or estado == 'waiting' and 'Waiting' or 'NotReady')) end
     S.Ver(b.listo, estado)
+    S.Ver(b.clase, m and not estado)
 end
 
 -----------------------------------
@@ -244,8 +305,10 @@ local function CrearCapa()
         for n = 1, PUESTOS do
             local b = CreateFrame('Button', 'DFSocialCapaBanda' .. g .. '_' .. n, capa, 'SecureActionButtonTemplate')
             b.puesto = puestos[g][n]
-            b:SetWidth(ANCHO_G - 10); b:SetHeight(FILA)
-            b:SetPoint('TOPLEFT', ((g - 1) % 2) * (ANCHO_G + 7) + 5, -math.floor((g - 1) / 2) * (ALTO_G + 2) - 16 - (n - 1) * FILA)
+            b:SetWidth(ANCHO); b:SetHeight(FILA)
+            local x, y = LugarGrupo(g)
+            local x2, y2 = LugarPuesto(n)
+            b:SetPoint('TOPLEFT', x + x2, y + y2)
             b:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
             b:RegisterForDrag('LeftButton')
             b:SetAttribute('*type1', 'target')
@@ -297,29 +360,61 @@ end
 
 -----------------------------------
 
+-- Cuántos hay de cada función
+function R.Contar(miembros)
+    local n = { TANK = 0, HEALER = 0, DAMAGER = 0, falta = 0 }
+    for _, m in ipairs(miembros) do
+        local f = R.Funcion(m.unidad) or 'falta'
+        n[f] = n[f] + 1
+    end
+    R.cuenta = n
+    for f, t in pairs(p.funciones.numeros) do t:SetText(n[f]) end
+    p.funciones.falta:SetText(n.falta > 0 and '+' .. n.falta .. '?' or '')
+end
+
+-- Al pasar el ratón por el recuento: lo que falta por saber, conectados y clases
+local function AyudaRecuento(m)
+    local n = R.cuenta
+    if not n then return end
+    local miembros, conectados, clases = R.Leer(), 0, {}
+    for _, d in ipairs(miembros) do
+        if d.conectado then conectados = conectados + 1 end
+        if d.clave then clases[d.clave] = clases[d.clave] or { d.clase, 0 }; clases[d.clave][2] = clases[d.clave][2] + 1 end
+    end
+    GameTooltip:SetOwner(m, 'ANCHOR_RIGHT')
+    GameTooltip:SetText('Composición de la banda', 1, 1, 1)
+    GameTooltip:AddLine('Conectados: ' .. conectados .. ' de ' .. #miembros, 1, 0.82, 0)
+    for _, clave in ipairs(CLASS_SORT_ORDER or {}) do
+        if clases[clave] then GameTooltip:AddDoubleLine(clases[clave][1], clases[clave][2], S.Color(clave)) end
+    end
+    GameTooltip:AddLine(' ')
+    if n.falta > 0 then
+        GameTooltip:AddLine('Sin saber la función de ' .. n.falta .. ': aún no se han podido leer sus talentos.', 1, 0.3, 0.3, true)
+    end
+    GameTooltip:AddLine('La función sale del buscador de grupo o de los talentos de cada uno.', 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+end
+
 function R.Actualizar()
     if not (p and S.Viendo('banda')) then return end
     local banda = EnBanda()
-    S.Ver(p.grupos, banda); S.Ver(p.clases, banda); S.Ver(p.sola, not banda)
+    for _, m in ipairs({ p.grupos, p.todos, p.funciones }) do S.Ver(m, banda) end
+    S.Ver(p.sola, not banda)
     local miembros = R.Leer()
     R.porGrupo = {}
-    local clases, conectados = {}, 0
     for _, m in ipairs(miembros) do
         local t = R.porGrupo[m.grupo] or {}
         R.porGrupo[m.grupo] = t
         t[#t + 1] = m
-        if m.clave then clases[m.clave] = (clases[m.clave] or 0) + 1 end
-        if m.conectado then conectados = conectados + 1 end
     end
     for g = 1, GRUPOS do
         for n = 1, PUESTOS do PintarPuesto(puestos[g][n], (R.porGrupo[g] or {})[n]) end
     end
-    for _, t in ipairs(p.clases.iconos) do
-        local n = clases[t.clave] or 0
-        t.numero:SetText(n > 0 and n or '')
-        t:SetAlpha(n > 0 and 1 or 0.25)
-    end
-    p.cuenta:SetText(banda and ('Miembros: |cffffffff' .. #miembros .. '|r   Conectados: |cffffffff' .. conectados .. '|r') or '')
+    R.Contar(miembros)
+    p.todos:SetChecked(TodosAyudantes(miembros))
+    S.Activar(p.todos, IsRaidLeader())
+    local gris = IsRaidLeader() and 1 or 0.5
+    p.todos.texto:SetTextColor(gris, gris, gris)
     local grupo = (GetNumPartyMembers() or 0) > 0
     local restringido = HasLFGRestrictions and HasLFGRestrictions()
     S.Activar(p.convertir, not banda and grupo and IsPartyLeader() and UnitLevel('player') >= 10 and not restringido)
@@ -345,52 +440,80 @@ end
 local function CrearGrupos()
     p.grupos = CreateFrame('Frame', nil, p)
     p.grupos:SetPoint('TOPLEFT', X, -Y)
-    p.grupos:SetWidth(2 * ANCHO_G + 7); p.grupos:SetHeight(4 * (ALTO_G + 2))
+    p.grupos:SetWidth(COLUMNA + ANCHO_G); p.grupos:SetHeight(3 * HILERA + ALTO_G)
     for g = 1, GRUPOS do
         local c = CreateFrame('Frame', nil, p.grupos)
         c:SetWidth(ANCHO_G); c:SetHeight(ALTO_G)
-        c:SetPoint('TOPLEFT', ((g - 1) % 2) * (ANCHO_G + 7), -math.floor((g - 1) / 2) * (ALTO_G + 2))
-        H.Interior(c)
+        c:SetPoint('TOPLEFT', LugarGrupo(g))
+        local marco = c:CreateTexture(nil, 'BACKGROUND')
+        marco:SetTexture('Interface\\RaidFrame\\UI-RaidFrame-GroupOutline')
+        marco:SetTexCoord(0, 0.6640625, 0, 0.625)
+        marco:SetAllPoints()
         local t = S.Texto(c, 'GameFontNormalSmall', 'CENTER')
-        t:SetPoint('TOP', 0, -3)
+        t:SetPoint('BOTTOM', c, 'TOP', 0, 2)
         t:SetText('Grupo ' .. g)
         puestos[g] = {}
-        for n = 1, PUESTOS do puestos[g][n] = Puesto(c, g, n) end
+        for n = 1, PUESTOS do puestos[g][n] = Puesto(c, n) end
     end
     R.puestos = puestos
+end
 
-    -- Cuántos hay de cada clase
-    p.clases = CreateFrame('Frame', nil, p)
-    p.clases:SetPoint('BOTTOMLEFT', 12, 32)
-    p.clases:SetWidth(360); p.clases:SetHeight(20)
-    p.clases.iconos = {}
-    for i, clave in ipairs(CLASS_SORT_ORDER or {}) do
-        local b = CreateFrame('Frame', nil, p.clases)
-        b:SetWidth(34); b:SetHeight(18)
-        b:SetPoint('LEFT', (i - 1) * 36, 0)
-        b.clave = clave
-        b.icono = b:CreateTexture(nil, 'ARTWORK')
-        b.icono:SetWidth(17); b.icono:SetHeight(17); b.icono:SetPoint('LEFT')
-        S.IconoClase(b.icono, clave)
-        b.numero = S.Texto(b)
-        b.numero:SetPoint('LEFT', 19, 0)
-        p.clases.iconos[i] = b
+-- Arriba, como en Retail: la casilla «Todos» y el recuento de funciones
+local FUNCIONES = { { 'TANK', 'tanque' }, { 'HEALER', 'sanador' }, { 'DAMAGER', 'dano' } }
+local function CrearCabecera()
+    p.todos = CreateFrame('CheckButton', nil, p, 'UICheckButtonTemplate')
+    p.todos:SetWidth(22); p.todos:SetHeight(22)
+    p.todos:SetPoint('TOPLEFT', 57, -23)
+    p.todos.texto = S.Texto(p.todos)
+    p.todos.texto:SetPoint('LEFT', p.todos, 'RIGHT', 0, 0)
+    p.todos.texto:SetText('Todos')
+    local corona = p.todos:CreateTexture(nil, 'ARTWORK')
+    corona:SetTexture(ICONO .. 'AssistantIcon')
+    corona:SetWidth(14); corona:SetHeight(14)
+    corona:SetPoint('LEFT', p.todos.texto, 'RIGHT', 2, 0)
+    p.todos:SetScript('OnClick', function(self)
+        self:SetChecked(not self:GetChecked()) -- la marca cambia cuando responda el servidor
+        R.Todos()
+    end)
+    S.Ayuda(p.todos, 'Todos ayudantes', 'Nombra ayudante a toda la banda, o se lo quita. Solo para quien la lidera. Quien entre después no queda incluido.')
+
+    local c = CreateFrame('Frame', nil, p)
+    c:SetWidth(142); c:SetHeight(20)
+    c:SetPoint('TOPLEFT', 140, -24)
+    c:EnableMouse(true)
+    c:SetScript('OnEnter', AyudaRecuento)
+    c:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    c.numeros = {}
+    for i, f in ipairs(FUNCIONES) do
+        local t = c:CreateTexture(nil, 'ARTWORK')
+        t:SetWidth(17); t:SetHeight(17)
+        t:SetPoint('LEFT', 17 + (i - 1) * 37, 0)
+        if DF.Buscador and DF.Buscador.Poner and DF.BuscadorArte then
+            DF.Buscador.Poner(t, f[2])
+        elseif RetailUI_IconoRol then
+            RetailUI_IconoRol(t, f[1])
+        end
+        local n = S.Texto(c, nil, 'RIGHT')
+        n:SetPoint('RIGHT', t, 'LEFT', -2, 0)
+        c.numeros[f[1]] = n
     end
+    c.falta = S.Texto(c, 'GameFontDisableSmall')
+    c.falta:SetPoint('LEFT', 109, 0)
+    p.funciones = c
 end
 
 local function Crear(panel)
     p = panel
-    p.cuenta = S.Texto(p, 'GameFontNormalSmall')
-    p.cuenta:SetPoint('TOPLEFT', 66, -36)
     if S.Guardadas then
-        p.guardadas = S.Boton(p, 'Info de banda', 110, function() S.Guardadas.Alternar() end)
-        p.guardadas:SetPoint('TOPRIGHT', -10, -31)
+        p.guardadas = S.Boton(p, 'Info de banda', 90, function() S.Guardadas.Alternar() end)
+        p.guardadas:SetPoint('TOPRIGHT', -9, -23)
     end
+    CrearCabecera()
     CrearGrupos()
 
     p.sola = CreateFrame('Frame', nil, p)
-    p.sola:SetPoint('TOPLEFT', 8, -58)
-    p.sola:SetPoint('BOTTOMRIGHT', -8, 34)
+    p.sola:SetPoint('TOPLEFT', 5, -50)
+    p.sola:SetPoint('BOTTOMRIGHT', -5, 28)
     H.Interior(p.sola)
     local t = S.Texto(p.sola, 'GameFontNormal')
     t:SetPoint('TOPLEFT', 14, -14); t:SetWidth(338)
@@ -401,11 +524,11 @@ local function Crear(panel)
     end
 
     p.preparados = S.Boton(p, 'Comprobar listos', 130, function() DoReadyCheck() end, 'Pregunta a toda la banda si está preparada.')
-    p.preparados:SetPoint('BOTTOMLEFT', 10, 7)
+    p.preparados:SetPoint('BOTTOMLEFT', 5, 4)
     p.convertir = S.Boton(p, 'Convertir en banda', 145, function() ConvertToRaid() end)
-    p.convertir:SetPoint('BOTTOMLEFT', 10, 7)
+    p.convertir:SetPoint('BOTTOMLEFT', 5, 4)
     p.salir = S.Boton(p, 'Abandonar', 95, R.Salir)
-    p.salir:SetPoint('BOTTOMRIGHT', -10, 7)
+    p.salir:SetPoint('BOTTOMRIGHT', -5, 4)
     p.invitar = S.Boton(p, 'Invitar', 85, function() StaticPopup_Show('ADD_RAIDMEMBER') end)
     p.invitar:SetPoint('RIGHT', p.salir, 'LEFT', -4, 0)
 
@@ -417,11 +540,17 @@ local function Crear(panel)
     for _, e in ipairs({ 'RAID_ROSTER_UPDATE', 'PARTY_MEMBERS_CHANGED', 'PARTY_LEADER_CHANGED', 'READY_CHECK', 'READY_CHECK_CONFIRM',
         'READY_CHECK_FINISHED', 'PLAYER_REGEN_DISABLED', 'PLAYER_REGEN_ENABLED' }) do p:RegisterEvent(e) end
     -- La capa sigue a la ventana si se mueve; y los preparados se borran a los pocos segundos
-    local espera = 0
+    local espera, talentos = 0, 0
     p:SetScript('OnUpdate', function(_, t)
         espera = espera + (t or 0)
         if espera < 0.2 then return end
         espera = 0
+        -- Los talentos van llegando poco a poco: el recuento se repasa cada 2 segundos
+        talentos = talentos + 1
+        if talentos >= 10 then
+            talentos = 0
+            if EnBanda() then R.Contar(R.Leer()) end
+        end
         if borrar and GetTime() > borrar then
             listos, borrar = {}, nil
             R.Actualizar()
@@ -433,6 +562,8 @@ end
 
 S.Registrar({
     clave = 'banda', orden = 4, nombre = 'Banda', titulo = 'Banda',
+    -- Los ocho grupos miden como en Retail; debajo va la fila de botones que allí no está
+    alto = 451, retrato = 'Interface\\LFGFrame\\UI-LFR-PORTRAIT',
     Crear = Crear,
     AlMostrar = function(_, sub)
         R.Actualizar()
