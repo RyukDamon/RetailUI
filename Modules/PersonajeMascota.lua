@@ -14,6 +14,8 @@ DF.PersonajeMascota = Mascota
 local ARRIBA = 36
 local ANCHO_ESTAD, ANCHO_ESTAD_CORTA = 360, 250
 local ALTO_LINEA, ALTO_SECCION = 22, 24
+-- Sitio de abajo para la experiencia y los botones: el modelo termina encima y no le tapan las patas
+local PIE = 68
 local ATRIBUTOS = { 'Fuerza', 'Agilidad', 'Aguante', 'Intelecto', 'Espíritu' }
 local RECURSO = { [0] = 'Maná', [1] = 'Ira', [2] = 'Enfoque', [3] = 'Energía', [6] = 'Poder rúnico' }
 -- Igual que en Personaje.lua: número de resistencia y su trozo de la imagen de iconos
@@ -186,6 +188,13 @@ local function PintarModelo(v, si)
     if m.ClearModel then m:ClearModel() end
     m:SetUnit('pet')
     if DF.PersonajeModelo then DF.PersonajeModelo.Fondo(m, 'player') end
+    -- El fondo, en todo el recuadro (también detrás de la barra y los botones)
+    local fondo = rawget(m, 'fondoRaza')
+    if fondo then
+        fondo:ClearAllPoints()
+        fondo:SetPoint('TOPLEFT', v.centro, 'TOPLEFT', 4, -4)
+        fondo:SetPoint('BOTTOMRIGHT', v.centro, 'BOTTOMRIGHT', -4, 4)
+    end
 end
 
 local function PintarFelicidad(v, si, cazador)
@@ -299,7 +308,7 @@ local function Crear()
 
     local m = CreateFrame('PlayerModel', 'DFPersonajemascotaModelo', c)
     m:SetPoint('TOPLEFT', 4, -4)
-    m:SetPoint('BOTTOMRIGHT', -4, 4)
+    m:SetPoint('BOTTOMRIGHT', -4, PIE)
     m:SetFrameLevel(c:GetFrameLevel() + 3)
     if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(m) end
     v.modelo = m
@@ -317,7 +326,7 @@ local function Crear()
 
     local f = CreateFrame('Frame', nil, c)
     f:SetWidth(32); f:SetHeight(30)
-    f:SetPoint('TOPLEFT', 12, -16)
+    f:SetPoint('TOPLEFT', 12, -62) -- debajo del nombre: contraída, a su lado no cabe
     f:SetFrameLevel(c:GetFrameLevel() + 6)
     f:EnableMouse(true)
     f.cara = f:CreateTexture(nil, 'ARTWORK')
