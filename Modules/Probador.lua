@@ -302,6 +302,49 @@ function Probador.Equipo()
 end
 
 -----------------------------------
+-- Ponerle un equipo entero (el de la inspección)
+
+local REINTENTO, PACIENCIA = 0.5, 6
+local escaner
+
+-- ¿Falta alguna pieza por llegar al cliente? Se le pide al servidor
+local function Faltan(piezas)
+    local falta = false
+    for _, enlace in pairs(piezas) do
+        if not GetItemInfo(enlace) then
+            falta = true
+            escaner = escaner or CreateFrame('GameTooltip', 'DFProbadorEscaner', nil, 'GameTooltipTemplate')
+            escaner:SetOwner(WorldFrame, 'ANCHOR_NONE')
+            escaner:SetHyperlink(enlace:match('item:[%-?%d:]+') or enlace)
+        end
+    end
+    return falta
+end
+
+-- «piezas»: { hueco = enlace }. El personaje queda solo con ellas; los huecos sin modelo no cuentan
+function Probador.Poner(piezas)
+    if not listo then return end
+    Probador.Abrir()
+    Probador.Equipo()
+    Olvidar(true)
+    local suyas = {}
+    for _, h in ipairs(HUECOS) do suyas[h] = piezas[h] end
+    for h, enlace in pairs(suyas) do puestos[h] = enlace end
+    Repetir()
+    PintarLista()
+    if not Faltan(suyas) then return end
+    local pasado, total = 0, 0
+    f.pendiente:SetScript('OnUpdate', function(self, t)
+        pasado, total = pasado + (t or 0), total + (t or 0)
+        if pasado < REINTENTO then return end
+        pasado = 0
+        if not Faltan(suyas) or total >= PACIENCIA then self:SetScript('OnUpdate', nil) end
+        Repetir()
+        PintarLista()
+    end)
+end
+
+-----------------------------------
 -- La ventana
 
 local function AlAbrir()

@@ -257,6 +257,39 @@ local function Recolocar()
     end
 end
 
+-- «Ver en probador»: su equipo, con lo que ya se sabe de él (vale aunque se haya alejado). La de
+-- distancia, solo si es cazador
+local function Suyas()
+    local t = {}
+    for hueco, p in pairs(memo and memo.piezas or {}) do
+        if p.enlace and (hueco ~= 'Ranged' or memo.archivo == 'HUNTER') then t[hueco] = p.enlace end
+    end
+    return t
+end
+
+local NO_SE_VEN = { Neck = true, Finger0 = true, Finger1 = true, Trinket0 = true, Trinket1 = true }
+
+local function PintarProbador(c)
+    local P = DF.Probador
+    local b = rawget(c, 'probador')
+    if not (P and P.Activo()) then
+        if b then b:Hide() end
+        return
+    end
+    if not b then
+        b = H.BotonTexto(c, 'Ver en probador', 130, function() P.Poner(Suyas()) end)
+        b:SetPoint('TOP', c.cabeza, 'BOTTOM', 0, -4)
+        b:SetFrameLevel(c:GetFrameLevel() + 7)
+        c.probador = b
+    end
+    b:Show()
+    local hay = false
+    for hueco in pairs(Suyas()) do
+        if not NO_SE_VEN[hueco] then hay = true end
+    end
+    if hay then b:Enable() else b:Disable() end
+end
+
 -- Dibuja su equipo; devuelve true si falta algún enlace (el servidor aún no lo mandó)
 function Inspeccion.Dibujar()
     if not (ventana and memo) then return end
@@ -290,6 +323,7 @@ function Inspeccion.Dibujar()
     c.nivel.valor:SetText(memo.medio and string.format('%.1f', memo.medio) or '-')
     c.gs.valor:SetText(memo.gs or '-')
     if corta then corta.Flotante(c, true) end
+    PintarProbador(c)
     ventana.titulo:SetText(memo.corto or '')
     if Vivo() and ventana.retrato and SetPortraitTexture then SetPortraitTexture(ventana.retrato, unidad) end
     -- Lejos: se ve lo guardado y no se insiste
