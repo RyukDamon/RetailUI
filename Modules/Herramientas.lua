@@ -115,6 +115,10 @@ local PANEL = {
     tile = false, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 },
 }
 
+-- El mármol mide 256 y hay paneles mayores. Repetido como textura (SetHorizTile), el cliente estira
+-- su último píxel en rayas; como fondo de marco se repite bien hasta cubrirlo entero
+local FONDO_MARMOL = { bgFile = MARMOL, tile = true, tileSize = 256, insets = { left = 0, right = 0, top = 0, bottom = 0 } }
+
 local apariencia
 -- Piezas agregadas a cada marco (tabla aparte: no se tocan los campos del marco)
 local materiales, pergaminos = setmetatable({}, { __mode = 'k' }), setmetatable({}, { __mode = 'k' })
@@ -318,19 +322,15 @@ local function PintarPanel(f)
     for _, k in pairs(p) do if k.Hide then k:Hide() end end
     -- Negro: mármol con el borde hundido de Retail
     if Piel() ~= 'dorado' then
-        f:SetBackdrop(nil)
-        if not p.marmol then
-            p.marmol = f:CreateTexture(nil, 'BACKGROUND')
-            if negros[f] then
-                p.marmol:SetTexture(0, 0, 0, 1)
-            else
-                p.marmol:SetTexture(MARMOL)
-                Mosaico(p.marmol)
-            end
-            p.marmol:SetAllPoints()
-            p.borde = Borde(f, 'InsetFrameTemplate', 0)
+        f:SetBackdrop(not negros[f] and FONDO_MARMOL or nil)
+        if negros[f] and not p.negro then
+            p.negro = f:CreateTexture(nil, 'BACKGROUND')
+            p.negro:SetTexture(0, 0, 0, 1)
+            p.negro:SetAllPoints()
         end
-        p.marmol:Show(); p.borde:Show()
+        if not p.borde then p.borde = Borde(f, 'InsetFrameTemplate', 0) end
+        if p.negro then p.negro:Show() end
+        p.borde:Show()
         return
     end
     f:SetBackdrop(PANEL)

@@ -470,10 +470,17 @@ local function CrearColumna()
     Emblema(b)
     b.nombre = S.Texto(b, 'GameFontNormal')
     b.nombre:SetPoint('LEFT', 60, 0); b.nombre:SetPoint('RIGHT', -8, 0)
+    b.nombre:SetHeight(32) -- hasta dos líneas
     b.nombre:SetTextColor(0.25, 1, 0.25)
     local luz = S.Poner(b:CreateTexture(nil, 'HIGHLIGHT'), 'verde')
     luz:SetAllPoints(); luz:SetBlendMode('ADD'); luz:SetAlpha(0.6)
     b:SetScript('OnClick', function() G.Vista('lista') end)
+    b:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+        GameTooltip:SetText(GetGuildInfo('player') or '', 0.25, 1, 0.25)
+        GameTooltip:Show()
+    end)
+    b:SetScript('OnLeave', function() GameTooltip:Hide() end)
     c.boton = b
 
     c.datos = S.Texto(c, 'GameFontHighlightSmall', 'CENTER')
