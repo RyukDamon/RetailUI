@@ -11,7 +11,7 @@ Interfaz al estilo del WoW actual (Retail) para el cliente **3.3.5a (Wrath of th
 
 ## Instalación
 
-1. Descarga el archivo `RetailUI-v1.1.zip` (o el de la versión más nueva) desde la sección **Releases** del repositorio.
+1. Descarga el archivo `RetailUI-v1.2.zip` (o el de la versión más nueva) desde la sección **Releases** del repositorio.
 2. Descomprímelo **dentro de** `World of Warcraft\Interface\AddOns\`.
    Quedan dos carpetas, las dos hacen falta:
    - `Interface\AddOns\RetailUI\RetailUI.toc`
