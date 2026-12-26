@@ -174,14 +174,21 @@ local function Ajustar(f)
     end
 end
 
-function Modelo.Fondo(m, unidad)
+-- «ancla» y «margen», opcionales: el recuadro al que se sujeta en lugar de al modelo (el probador,
+-- que lo oculta: el juego no recoloca lo anclado a un marco oculto cuando la ventana se mueve)
+function Modelo.Fondo(m, unidad, ancla, margen)
     if not m then return end
     local f = rawget(m, 'fondoRaza')
     if not f then
         f = CreateFrame('Frame', nil, m:GetParent())
         local px = rawget(m, 'bajadoPx') or 0 -- el fondo, en la caja; el modelo, bajado
-        f:SetPoint('TOPLEFT', m, 'TOPLEFT', 0, px)
-        f:SetPoint('BOTTOMRIGHT', m, 'BOTTOMRIGHT', 0, px)
+        if ancla then
+            f:SetPoint('TOPLEFT', ancla, 'TOPLEFT', margen, -margen)
+            f:SetPoint('BOTTOMRIGHT', ancla, 'BOTTOMRIGHT', -margen, margen)
+        else
+            f:SetPoint('TOPLEFT', m, 'TOPLEFT', 0, px)
+            f:SetPoint('BOTTOMRIGHT', m, 'BOTTOMRIGHT', 0, px)
+        end
         f.piezas = {}
         for i = 1, 4 do f.piezas[i] = f:CreateTexture(nil, 'BACKGROUND') end
         f.sombra = f:CreateTexture(nil, 'BORDER')

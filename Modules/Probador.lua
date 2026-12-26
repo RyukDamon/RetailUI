@@ -241,7 +241,7 @@ local function Fondo()
     local _, clase = UnitClass('player')
     if not CON_FONDO[clase or ''] then
         f.fondo:Hide()
-        if DF.PersonajeModelo then DF.PersonajeModelo.Fondo(DressUpModel, 'player') end
+        if DF.PersonajeModelo then DF.PersonajeModelo.Fondo(DressUpModel, 'player', f.caja, 4) end
         return
     end
     local ancho, alto = ANCHO - 14 - 8, ALTO - 96 - 8
