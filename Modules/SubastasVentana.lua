@@ -1,6 +1,6 @@
 -- Ventana de la casa de subastas como la de Retail: retrato del subastador, dinero abajo y las
--- pestañas Comprar, Vender y Subastas. Aquí están el marco y la lista con columnas; lo que va dentro
--- de Comprar, en SubastasComprar.lua. Vender y Subastas abren por ahora la ventana del juego.
+-- pestañas Comprar, Vender y Subastas, que solo cambian lo de dentro. Aquí están el marco y la lista
+-- con columnas; cada pestaña se apunta con S.Seccion desde su archivo y, sin él, no sale.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local H = DF.Herramientas
 local S = DF.Subastas
@@ -10,6 +10,7 @@ local ANCHO, ALTO = 800, 538
 local FILA_ALTO = 20
 local ARTE = 'Interface\\AddOns\\RetailUI\\Textures\\Subastas\\'
 S.FILA_ALTO = FILA_ALTO
+S.TIEMPOS = { '< 30 min', '< 2 h', '< 12 h', '< 48 h' }
 
 -- Hoja de Retail (gen/casa_subastas_arte.py): archivo, izquierda, derecha, arriba, abajo
 local PIEZAS = {
@@ -34,13 +35,19 @@ function S.Poner(t, nombre)
 end
 
 local f
-local PESTANAS = {
-    { 'comprar', 'Comprar', 'Ver subastas' },
-    { 'vender', 'Vender', clasica = 3, ayuda = 'Por ahora abre la ventana del juego, en su pestaña de subastas.' },
-    { 'subastas', 'Subastas', clasica = 2, ayuda = 'Por ahora abre la ventana del juego, en sus pujas. Lo que tienes a la venta está en su pestaña de subastas.' },
-}
+-- Las pestañas, en su orden. seccion = { titulo, ventana, Crear(marco), AlMostrar, AlOcultar, Botones }
+local ORDEN = { 'comprar', 'vender', 'subastas' }
+local secciones, puestas, actual = {}, {}, nil
+
+function S.Seccion(clave, seccion) secciones[clave] = seccion end
 
 function S.Dinero(n) return GetCoinTextureString(math.floor((n or 0) + 0.5)) end
+
+function S.Color(calidad)
+    local c = H.ColorCalidad and H.ColorCalidad(calidad) or ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
+    if not c then return '|cffffffff' end
+    return ('|cff%02x%02x%02x'):format(c.r * 255 + 0.5, c.g * 255 + 0.5, c.b * 255 + 0.5)
+end
 
 function S.BotonRojo(padre, texto, ancho, alClic)
     local B = DF.Buscador
@@ -210,12 +217,49 @@ function S.CrearLista(padre, nombre, columnas, filas)
 end
 
 -----------------------------------
+-- Filas de subastas
+
+-- Las subastas idénticas van en una sola fila: «3 × 20»
+function S.Agrupar(subastas)
+    local filas, por = {}, {}
+    for _, a in ipairs(subastas) do
+        local k = table.concat({ a.objeto, a.cantidad, a.minima, a.incremento, a.compra, a.puja, a.tiempo or 0,
+            a.dueno or '?', a.mejor and 1 or 0 }, '|')
+        local r = por[k]
+        if not r then
+            r = { firma = k, iguales = {}, icono = a.icono, enlace = a.enlace, a = a }
+            por[k] = r
+            filas[#filas + 1] = r
+        end
+        r.iguales[#r.iguales + 1] = a
+    end
+    return filas
+end
+
+-- Por precio por unidad si no se pide otra cosa; las de solo puja, al final
+local MUCHO = math.huge
+function S.CompararFilas(p, q, orden)
+    local a, b = p.a, q.a
+    local x, y
+    if orden == 'puja' then x, y = S.SiguientePuja(a), S.SiguientePuja(b)
+    elseif orden == 'compra' then x, y = a.compra > 0 and a.compra or MUCHO, b.compra > 0 and b.compra or MUCHO
+    elseif orden == 'cantidad' then x, y = a.cantidad, b.cantidad
+    elseif orden == 'tiempo' then x, y = a.tiempo or 0, b.tiempo or 0
+    elseif orden == 'dueno' then x, y = a.dueno or '', b.dueno or '' end
+    if x and x ~= y then return x < y end
+    x = a.compra > 0 and a.compra / a.cantidad or MUCHO
+    y = b.compra > 0 and b.compra / b.cantidad or MUCHO
+    if x ~= y then return x < y end
+    return p.firma < q.firma
+end
+
+-----------------------------------
 -- El marco
 
 local function PintarPestanas()
     local pintar = DF.Guia and DF.Guia.PintarPestana
-    for i, p in ipairs(f.pestanas) do
-        local activa = i == 1
+    for _, p in ipairs(f.pestanas) do
+        local activa = p.clave == actual
         if pintar and p.texto then
             pintar(p, activa)
         elseif activa then
@@ -226,41 +270,73 @@ local function PintarPestanas()
     end
 end
 
-local function Pestana(i)
-    local d = PESTANAS[i]
-    local p
-    if DF.Guia and DF.Guia.PintarPestana then
-        p = CreateFrame('Button', 'DFSubastasPestana' .. i, f)
-        p:SetFrameLevel(math.max(1, f:GetFrameLevel() - 1))
-        p.texto = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-        p.texto:SetText(d[2])
-        p:SetWidth(100)
-        p.i = p:CreateTexture(nil, 'BACKGROUND'); p.i:SetPoint('BOTTOMLEFT'); p.i:SetWidth(35)
-        p.d = p:CreateTexture(nil, 'BACKGROUND'); p.d:SetPoint('BOTTOMRIGHT'); p.d:SetWidth(37)
-        p.c = p:CreateTexture(nil, 'BACKGROUND')
-        p.c:SetPoint('BOTTOMLEFT', p.i, 'BOTTOMRIGHT'); p.c:SetPoint('BOTTOMRIGHT', p.d, 'BOTTOMLEFT')
-    else
-        p = H.BotonTexto(f, d[2], 100)
-    end
-    if i == 1 then
-        p:SetPoint('TOPLEFT', f, 'BOTTOMLEFT', 19, 2)
-    else
-        p:SetPoint('TOPLEFT', f.pestanas[i - 1], 'TOPRIGHT', p.texto and -16 or 2, 0)
-    end
-    p:SetScript('OnClick', function()
-        if PlaySound then PlaySound('igCharacterInfoTab') end
-        if d.clasica then S.Clasica(d.clasica) end
-    end)
-    if d.ayuda then
-        p:SetScript('OnEnter', function(self)
-            GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
-            GameTooltip:SetText(d[2], 1, 1, 1)
-            GameTooltip:AddLine(d.ayuda, nil, nil, nil, true)
-            GameTooltip:Show()
-        end)
-        p:SetScript('OnLeave', function() GameTooltip:Hide() end)
-    end
+-- Botón con el dibujo de las pestañas de abajo (el de la guía de aventuras); sin ella, uno normal
+function S.CrearPestana(padre, texto, ancho)
+    if not (DF.Guia and DF.Guia.PintarPestana) then return H.BotonTexto(padre, texto, ancho) end
+    local p = CreateFrame('Button', nil, padre)
+    p.texto = p:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+    p.texto:SetText(texto)
+    p:SetWidth(ancho)
+    p.i = p:CreateTexture(nil, 'BACKGROUND'); p.i:SetPoint('BOTTOMLEFT'); p.i:SetWidth(35)
+    p.d = p:CreateTexture(nil, 'BACKGROUND'); p.d:SetPoint('BOTTOMRIGHT'); p.d:SetWidth(37)
+    p.c = p:CreateTexture(nil, 'BACKGROUND')
+    p.c:SetPoint('BOTTOMLEFT', p.i, 'BOTTOMRIGHT'); p.c:SetPoint('BOTTOMRIGHT', p.d, 'BOTTOMLEFT')
     return p
+end
+
+local function CrearPestanas()
+    f.pestanas = {}
+    for _, clave in ipairs(ORDEN) do
+        if secciones[clave] then
+            local p = S.CrearPestana(f, secciones[clave].titulo, 100)
+            local previa = f.pestanas[#f.pestanas]
+            p.clave = clave
+            p:SetFrameLevel(math.max(1, f:GetFrameLevel() - 1))
+            if previa then
+                p:SetPoint('TOPLEFT', previa, 'TOPRIGHT', p.texto and -16 or 2, 0)
+            else
+                p:SetPoint('TOPLEFT', f, 'BOTTOMLEFT', 19, 2)
+            end
+            p:SetScript('OnClick', function()
+                if PlaySound then PlaySound('igCharacterInfoTab') end
+                S.Elegir(clave)
+            end)
+            f.pestanas[#f.pestanas + 1] = p
+        end
+    end
+end
+
+-- Cambia de pestaña: el marco no se mueve. Con una compra en el aire, se espera a que termine
+function S.Elegir(clave)
+    local s = secciones[clave]
+    if not (f and s) or S.Operando() or clave == actual then return end
+    local antes = secciones[actual]
+    if antes then
+        S.CerrarDialogo()
+        S.Parar()
+        actual = nil
+        puestas[antes]:Hide()
+        if antes.AlOcultar then antes.AlOcultar() end
+    end
+    if not puestas[s] then
+        local m = CreateFrame('Frame', nil, f)
+        m:SetAllPoints()
+        puestas[s] = m
+        s.Crear(m)
+    end
+    actual = clave
+    f.titulo:SetText(s.ventana)
+    PintarPestanas()
+    puestas[s]:Show()
+    if s.AlMostrar then s.AlMostrar() end
+end
+
+function S.Actual() return actual end
+
+-- Repasa los botones de la pestaña que se ve (algo empezó o terminó)
+function S.Botones()
+    local s = secciones[actual]
+    if s and s.Botones then s.Botones() end
 end
 
 local function PintarDinero() f.dinero:SetText(S.Dinero(GetMoney())) end
@@ -289,7 +365,6 @@ local function Crear()
     f.titulo = f.arriba:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     f.titulo:SetPoint('TOPLEFT', 58, -6)
     f.titulo:SetPoint('TOPRIGHT', -24, -6)
-    f.titulo:SetText(PESTANAS[1][3])
     f.cerrar = CreateFrame('Button', nil, f.arriba, 'UIPanelCloseButton')
     f.cerrar:SetPoint('TOPRIGHT', 4, 4)
     f.cerrar:SetScript('OnClick', function() f:Hide() end)
@@ -301,28 +376,35 @@ local function Crear()
     f.dinero = f.bolsa:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
     f.dinero:SetPoint('RIGHT', -8, 0)
 
-    f.pestanas = {}
-    for i = 1, #PESTANAS do f.pestanas[i] = Pestana(i) end
-    PintarPestanas()
-    if S.CrearComprar then S.CrearComprar(f) end
+    CrearPestanas()
 
     f:SetScript('OnShow', function()
         if PlaySound then PlaySound('AuctionWindowOpen') end
         if f.retrato and SetPortraitTexture then SetPortraitTexture(f.retrato, 'npc') end
         PintarDinero()
-        if S.AlMostrar then S.AlMostrar() end
+        -- Con esto, el clic derecho en la bolsa pone el objeto a la venta en vez de usarlo
+        if SetAuctionsTabShowing and secciones.vender then SetAuctionsTabShowing(true) end
+        actual = nil
+        for _, m in pairs(puestas) do m:Hide() end
+        for _, clave in ipairs(ORDEN) do
+            if secciones[clave] then S.Elegir(clave) break end
+        end
     end)
     f:SetScript('OnHide', function()
         if PlaySound then PlaySound('AuctionWindowClose') end
-        if S.AlOcultar then S.AlOcultar() end
+        S.CerrarDialogo()
         S.Parar()
-        -- Cerrarla es despedirse del subastador, salvo al pasar a la ventana del juego
-        if S.abierta and not S.pasando then CloseAuctionHouse() end
+        local s = secciones[actual]
+        if s and s.AlOcultar then s.AlOcultar() end
+        if SetAuctionsTabShowing then SetAuctionsTabShowing(false) end
+        -- Cerrarla es despedirse del subastador
+        if S.abierta then CloseAuctionHouse() end
     end)
     f:RegisterEvent('PLAYER_MONEY')
     f:SetScript('OnEvent', function()
         PintarDinero()
-        if S.AlCambiarDinero then S.AlCambiarDinero() end
+        S.Botones()
+        S.RepasarDialogo()
     end)
     return f
 end

@@ -1,9 +1,11 @@
 -- Casa de subastas: la sesión con el subastador, las consultas al servidor y la compra segura.
--- No dibuja nada: la ventana está en SubastasVentana.lua y la pestaña Comprar en SubastasComprar.lua.
+-- No dibuja nada: la ventana está en SubastasVentana.lua, la confirmación en SubastasDialogo.lua y cada
+-- pestaña en su archivo (SubastasComprar, SubastasVender y SubastasMias).
 -- Las comodidades (leer todas las páginas, precio por unidad) siguen ideas de Auctionator; código propio.
 --  * El juego limita el ritmo de las consultas (CanSendAuctionQuery) y las da de 50 en 50.
---  * Comprar y pujar: siempre un clic por operación, y justo antes se comprueba que en la lista del
---    juego sigue estando el mismo objeto, con la misma cantidad y el mismo precio.
+--  * Comprar, pujar, publicar y cancelar: siempre un clic por operación. Al comprar, pujar o
+--    cancelar, justo antes se comprueba que en la lista del juego sigue estando el mismo objeto, con
+--    la misma cantidad y el mismo precio.
 -- Se puede quitar (con sus otros archivos Subastas*.lua): vuelve la ventana clásica del juego.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 
@@ -28,7 +30,7 @@ S.Reloj = reloj
 
 local function Iniciar()
     if db or not DF.db then return db end
-    db = DF.db:RegisterNamespace('Subastas', { profile = { activado = true, escala = 1 } }).profile
+    db = DF.db:RegisterNamespace('Subastas', { profile = { activado = true, escala = 1, duracion = 2, precios = {} } }).profile
     return db
 end
 
@@ -61,24 +63,40 @@ end
 
 local function Yo() return UnitName('player') end
 
--- Una subasta de la página que tiene ahora el juego; nil si aún no llegaron sus datos
-function S.Leer(i)
-    local nombre, icono, cantidad, calidad, _, nivel, minima, incremento, compra, puja, mejor, dueno =
-        GetAuctionItemInfo('list', i)
-    local enlace = GetAuctionItemLink('list', i)
-    if not nombre or nombre == '' or not enlace or not cantidad or cantidad < 1 then return end
+-- De un enlace: lo que distingue al objeto, y su clave (número y sufijo) para agrupar
+function S.Clave(enlace)
     local cadena = enlace:match('item:[%-%d:]+') or enlace
     -- El último número es el nivel de quien mira: no distingue objetos
     local objeto = cadena:match('^(item:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+)') or cadena
     local id, sufijo = cadena:match('^item:(%-?%d+):%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:(%-?%d+)')
     id = tonumber(id or cadena:match('^item:(%d+)'))
+    return (id or objeto) .. ':' .. (sufijo or '0'), objeto, id
+end
+
+-- Una subasta de la página que tiene ahora el juego; nil si aún no llegaron sus datos.
+-- tipo: 'list' (la búsqueda), 'owner' (las tuyas) o 'bidder' (donde pujaste)
+function S.Leer(i, tipo)
+    tipo = tipo or 'list'
+    local nombre, icono, cantidad, calidad, _, nivel, minima, incremento, compra, puja, mejor, dueno, vendida =
+        GetAuctionItemInfo(tipo, i)
+    local enlace = GetAuctionItemLink(tipo, i)
+    if not nombre or nombre == '' or not enlace or not cantidad or cantidad < 1 then return end
+    local clave, objeto, id = S.Clave(enlace)
     return {
-        nombre = nombre, icono = icono, cantidad = cantidad, calidad = calidad, nivel = nivel,
+        tipo = tipo, nombre = nombre, icono = icono, cantidad = cantidad, calidad = calidad, nivel = nivel,
         minima = minima or 0, incremento = incremento or 0, compra = compra or 0, puja = puja or 0,
-        mejor = mejor and true or false, dueno = dueno, mia = dueno ~= nil and dueno == Yo(),
-        tiempo = GetAuctionItemTimeLeft('list', i), enlace = enlace, objeto = objeto, id = id,
-        clave = (id or objeto) .. ':' .. (sufijo or '0'),
+        mejor = mejor and true or false, postor = mejor, dueno = dueno,
+        mia = tipo == 'owner' or dueno ~= nil and dueno == Yo(), vendida = vendida == 1,
+        tiempo = GetAuctionItemTimeLeft(tipo, i), enlace = enlace, objeto = objeto, id = id, clave = clave,
     }
+end
+
+-- Todas las de una de tus listas; el segundo valor, cuántas dice el servidor que hay
+function S.LeerLista(tipo)
+    local n, total = GetNumAuctionItems(tipo)
+    local t = {}
+    for i = 1, n or 0 do t[#t + 1] = S.Leer(i, tipo) end
+    return t, total or n or 0
 end
 
 -- Lo mínimo que se puede pujar (nunca más que el precio de compra)
@@ -174,15 +192,17 @@ end
 -- La misma subasta: objeto, cantidad y precio de compra; para pujar, también las pujas
 local function EsLaMisma(a, b, modo)
     if a.objeto ~= b.objeto or a.cantidad ~= b.cantidad or a.compra ~= b.compra then return false end
+    if modo == 'cancelar' then return b.mia and not b.vendida and a.minima == b.minima and a.puja == b.puja end
     if b.mia then return false end
     if modo == 'puja' then return a.minima == b.minima and a.puja == b.puja and not b.mejor end
     return a.compra > 0
 end
 
 local function Localizar(a, modo)
-    if not fiable then return end
-    for i = 1, (GetNumAuctionItems('list')) or 0 do
-        local b = S.Leer(i)
+    local tipo = a.tipo or 'list'
+    if tipo == 'list' and not fiable then return end
+    for i = 1, (GetNumAuctionItems(tipo)) or 0 do
+        local b = S.Leer(i, tipo)
         if b and EsLaMisma(a, b, modo) then return i, b end
     end
 end
@@ -190,6 +210,7 @@ end
 -- Busca la subasta en su página y, si se movió, en las de al lado. alListo(encontrada, motivo)
 function S.Preparar(a, modo, alListo)
     if Localizar(a, modo) then return alListo(true) end
+    if a.tipo and a.tipo ~= 'list' then return alListo(false, 'noesta') end
     local p = a.pagina or 0
     local paginas = { p }
     if p > 0 then paginas[#paginas + 1] = p - 1 end
@@ -207,7 +228,10 @@ end
 
 local ERRORES = {}
 for _, n in ipairs({ 'ERR_ITEM_NOT_FOUND', 'ERR_NOT_ENOUGH_MONEY', 'ERR_AUCTION_HIGHER_BID', 'ERR_AUCTION_BID_OWN',
-    'ERR_AUCTION_DATABASE_ERROR', 'ERR_AUCTION_MIN_BID', 'ERR_AUCTION_BID_INCREMENT', 'ERR_RESTRICTED_ACCOUNT' }) do
+    'ERR_AUCTION_DATABASE_ERROR', 'ERR_AUCTION_MIN_BID', 'ERR_AUCTION_BID_INCREMENT', 'ERR_RESTRICTED_ACCOUNT',
+    'ERR_AUCTION_BAG', 'ERR_AUCTION_BOUND_ITEM', 'ERR_AUCTION_CONJURED_ITEM', 'ERR_AUCTION_LIMITED_DURATION_ITEM',
+    'ERR_AUCTION_LOOT_ITEM', 'ERR_AUCTION_QUEST_ITEM', 'ERR_AUCTION_REPAIR_ITEM', 'ERR_AUCTION_USED_CHARGES',
+    'ERR_AUCTION_WRAPPED_ITEM' }) do
     if _G[n] then ERRORES[_G[n]] = true end
 end
 
@@ -234,54 +258,37 @@ function S.Confirmar(a, modo, importe, alFin)
         return false, 'importe'
     end
     if importe <= 0 or importe > GetMoney() then return false, 'dinero' end
-    operacion = { alFin = alFin, t = 0 }
+    operacion = { alFin = alFin, t = 0, mensaje = ERR_AUCTION_BID_PLACED }
     Andar()
-    PlaceAuctionBid('list', i, importe)
+    PlaceAuctionBid(a.tipo or 'list', i, importe)
     return true
 end
 
------------------------------------
--- La ventana clásica, para lo que aún no tiene la nuestra
+-- Cancelar una subasta con pujas cuesta el 5 % de la puja, como en la ventana del juego
+function S.CostoCancelar(a) return a.puja > 0 and math.floor(a.puja * 0.05) or 0 end
 
--- La cierra sin despedirse del subastador (cerrarla normalmente termina la sesión)
-local function OcultarClasica()
-    local a = _G.AuctionFrame
-    if not (a and a:IsShown()) then return end
-    local alOcultar = a:GetScript('OnHide')
-    a:SetScript('OnHide', nil)
-    HideUIPanel(a)
-    a:SetScript('OnHide', alOcultar)
-    if SetAuctionsTabShowing then SetAuctionsTabShowing(false) end
+-- También solo desde un clic
+function S.Cancelar(a, alFin)
+    if operacion then return false, 'ocupado' end
+    if not S.abierta then return false, 'cerrada' end
+    local i = Localizar(a, 'cancelar')
+    if not i or not CanCancelAuction(i) then return false, i and 'noesta' or 'cambio' end
+    if S.CostoCancelar(a) > GetMoney() then return false, 'dinero' end
+    operacion = { alFin = alFin, t = 0, mensaje = ERR_AUCTION_REMOVED }
+    Andar()
+    CancelAuction(i)
+    return true
 end
 
-local volver
-local function Volver()
-    if not S.abierta then return end
-    OcultarClasica()
-    S.Mostrar()
-end
-
--- pestana: 1 buscar, 2 pujas, 3 subastas
-function S.Clasica(pestana)
-    if not S.abierta then return end
-    if not _G.AuctionFrame then AuctionFrame_LoadUI() end
-    if not (_G.AuctionFrame and AuctionFrame_Show) then return end
-    S.Parar()
-    S.pasando = true -- al ocultar la nuestra no hay que despedirse
-    if S.Ventana and S.Ventana() then S.Ventana():Hide() end
-    S.pasando = nil
-    AuctionFrame_Show()
-    local p = _G['AuctionFrameTab' .. pestana]
-    if p then p:Click() end
-    if not volver then
-        volver = CreateFrame('Button', 'DFSubastasVolver', _G.AuctionFrame, 'UIPanelButtonTemplate')
-        volver:SetWidth(130); volver:SetHeight(22)
-        volver:SetPoint('TOPRIGHT', _G.AuctionFrame, 'BOTTOMRIGHT', -20, 14)
-        volver:SetText('Volver a Comprar')
-        volver:SetScript('OnClick', Volver)
-        S.BotonVolver = volver
-    end
-    if S.Activo() then volver:Show() else volver:Hide() end
+-- Pone a la venta lo que hay en la casilla: montones iguales, que el juego publica de una vez.
+-- Los precios son de cada montón. También solo desde un clic
+function S.Publicar(puja, compra, duracion, tamano, montones, alPaso, alFin)
+    if operacion or not S.abierta or not GetAuctionSellItemInfo() then return false end
+    operacion = { alFin = alFin, alPaso = alPaso, t = 0, varios = montones > 1,
+        mensaje = montones == 1 and ERR_AUCTION_STARTED or nil }
+    Andar()
+    StartAuction(puja, compra, duracion, tamano, montones)
+    return true
 end
 
 -----------------------------------
@@ -292,7 +299,7 @@ reloj:SetScript('OnUpdate', function(_, pasado)
     if operacion then
         operacion.t = operacion.t + pasado
         if operacion.t > SIN_RESPUESTA then
-            Resolver(false, 'El servidor no respondió. Mira tu correo y tu dinero antes de repetir.')
+            Resolver(false, 'El servidor no respondió. Mira tus subastas, tu correo y tu dinero antes de repetir.')
         end
         return -- las consultas esperan a la respuesta
     end
@@ -317,29 +324,46 @@ end)
 local eventos = CreateFrame('Frame')
 S.Eventos = eventos
 for _, e in ipairs({ 'PLAYER_LOGIN', 'AUCTION_HOUSE_SHOW', 'AUCTION_HOUSE_CLOSED', 'AUCTION_ITEM_LIST_UPDATE',
-    'CHAT_MSG_SYSTEM', 'UI_ERROR_MESSAGE' }) do
+    'AUCTION_OWNED_LIST_UPDATE', 'AUCTION_BIDDER_LIST_UPDATE', 'AUCTION_MULTISELL_UPDATE', 'AUCTION_MULTISELL_FAILURE',
+    'NEW_AUCTION_UPDATE', 'CHAT_MSG_SYSTEM', 'UI_ERROR_MESSAGE' }) do
     eventos:RegisterEvent(e)
 end
-eventos:SetScript('OnEvent', function(_, evento, texto)
+eventos:SetScript('OnEvent', function(_, evento, texto, segundo)
     if evento == 'AUCTION_ITEM_LIST_UPDATE' then
         if trabajo and trabajo.pedida then
             trabajo.llego = trabajo.llego or 0
             Revisar()
         end
     elseif evento == 'CHAT_MSG_SYSTEM' then
-        if operacion and texto and texto == ERR_AUCTION_BID_PLACED then Resolver(true) end
+        if operacion and texto and texto == operacion.mensaje then Resolver(true) end
+        if operacion and operacion.varios and texto == ERR_AUCTION_STARTED then operacion.t = 0 end
     elseif evento == 'UI_ERROR_MESSAGE' then
         if operacion and ERRORES[texto] then Resolver(false, texto) end
+    elseif evento == 'AUCTION_MULTISELL_UPDATE' then
+        local o = operacion
+        if o and o.varios then
+            o.t = 0
+            if o.alPaso then o.alPaso(texto, segundo) end
+            if texto == segundo then Resolver(true) end
+        end
+    elseif evento == 'AUCTION_MULTISELL_FAILURE' then
+        if operacion and operacion.varios then Resolver(false, 'Se interrumpió: puede que solo se publicara una parte. Míralo en Subastas.') end
+    elseif evento == 'AUCTION_OWNED_LIST_UPDATE' then
+        if S.AlCambiarLista then S.AlCambiarLista('owner') end
+    elseif evento == 'AUCTION_BIDDER_LIST_UPDATE' then
+        if S.AlCambiarLista then S.AlCambiarLista('bidder') end
+    elseif evento == 'NEW_AUCTION_UPDATE' then
+        if S.AlCambiarCasilla then S.AlCambiarCasilla() end
     elseif evento == 'PLAYER_LOGIN' then
         Aplicar()
     elseif evento == 'AUCTION_HOUSE_SHOW' then
-        S.abierta = true
+        S.abierta, S.sesion = true, (S.sesion or 0) + 1
         fiable, ultima = false, {}
         if S.Activo() then S.Mostrar() end
     elseif evento == 'AUCTION_HOUSE_CLOSED' then
         S.abierta = false
         fiable = false
-        if operacion then Resolver(false, 'La casa de subastas se cerró antes de la respuesta. Mira tu correo y tu dinero.') end
+        if operacion then Resolver(false, 'La casa de subastas se cerró antes de la respuesta. Mira tus subastas, tu correo y tu dinero.') end
         Terminar('cerrada')
         if S.Ventana and S.Ventana() then S.Ventana():Hide() end
     end

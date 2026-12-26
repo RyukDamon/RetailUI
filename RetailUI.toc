@@ -195,10 +195,12 @@ Modules\SocialMiembro.lua
 Modules\SocialGuardadas.lua
 Modules\SocialBanda.lua
 
-# Casa de subastas como en Retail: consultas, ventana y pestaña Comprar; se puede quitar
+# Casa de subastas como en Retail: consultas, ventana, confirmación y una pestaña por archivo; se puede quitar
 Modules\Subastas.lua
 Modules\SubastasVentana.lua
+Modules\SubastasDialogo.lua
 Modules\SubastasComprar.lua
+Modules\SubastasVender.lua
 
 # Correo como en Retail: bandeja, enviar y la carta abierta; se puede quitar
 Modules\Correo.lua

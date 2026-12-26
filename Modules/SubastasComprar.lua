@@ -7,16 +7,15 @@ local S = DF.Subastas
 if not S then return end
 
 local PAGINAS = 20          -- páginas que se leen de una vez; luego, «Cargar más»
-local PAUSA = 0.7           -- segundos entre compras: un doble clic no compra dos veces
 local FILAS, FILAS_OBJETO = 20, 17
 local FILAS_CAT, ALTO_CAT = 20, 21
-local TIEMPOS = { '< 30 min', '< 2 h', '< 12 h', '< 48 h' }
+local TIEMPOS = S.TIEMPOS
 local CONSEJO = 'Escribe un nombre o elige una categoría y pulsa Buscar.\n\nMayús y clic en un objeto de tus bolsas pone su nombre en el buscador.'
 
 local C = {}
 S.Comprar = C
 
-local f                     -- la ventana
+local f                     -- lo de dentro de la pestaña
 local filtros = {}          -- min, max, calidad, usable
 local cat = {}              -- clase, sub, inv
 local grupos = {}           -- [clave] = objeto con todas sus subastas
@@ -26,14 +25,9 @@ local siguiente             -- página por la que seguir, si quedaron más
 local completa = false      -- ¿se leyó entera?
 local abierto               -- el objeto que se está viendo
 local elegida               -- la subasta elegida (con sus iguales)
-local dialogo
 
+local Color = S.Color
 local function Sonido() if PlaySound then PlaySound('igMainMenuOptionCheckBoxOn') end end
-local function Color(calidad)
-    local c = H.ColorCalidad and H.ColorCalidad(calidad) or ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[calidad]
-    if not c then return '|cffffffff' end
-    return ('|cff%02x%02x%02x'):format(c.r * 255 + 0.5, c.g * 255 + 0.5, c.b * 255 + 0.5)
-end
 local function Estado(texto) f.estado:SetText(texto or '') end
 
 -----------------------------------
@@ -71,23 +65,6 @@ local function Cuentas(g)
     end
 end
 
--- Las subastas idénticas van en una sola fila: «3 × 20»
-local function Filas(g)
-    local filas, por = {}, {}
-    for _, a in ipairs(g.subastas) do
-        local k = table.concat({ a.objeto, a.cantidad, a.minima, a.incremento, a.compra, a.puja, a.tiempo or 0,
-            a.dueno or '?', a.mejor and 1 or 0 }, '|')
-        local r = por[k]
-        if not r then
-            r = { firma = k, iguales = {}, icono = a.icono, enlace = a.enlace, a = a }
-            por[k] = r
-            filas[#filas + 1] = r
-        end
-        r.iguales[#r.iguales + 1] = a
-    end
-    return filas
-end
-
 -----------------------------------
 -- Pintar
 
@@ -105,21 +82,6 @@ local function CompararGrupos(a, b, orden)
     if x and x ~= y then return x < y end
     if a.nombre ~= b.nombre then return a.nombre < b.nombre end
     return a.clave < b.clave
-end
-
-local function CompararFilas(p, q, orden)
-    local a, b = p.a, q.a
-    local x, y
-    if orden == 'puja' then x, y = S.SiguientePuja(a), S.SiguientePuja(b)
-    elseif orden == 'compra' then x, y = a.compra > 0 and a.compra or MUCHO, b.compra > 0 and b.compra or MUCHO
-    elseif orden == 'cantidad' then x, y = a.cantidad, b.cantidad
-    elseif orden == 'tiempo' then x, y = a.tiempo or 0, b.tiempo or 0
-    elseif orden == 'dueno' then x, y = a.dueno or '', b.dueno or '' end
-    if x and x ~= y then return x < y end
-    x = a.compra > 0 and a.compra / a.cantidad or MUCHO
-    y = b.compra > 0 and b.compra / b.cantidad or MUCHO
-    if x ~= y then return x < y end
-    return p.firma < q.firma
 end
 
 local function PintarBotones()
@@ -145,7 +107,7 @@ local function PintarObjeto()
     local g = abierto
     local firma = elegida and elegida.firma
     elegida = nil
-    f.objeto.datos = Filas(g)
+    f.objeto.datos = S.Agrupar(g.subastas)
     for _, r in ipairs(f.objeto.datos) do if r.firma == firma then elegida = r end end
     f.objeto.elegido = elegida
     f.objeto:Ordenar()
@@ -271,192 +233,38 @@ function C.Atras()
 end
 
 -----------------------------------
--- Confirmar la compra o la puja
-
-local FALLOS = {
-    noesta = 'Ya no está: se vendió, terminó o cambió su precio.',
-    cambio = 'La subasta cambió. Se busca otra vez...',
-    dinero = 'No te alcanza el dinero.',
-    importe = 'Esa puja no vale: tiene que llegar a la mínima y quedar por debajo del precio de compra.',
-    sinrespuesta = 'El servidor no responde.',
-    ocupado = 'Espera a que termine la operación anterior.',
-}
-
-local function Importe()
-    local d = dialogo
-    if d.modo == 'compra' then return d.a.compra end
-    return MoneyInputFrame_GetCopper(d.puja) or 0
-end
-
-local function PintarDialogo()
-    local d = dialogo
-    local n = Importe()
-    d.total:SetText('Total: ' .. S.Dinero(n))
-    d.unidad:SetText(d.a.cantidad > 1 and S.Dinero(n / d.a.cantidad) .. ' por unidad' or '')
-    local queda = GetMoney() - n
-    d.queda:SetText(queda >= 0 and 'Te quedarán ' .. S.Dinero(queda) or '|cffff2020' .. FALLOS.dinero .. '|r')
-    if d.lista and d.pausa <= 0 and queda >= 0 and n > 0 and not S.Operando() then d.si:Enable() else d.si:Disable() end
-end
-
-local function Preparar()
-    local d = dialogo
-    local vez = {}
-    d.vez, d.lista = vez, false
-    d.estado:SetText('Comprobando que sigue a la venta...')
-    PintarDialogo()
-    S.Preparar(d.a, d.modo, function(bien, motivo)
-        if d.vez ~= vez or not d:IsShown() then return end -- el diálogo ya es de otra
-        d.lista = bien
-        d.estado:SetText(bien and (d.aviso or '') or '|cffff2020' .. (FALLOS[motivo] or 'No se pudo comprobar.') .. '|r')
-        PintarDialogo()
-        PintarBotones()
-    end)
-end
+-- Comprar o pujar
 
 -- Quita del objeto la subasta comprada; devuelve otra igual, si queda
 local function Quitar(a)
-    local g, otra = abierto, nil
-    if not g then return end
-    for i, b in ipairs(g.subastas) do
-        if b == a then table.remove(g.subastas, i) break end
+    for i, b in ipairs(abierto.subastas) do
+        if b == a then table.remove(abierto.subastas, i) break end
     end
-    if elegida then
-        for i, b in ipairs(elegida.iguales) do
-            if b == a then table.remove(elegida.iguales, i) break end
-        end
-        otra = elegida.iguales[1]
+    Cuentas(abierto)
+    if not elegida then return end
+    for i, b in ipairs(elegida.iguales) do
+        if b == a then table.remove(elegida.iguales, i) break end
     end
-    Cuentas(g)
-    return otra
-end
-
-local function Confirmar()
-    local d = dialogo
-    if not d.lista or d.pausa > 0 then return end
-    local a, modo, importe = d.a, d.modo, Importe()
-    local mandada, motivo = S.Confirmar(a, modo, importe, function(bien, texto)
-        d.pausa = PAUSA
-        if bien and modo == 'compra' then
-            H.Aviso(('Comprado: %s x%d por %s'):format(a.enlace, a.cantidad, S.Dinero(importe)))
-            local otra = Quitar(a)
-            C.Actualizar()
-            if otra and d:IsShown() then
-                d.a, d.compradas = otra, d.compradas + 1
-                d.aviso = ('Compradas: %d. Queda%s %d igual%s.'):format(d.compradas, #elegida.iguales == 1 and '' or 'n',
-                    #elegida.iguales, #elegida.iguales == 1 and '' or 'es')
-                Preparar()
-            else
-                d:Hide()
-            end
-        elseif bien then
-            H.Aviso(('Puja hecha: %s x%d por %s'):format(a.enlace, a.cantidad, S.Dinero(importe)))
-            a.puja, a.mejor = importe, true
-            d:Hide()
-            Cuentas(abierto)
-            C.Actualizar()
-        else
-            d.lista = false
-            if d:IsShown() then
-                d.estado:SetText('|cffff2020' .. (texto or '') .. '|r')
-                PintarDialogo()
-            else
-                H.Aviso(texto or 'No se pudo completar.')
-            end
-            PintarBotones()
-        end
-    end)
-    if mandada then
-        d.estado:SetText('Esperando al servidor...')
-        d.si:Disable()
-        PintarBotones()
-    elseif motivo == 'cambio' then
-        Preparar()
-    else
-        d.estado:SetText('|cffff2020' .. (FALLOS[motivo] or '') .. '|r')
-    end
-end
-
-local function CrearDialogo()
-    -- Un velo sobre la ventana: mientras se confirma no se toca nada más
-    local velo = CreateFrame('Frame', nil, f)
-    velo:SetAllPoints()
-    velo:SetFrameLevel(f:GetFrameLevel() + 20)
-    velo:EnableMouse(true)
-    velo.t = velo:CreateTexture(nil, 'BACKGROUND')
-    velo.t:SetTexture(0, 0, 0, 0.55)
-    velo.t:SetPoint('TOPLEFT', 2, -21); velo.t:SetPoint('BOTTOMRIGHT', -2, 2)
-    velo:Hide()
-
-    local d = CreateFrame('Frame', nil, velo)
-    dialogo = d
-    d.velo = velo
-    d:SetWidth(360); d:SetHeight(230)
-    d:SetPoint('CENTER', 40, 10)
-    d:SetFrameLevel(velo:GetFrameLevel() + 2)
-    d:EnableMouse(true)
-    H.MaterialFino(d)
-    d.titulo = d:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
-    d.titulo:SetPoint('TOP', 0, -12)
-    d.icono = d:CreateTexture(nil, 'ARTWORK')
-    d.icono:SetWidth(36); d.icono:SetHeight(36)
-    d.icono:SetPoint('TOPLEFT', 20, -38)
-    d.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    d.nombre = d:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
-    d.nombre:SetPoint('LEFT', d.icono, 'RIGHT', 10, 0)
-    d.nombre:SetWidth(270); d.nombre:SetJustifyH('LEFT')
-    d.puja = CreateFrame('Frame', 'DFSubastasPuja', d, 'MoneyInputFrameTemplate')
-    d.puja:SetPoint('TOP', 0, -84)
-    d.total = d:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
-    d.total:SetPoint('TOP', 0, -110)
-    d.unidad = d:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-    d.unidad:SetPoint('TOP', 0, -130)
-    d.queda = d:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-    d.queda:SetPoint('TOP', 0, -146)
-    d.estado = d:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-    d.estado:SetPoint('TOP', 0, -163)
-    d.estado:SetWidth(330)
-    d.si = S.BotonRojo(d, 'Comprar', 130, Confirmar)
-    d.si:SetPoint('BOTTOMRIGHT', d, 'BOTTOM', -6, 12)
-    d.no = S.BotonRojo(d, 'Cancelar', 130, function() d:Hide() end)
-    d.no:SetPoint('BOTTOMLEFT', d, 'BOTTOM', 6, 12)
-    if MoneyInputFrame_SetOnValueChangedFunc then
-        MoneyInputFrame_SetOnValueChangedFunc(d.puja, function() if d:IsShown() and d.a and d.modo == 'puja' then PintarDialogo() end end)
-    end
-    d.pausa = 0
-    d:SetScript('OnUpdate', function(self, pasado)
-        if self.pausa <= 0 then return end
-        self.pausa = self.pausa - pasado
-        if self.pausa <= 0 then PintarDialogo() end
-    end)
-    d:SetScript('OnHide', function(self)
-        self.vez, self.lista = nil, false
-        velo:Hide()
-        if not S.Operando() then S.Parar() end
-        PintarBotones()
-    end)
-    d:Hide()
-    C.Dialogo = d
+    return elegida.iguales[1], #elegida.iguales
 end
 
 function C.Pedir(modo)
-    local a = elegida and elegida.a
-    if not a or S.Ocupado() or S.Operando() then return end
-    if not dialogo then CrearDialogo() end
-    local d = dialogo
-    a = elegida.iguales[1]
-    d.a, d.modo, d.compradas, d.aviso, d.pausa = a, modo, 0, nil, 0
-    d.titulo:SetText(modo == 'compra' and 'Confirmar compra' or 'Confirmar puja')
-    d.si:SetText(modo == 'compra' and 'Comprar' or 'Pujar')
-    d.icono:SetTexture(a.icono)
-    d.nombre:SetText(a.cantidad .. ' x ' .. Color(a.calidad) .. a.nombre .. '|r')
-    if modo == 'puja' then
-        d.puja:Show()
-        MoneyInputFrame_SetCopper(d.puja, S.SiguientePuja(a))
-    else
-        d.puja:Hide()
-    end
-    d.velo:Show(); d:Show()
-    Preparar()
+    if not elegida then return end
+    local compradas = 0
+    S.AbrirDialogo(elegida.iguales[1], modo, function(a, _, importe)
+        if modo == 'puja' then
+            a.puja, a.mejor = importe, true
+            Cuentas(abierto)
+            C.Actualizar()
+            return
+        end
+        local otra, quedan = Quitar(a)
+        compradas = compradas + 1
+        C.Actualizar()
+        if otra then
+            return otra, ('Compradas: %d. Queda%s %d igual%s.'):format(compradas, quedan == 1 and '' or 'n', quedan, quedan == 1 and '' or 'es')
+        end
+    end)
 end
 
 -----------------------------------
@@ -664,8 +472,9 @@ function C.PonerNombre(enlace)
     return true
 end
 
-function S.CrearComprar(ventana)
-    f = ventana
+local function Crear(marco)
+    f = marco
+    C.Marco = f
     f.buscar = S.BotonRojo(f, 'Buscar', 130, function() if S.Ocupado() then S.Parar() else C.Buscar() end end)
     f.buscar:SetPoint('TOPRIGHT', -14, -34)
     f.filtro = H.BotonTexto(f, 'Filtro', 100, function()
@@ -742,7 +551,7 @@ function S.CrearComprar(ventana)
         end },
     }, FILAS_OBJETO)
     f.objeto:SetPoint('TOPLEFT', 178, -155)
-    f.objeto.orden, f.objeto.comparar = 'unidad', CompararFilas
+    f.objeto.orden, f.objeto.comparar = 'unidad', S.CompararFilas
     f.objeto.alClic = function(r)
         Sonido()
         elegida, f.objeto.elegido = r, r
@@ -763,18 +572,14 @@ function S.CrearComprar(ventana)
     f.estado:SetWidth(230); f.estado:SetHeight(12); f.estado:SetJustifyH('LEFT')
 end
 
-function S.AlMostrar()
-    PintarCategorias()
-    C.Actualizar()
-end
-function S.AlOcultar()
-    if dialogo then dialogo:Hide() end
-    f.filtros:Hide()
-end
-function S.AlCambiarDinero()
-    PintarBotones()
-    if dialogo and dialogo:IsShown() then PintarDialogo() end
-end
+S.Seccion('comprar', {
+    titulo = 'Comprar', ventana = 'Ver subastas', Crear = Crear, Botones = function() PintarBotones() end,
+    AlMostrar = function()
+        PintarCategorias()
+        C.Actualizar()
+    end,
+    AlOcultar = function() f.filtros:Hide() end,
+})
 
 -- Mayús y clic en un objeto con la ventana abierta: su nombre va al buscador (si no se está
 -- escribiendo en el chat). El juego abre además el cuadro de separar montones: se cierra.
@@ -786,8 +591,8 @@ if hooksecurefunc and ChatEdit_InsertLink then
         if StackSplitFrame and StackSplitFrame:IsShown() then StackSplitFrame:Hide() end
     end)
     hooksecurefunc('ChatEdit_InsertLink', function(enlace)
-        if not (f and f:IsShown() and enlace) then return end
-        if dialogo and dialogo:IsShown() then return end
+        if not (f and f:IsVisible() and enlace) then return end
+        if S.Dialogo() and S.Dialogo():IsShown() then return end
         if ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow() then return end
         if C.PonerNombre(enlace) then cerrar:Show() end
     end)
