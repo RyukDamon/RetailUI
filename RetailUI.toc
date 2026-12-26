@@ -186,6 +186,8 @@ Modules\MapaGuia.lua
 Modules\Colecciones.lua
 # Vista previa con Ctrl+clic en el objeto de una montura o mascota; se puede quitar
 Datos\ColeccionesObjetos.lua
+# Cuánto acercar y subir cada mascota en la ventana (generado)
+Datos\ColeccionesEncuadre.lua
 Modules\ColeccionesPrevia.lua
 # Herramienta: /pruebamascota y /encuadre; se puede quitar
 Modules\ColeccionesPrueba.lua

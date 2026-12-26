@@ -64,6 +64,7 @@ local function Modelo(criatura)
         m:SetPoint('TOPLEFT', 6, -6)
         m:SetPoint('BOTTOMRIGHT', -6, 6)
         m:SetFrameLevel(f.sinModelo:GetFrameLevel() + 2)
+        if DF.Colecciones then DF.Colecciones.Limites(m) end
         if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(m) end
         f.modelos[criatura] = m
     end
@@ -150,7 +151,11 @@ function Previa.Abrir(enlace)
     f.aviso:Hide()
     m:SetCreature(criatura)
     local Col = DF.Colecciones
-    if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(m, Col and Col.Encuadre(criatura, tipo) or 0) end
+    if DF.PersonajeModelo then
+        local acercar, alto = 0, 0
+        if Col then acercar, alto = Col.Encuadre(criatura, tipo) end
+        DF.PersonajeModelo.Reiniciar(m, acercar, alto)
+    end
     m.rotation = GIRO
     m:SetFacing(GIRO)
     f.espera = 0

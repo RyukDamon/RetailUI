@@ -48,7 +48,7 @@ end
 
 function Modelo.Zoom(m, valor)
     if not m then return end
-    zoom[m] = math.max(0, math.min(ZOOM_MAX, valor))
+    zoom[m] = math.max(0, math.min(rawget(m, 'maxZoom') or ZOOM_MAX, valor))
     Colocar(m)
     return zoom[m]
 end
@@ -57,8 +57,9 @@ end
 function Modelo.Mover(m, lado, alto)
     if not m then return end
     local d = mov[m] or { 0, 0 }
-    d[1] = math.max(-MOVER_MAX, math.min(MOVER_MAX, d[1] + lado))
-    d[2] = math.max(-MOVER_MAX, math.min(MOVER_MAX, d[2] + alto))
+    local tope = rawget(m, 'maxMover') or MOVER_MAX
+    d[1] = math.max(-tope, math.min(tope, d[1] + lado))
+    d[2] = math.max(-tope, math.min(tope, d[2] + alto))
     mov[m] = d
     Colocar(m)
     return d[1], d[2]
@@ -70,10 +71,10 @@ function Modelo.Estado(m)
     return zoom[m] or 0, d[1], d[2]
 end
 
--- De frente y sin acercar (o acercado lo que se diga)
-function Modelo.Reiniciar(m, acercar)
+-- De frente y sin acercar (o acercado y subido lo que se diga)
+function Modelo.Reiniciar(m, acercar, alto)
     if not m then return end
-    mov[m] = { 0, 0 }
+    mov[m] = { 0, alto or 0 }
     Modelo.Zoom(m, acercar or 0)
     m.rotation = 0
     if m.SetFacing then m:SetFacing(0) end

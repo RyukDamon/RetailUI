@@ -16,22 +16,6 @@ local ANCHO, ALTO = 700, 540
 local ANCHO_LISTA = 272
 local FILAS, FILA_ALTO = 10, 41
 local GIRO = 0.4                       -- el modelo, un poco de lado
--- El juego encuadra las mascotas como a un personaje y salen diminutas: se acercan de entrada
--- (la rueda del ratón las acerca o aleja desde ahí)
-local ACERCAR_MASCOTA = 2
--- Las que son como personas (modelo de personaje o de su tamaño) se encuadran solas: acercadas
--- salían cortadas. Por número de criatura
-local SIN_ACERCAR = {
-    [15698] = true, [15705] = true,                  -- ayudantes del Padre Invierno (gnomos)
-    [14305] = true, [14444] = true, [22817] = true, [22818] = true, -- huérfanos
-    [33532] = true, [33533] = true,                  -- huérfanos de Rasganorte
-    [33238] = true, [33239] = true,                  -- escudero y gruñido Argenta
-    [25761] = true,                                  -- desertor de la Alianza
-    [36911] = true,                                  -- monje pandaren
-    [28120] = true, [28121] = true, [28122] = true,  -- Lafoo, Jaloot y Moodle
-    [28214] = true, [28215] = true, [28216] = true,  -- cazadores Frenética
-    [33529] = true, [33530] = true,                  -- cachorro wolvar y cría oráculo
-}
 local TIPOS = {
     { 'MOUNT', 'Monturas', ver = 'Montar', quitar = 'Desmontar', icono = 'Interface\\Icons\\Ability_Mount_RidingHorse',
         vacio = 'Aún no tienes monturas.' },
@@ -154,10 +138,17 @@ local function PintarFilas()
     end
 end
 
--- Cuánto se acerca de entrada el modelo (también lo usa ColeccionesPrevia.lua)
+-- Cuánto se acerca y se sube de entrada el modelo, por criatura (Datos\ColeccionesEncuadre.lua); las
+-- monturas y las que no están en la tabla, como las pone el juego. También lo usa ColeccionesPrevia.lua
 function Col.Encuadre(criatura, t)
-    if t == 'CRITTER' and not SIN_ACERCAR[criatura] then return ACERCAR_MASCOTA end
-    return 0
+    local e = t == 'CRITTER' and DF.ColeccionesEncuadre and DF.ColeccionesEncuadre[criatura]
+    if e then return e[1], e[2] end
+    return 0, 0
+end
+
+-- Algunas piden acercarse o subirse más de lo que se deja en el personaje
+function Col.Limites(m)
+    m.maxZoom, m.maxMover = 10, 5
 end
 
 -- El modelo solo se vuelve a cargar si cambia (así no se reinicia su animación a cada aviso)
@@ -389,6 +380,7 @@ local function Crear()
     f.modelo = CreateFrame('DressUpModel', 'DFColeccionesModelo', f.derecha)
     f.modelo:SetPoint('TOPLEFT', 6, -60)
     f.modelo:SetPoint('BOTTOMRIGHT', -6, 6)
+    Col.Limites(f.modelo)
     if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(f.modelo) end
 
     f.ficha = CreateFrame('Button', nil, f.derecha)
