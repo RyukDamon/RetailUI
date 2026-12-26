@@ -35,6 +35,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Mapas de mazmorras y bandas** con los jefes numerados y sus retratos de la Guía de aventura (incluidas las 50 de Clásico y BC con sus pisos). Cada jefe tiene su página con **botín** por dificultad (con marca BiS para tu clase y rol), **habilidades** por rol e **imagen** del jefe.
 - **Monturas y mascotas**: ventana aparte del personaje, como la de Retail, con la lista y su buscador, el modelo 3D y el botón para montar o invocar; los iconos se arrastran a la barra. Se abre con su botón del micromenú, con Mayús+P (con mascota de combate fuera, Mayús+P abre su pestaña de Personaje) o con `/monturas` y `/mascotas`.
 - **Guía de aventuras** (en construcción): ventana con las mazmorras y bandas de Clásico, BC y Rasganorte en tarjetas, como la de Retail; cada una tiene su página con los jefes, la ilustración, la descripción y «Mostrar mapa». Va en la misma ventana que el mapa: se abre con Mayús+J o con el botón del libro, al costado.
+- **Vendedor** con el aspecto de Retail: la rueda del ratón pasa de página y un botón vende la chatarra (los objetos grises y los que marques arrastrándolos al botón) y dice cuánto ganaste.
 - **Seguimiento de misiones** al estilo Retail.
 - **Ventana de botín** moderna, **barras de tirada** y **historial de botín** por jefe (con base de datos de jefes y objetos).
 - **Medidor de combate** (daño, sanación, interrupciones y disipaciones), con combates guardados, total, detalle por hechizo y compartir en el chat.
@@ -123,6 +124,8 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **Blizzard Entertainment**: el arte de la Guía de aventuras (`Textures\Guia`: tarjetas, ilustraciones, fondos, el libro y la hoja del diario) es el de Retail, sacado de New Era UI y de los archivos del juego (**wago.tools**), igual que los nombres y descripciones de las mazmorras (`Datos\Guia.lua`).
 - **Twemoji** ([jdecked/twemoji](https://github.com/jdecked/twemoji), licencia CC-BY 4.0): los emojis del chat (`Textures\Chat\Emoji`), tomados ya convertidos de New Era UI, de Ashgaroth, del que sale también la idea.
 - **Blizzard Entertainment**: los logos de la Horda y la Alianza del chat (`Textures\Chat`) son los de la ventana de JcJ de Retail, sacados de New Era UI.
+- **Scrap**, de Jaliborc (João Cardoso): la idea del botón que vende la chatarra y de marcar objetos arrastrándolos a él (`Modules\VendedorChatarra.lua`, con código propio).
+- **Blizzard Entertainment**: el arte de la ventana del vendedor (`Textures\Vendedor`: casillas, placas, flechas, franja e iconos de reparar y vender) es el de Retail, sacado de New Era UI, igual que las medidas.
 - **ElvUI**: la idea de recuperar los mensajes enviados con las flechas sin pulsar Alt (`Modules\ChatCorto.lua`, con código propio).
 - **Blizzard Entertainment**: texturas e iconos del juego.
 

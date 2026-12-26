@@ -609,7 +609,10 @@ local function ActualizarBoton(v, b)
         boe = ranuraEquipo and ranuraEquipo ~= '' and true or false
     end
     b.boe:SetText(boe and 'BOE' or '')
-    if calidad == 0 then b.chatarra:Show() else b.chatarra:Hide() end
+    -- Lo que vendería el botón del vendedor (VendedorChatarra.lua); sin él, lo gris
+    local chatarra = calidad == 0
+    if enlace and DF.Chatarra then chatarra = DF.Chatarra.Es(tonumber(enlace:match('item:(%d+)')), calidad) end
+    if chatarra then b.chatarra:Show() else b.chatarra:Hide() end
 
     local enfriamiento = _G[b:GetName() .. 'Cooldown']
     if textura then

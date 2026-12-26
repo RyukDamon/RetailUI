@@ -1065,6 +1065,35 @@ options.args.chat.args.modulo = {
     set = function(_, v) DF:SetModuleEnabled('Chat', v) end,
 }
 
+-- Vendedor (Modules\Vendedor.lua y VendedorChatarra.lua)
+local function OpcionVendedor(campo, orden, nombre, desc)
+    return {
+        type = 'toggle', width = 'full', order = orden, name = nombre, desc = desc,
+        disabled = function() return not DF.Vendedor or (campo ~= 'activado' and not DF.Vendedor.Activo()) end,
+        get = function() local a = DF.Vendedor and DF.Vendedor.Ajustes(); return a and a[campo] or false end,
+        set = function(_, v) DF.Vendedor.Cambiar(campo, v) end,
+    }
+end
+options.args.vendedor = {
+    type = 'group', inline = true, name = 'Vendedor', order = 2.76,
+    args = {
+        activado = OpcionVendedor('activado', 1, 'Mejorar la ventana del vendedor (necesita /reload)',
+            'Desactívalo para dejar la ventana del vendedor como la trae el juego.'),
+        aspecto = OpcionVendedor('aspecto', 2, 'Aspecto de Retail (necesita /reload)',
+            'Marco, casillas y botones como en Retail. Sin esto quedan la ventana clásica, la rueda y el botón de la chatarra.'),
+        rueda = OpcionVendedor('rueda', 3, 'Pasar de página con la rueda del ratón'),
+        chatarra = OpcionVendedor('chatarra', 4, 'Botón para vender la chatarra',
+            'Vende los objetos grises y los que hayas marcado arrastrándolos al botón. Si usas el addon Scrap, sale el suyo.'),
+        vaciar = {
+            type = 'execute', order = 5, name = 'Olvidar lo marcado a mano',
+            desc = 'Quita todas las marcas de chatarra de este personaje: vuelve a venderse solo lo gris.',
+            disabled = function() return not DF.Chatarra or next(DF.Vendedor.Marcas()) == nil end,
+            confirm = true, confirmText = '¿Quitar todas las marcas de chatarra de este personaje?',
+            func = function() DF.Chatarra.Vaciar() end,
+        },
+    },
+}
+
 -- El menú principal (el parámetro "options" de RegisterModuleOptions es otra tabla)
 local principal = options
 
@@ -1147,6 +1176,7 @@ local SECCIONES = {
     { clave = 'mapa', espacios = { 'Mapa' }, activar = 'activado' },
     { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
     { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Contraida', 'Profesiones', 'Dialogo', 'OrdenVentanas' } },
+    { clave = 'vendedor', espacios = { 'Vendedor' }, activar = 'activado' },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
     { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
 }
