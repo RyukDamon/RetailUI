@@ -231,7 +231,7 @@ local VISTA = {
     { 'Interface\\Minimap\\UI-Minimap-ZoomOutButton-Up', 'Alejar', function() Acercar(-ZOOM) end },
     { 'Interface\\Buttons\\UI-RotationLeft-Button-Up', 'Girar a la izquierda', function() Girar(GIRO) end },
     { 'Interface\\Buttons\\UI-RotationRight-Button-Up', 'Girar a la derecha', function() Girar(-GIRO) end },
-    { 'Interface\\Buttons\\UI-RefreshButton', 'Restablecer la vista', function() Centrar() end },
+    { 'Interface\\PaperDollInfoFrame\\UI-GearManager-Undo', 'Restablecer la vista', function() Centrar() end },
 }
 
 -----------------------------------
