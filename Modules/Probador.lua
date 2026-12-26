@@ -473,6 +473,24 @@ local function Vestir()
     MostrarLista()
 end
 
+-- La casa de subastas trae otro probador pegado a su ventana (Blizzard_AuctionUI cambia
+-- DressUpItemLink para usarlo): con la subasta abierta, también se usa este
+local subastasHecho = false
+local function Subastas()
+    if subastasHecho or not (listo and AuctionDressUpFrame and DressUpItemLink) then return end
+    subastasHecho = true
+    local anterior = DressUpItemLink
+    DressUpItemLink = function(enlace)
+        if not (enlace and AuctionFrame and AuctionFrame:IsShown()) then return anterior(enlace) end
+        if IsDressableItem(enlace) then
+            Probador.Abrir()
+            DressUpModel:TryOn(enlace)
+        elseif DF.ColeccionesPrevia then
+            DF.ColeccionesPrevia.Abrir(enlace)
+        end
+    end
+end
+
 local function Iniciar()
     if listo or not (DressUpFrame and DressUpModel and Probador.Encendido()) then return end
     listo = true
@@ -482,7 +500,11 @@ Probador.Iniciar = Iniciar
 
 local arranque = CreateFrame('Frame')
 arranque:RegisterEvent('PLAYER_LOGIN')
-arranque:SetScript('OnEvent', function(self)
-    self:UnregisterAllEvents()
-    Iniciar()
+arranque:RegisterEvent('ADDON_LOADED')
+arranque:SetScript('OnEvent', function(self, evento)
+    if evento == 'PLAYER_LOGIN' then
+        self:UnregisterEvent('PLAYER_LOGIN')
+        Iniciar()
+    end
+    Subastas()
 end)
