@@ -11,7 +11,6 @@ local Previa = {}
 DF.ColeccionesPrevia = Previa
 
 local ANCHO, ALTO = 320, 400
-local GIRO = 0.4
 local ESPERA = 1       -- segundos que se espera a que cargue el modelo antes de decir que no está
 
 local f
@@ -54,27 +53,6 @@ local function Revisar(self, pasado)
     end
 end
 
--- El marco de cada criatura, que se reutiliza. No se limpia uno para cargar otra (a la ventana del
--- juego no le hace falta y quizá sea lo que dejaba a los gnomos en blanco), así que con un solo marco
--- quedaría la ruta del modelo anterior y no se sabría si la nueva cargó
-local function Modelo(criatura)
-    local m = f.modelos[criatura]
-    if not m then
-        m = CreateFrame('DressUpModel', nil, f.caja)
-        m:SetPoint('TOPLEFT', 6, -6)
-        m:SetPoint('BOTTOMRIGHT', -6, 6)
-        m:SetFrameLevel(f.sinModelo:GetFrameLevel() + 2)
-        if DF.Colecciones then DF.Colecciones.Limites(m) end
-        if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(m) end
-        f.modelos[criatura] = m
-    end
-    if f.modelo and f.modelo ~= m then f.modelo:Hide() end
-    f.modelo = m
-    m.criatura = criatura
-    m:Show()
-    return m
-end
-
 local function Crear()
     if f then return f end
     f = CreateFrame('Frame', 'DFColeccionesPrevia', UIParent)
@@ -108,7 +86,12 @@ local function Crear()
     f.aviso:SetWidth(ANCHO - 60)
     f.aviso:SetText('Tu cliente aún no conoce este modelo.')
 
-    f.modelos = {} -- uno por criatura (ver Modelo)
+    -- El modelo, con la misma pieza que la ventana (Colecciones.lua)
+    f.visor = DF.Colecciones.Visor(f.caja, function(m)
+        m:SetPoint('TOPLEFT', 6, -6)
+        m:SetPoint('BOTTOMRIGHT', -6, 6)
+        m:SetFrameLevel(f.sinModelo:GetFrameLevel() + 2)
+    end)
 
     f.nombre = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     f.nombre:SetPoint('TOPLEFT', 66, -34)
@@ -136,7 +119,7 @@ Previa.Ventana = function() return f end
 -- Abre la vista si el objeto es una montura o mascota; si no, no hace nada
 function Previa.Abrir(enlace)
     local tipo, criatura, id = Previa.De(enlace)
-    if not tipo then return end
+    if not (tipo and DF.Colecciones) then return end
     Crear()
     local icono = GetItemIcon(id) or 'Interface\\Icons\\INV_Misc_QuestionMark'
     local nombre = GetItemInfo(id) or tostring(enlace):match('%[(.-)%]') or ''
@@ -146,18 +129,9 @@ function Previa.Abrir(enlace)
     if LaTienes(tipo, criatura) then f.tienes:Show() else f.tienes:Hide() end
     f:Show()
 
-    local m = Modelo(criatura)
     f.sinModelo:Show()
     f.aviso:Hide()
-    m:SetCreature(criatura)
-    local Col = DF.Colecciones
-    if DF.PersonajeModelo then
-        local acercar, alto = 0, 0
-        if Col then acercar, alto = Col.Encuadre(criatura, tipo) end
-        DF.PersonajeModelo.Reiniciar(m, acercar, alto)
-    end
-    m.rotation = GIRO
-    m:SetFacing(GIRO)
+    f.modelo = f.visor:Mostrar(criatura, tipo)
     f.espera = 0
     f:SetScript('OnUpdate', Revisar)
     Revisar(f, 0)

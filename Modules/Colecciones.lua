@@ -151,22 +151,98 @@ function Col.Limites(m)
     m.maxZoom, m.maxMover = 10, 5
 end
 
+-----------------------------------
+-- El modelo, para la ventana y la vista previa. Un marco por criatura, que se reutiliza, y siempre el
+-- mismo camino: posición a cero, cargar y, ya cargado, el encuadre. El juego encuadra al cargar contando
+-- la posición que tenga el marco: con un solo marco, cada mascota heredaba la de la anterior
+local PACIENCIA = 2 -- sin archivo pasado este tiempo, se enseña lo que haya (y se sigue esperando)
+
+local function ACero(m)
+    local P = DF.PersonajeModelo
+    if P then
+        P.Reiniciar(m) -- también su estado, para que no reponga lo de antes
+    else
+        m:SetPosition(0, 0, 0)
+        m:SetFacing(0)
+        m.rotation = 0
+    end
+end
+
+-- Lo que se haya movido con la rueda o arrastrando mientras cargaba se suma al encuadre
+local function Encuadrar(m, criatura, t)
+    local acercar, alto = Col.Encuadre(criatura, t)
+    local giro = GIRO + (tonumber(m.rotation) or 0)
+    local P = DF.PersonajeModelo
+    if P then
+        local z, lado, h = P.Estado(m)
+        P.Reiniciar(m, acercar + z, alto + h)
+        if lado ~= 0 then P.Mover(m, lado, 0) end
+    else
+        m:SetPosition(acercar, 0, alto)
+    end
+    m.rotation = giro
+    m:SetFacing(giro)
+end
+
+-- «padre» es el recuadro y «preparar» coloca en él cada marco nuevo
+function Col.Visor(padre, preparar)
+    local v = { marcos = {} }
+    local conductor = CreateFrame('Frame', nil, padre) -- el que espera a que cargue
+    v.conductor = conductor
+
+    -- Deja sin hacer lo pendiente; la próxima vez se carga de nuevo
+    function v:Olvidar()
+        conductor:SetScript('OnUpdate', nil)
+        self.criatura = nil
+    end
+    function v:Ocultar()
+        self:Olvidar()
+        if self.modelo then self.modelo:Hide() end
+    end
+    conductor:SetScript('OnHide', function() v:Olvidar() end)
+
+    function v:Mostrar(criatura, t)
+        self:Olvidar()
+        local m = self.marcos[criatura]
+        if not m then
+            -- DressUpModel, el mismo tipo que usa el juego para las monturas y mascotas
+            m = CreateFrame('DressUpModel', nil, padre)
+            preparar(m)
+            Col.Limites(m)
+            if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(m) end
+            self.marcos[criatura] = m
+        end
+        if self.modelo and self.modelo ~= m then self.modelo:Hide() end
+        self.modelo, self.criatura, m.criatura = m, criatura, criatura
+        m:SetAlpha(0) -- para que no se vea el salto
+        m:Show()
+        ACero(m)
+        m:SetCreature(criatura) -- como la ventana del juego, sin ClearModel antes
+        local cargado, pasado = false, 0
+        conductor:SetScript('OnUpdate', function(_, tiempo)
+            if cargado then -- un fotograma después de tener archivo
+                Encuadrar(m, criatura, t)
+                m:SetAlpha(1)
+                conductor:SetScript('OnUpdate', nil)
+                return
+            end
+            local ruta = m.GetModel and m:GetModel()
+            if ruta and ruta ~= '' then cargado = true return end
+            pasado = pasado + (tiempo or 0)
+            if pasado >= PACIENCIA then m:SetAlpha(1) end
+        end)
+        return m
+    end
+    return v
+end
+
 -- El modelo solo se vuelve a cargar si cambia (así no se reinicia su animación a cada aviso)
 local function PintarModelo(c)
-    local m = f.modelo
     if not c then
-        m.criatura = nil
-        m:Hide()
-        return
+        f.visor:Ocultar()
+    elseif f.visor.criatura ~= c.criatura then
+        f.modelo = f.visor:Mostrar(c.criatura, tipo)
     end
-    m:Show()
-    if m.criatura == c.criatura then return end
-    m.criatura = c.criatura
-    -- Como la ventana del juego, sin ClearModel antes
-    m:SetCreature(c.criatura)
-    if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(m, Col.Encuadre(c.criatura, tipo)) end
-    m.rotation = GIRO
-    m:SetFacing(GIRO)
 end
 
 local function PintarDetalle(c)
@@ -376,12 +452,10 @@ local function Crear()
     f.derecha:SetPoint('BOTTOMRIGHT', -8, 34)
     H.Interior(f.derecha, true)
 
-    -- DressUpModel, el mismo tipo que usa el juego para las monturas y mascotas
-    f.modelo = CreateFrame('DressUpModel', 'DFColeccionesModelo', f.derecha)
-    f.modelo:SetPoint('TOPLEFT', 6, -60)
-    f.modelo:SetPoint('BOTTOMRIGHT', -6, 6)
-    Col.Limites(f.modelo)
-    if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(f.modelo) end
+    f.visor = Col.Visor(f.derecha, function(m)
+        m:SetPoint('TOPLEFT', 6, -60)
+        m:SetPoint('BOTTOMRIGHT', -6, 6)
+    end)
 
     f.ficha = CreateFrame('Button', nil, f.derecha)
     f.ficha:SetWidth(40); f.ficha:SetHeight(40)
@@ -424,7 +498,7 @@ local function Crear()
 
     f:SetScript('OnShow', function()
         Sonido('igCharacterInfoOpen')
-        f.modelo.criatura = nil -- el juego suelta el modelo al ocultarlo
+        f.visor:Olvidar() -- el juego suelta el modelo al ocultarlo
         Col.Actualizar()
     end)
     f:SetScript('OnHide', function() Sonido('igCharacterInfoClose') end)

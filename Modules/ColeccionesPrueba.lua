@@ -1,6 +1,8 @@
 -- Herramienta de pruebas de los modelos de mascotas; se puede quitar sin romper nada.
 -- /pruebamascota [criatura]: la misma criatura (por defecto un gnomo del Padre Invierno, 15698) en
 -- seis recuadros cargados de formas distintas, para ver en el juego cuál la dibuja bien.
+-- /pruebamascota camara: el sapo y el muñeco de nieve con distintas posiciones, puestas ya cargados y
+-- sin girar, para medir la cámara que usa el juego con los modelos que no traen una.
 -- /encuadre: escribe en el chat la criatura de la ventana abierta y cómo está encuadrada, para
 -- afinar Datos\ColeccionesEncuadre.lua con la rueda y el botón derecho.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -21,6 +23,13 @@ local FORMAS = {
     { 'E) Como C, repitiendo a 0,5 s', 'DressUpModel', repetir = true },
     { 'F) Como C, sin colocar', 'DressUpModel', suelto = true },
 }
+
+-- Para medir la cámara: criatura, nombre, acercar y alto
+local CAMARA = {
+    { 12419, 'Sapo', 0, 0 }, { 12419, 'Sapo', 1, 0 }, { 12419, 'Sapo', 0, 1 },
+    { 15710, 'Muñeco', 0, 0 }, { 15710, 'Muñeco', 1, 0 }, { 15710, 'Muñeco', 0, 1 },
+}
+local LADO = ANCHO_CAJA - 12 -- recuadro cuadrado, casi como el de la ventana
 
 local f
 
@@ -68,7 +77,14 @@ end
 
 Prueba.Ventana = function() return f end
 
--- Los modelos se crean de nuevo en cada prueba, para que ninguno traiga algo de la anterior
+-- Los marcos se crean de nuevo en cada prueba, para que ninguno traiga algo de la anterior
+local function Nuevo(c, tipoMarco)
+    if c.modelo then c.modelo:Hide() end
+    local m = CreateFrame(tipoMarco, nil, c)
+    c.modelo = m
+    return m
+end
+
 function Prueba.Abrir(criatura)
     Crear()
     criatura = tonumber(criatura) or CRIATURA
@@ -76,11 +92,11 @@ function Prueba.Abrir(criatura)
     f:Show()
     for i, forma in ipairs(FORMAS) do
         local c = f.cajas[i]
-        if c.modelo then c.modelo:Hide() end
-        local m = CreateFrame(forma[2], nil, c)
+        c.rotulo:SetText(forma[1])
+        if c.borde then c.borde:Hide() end
+        local m = Nuevo(c, forma[2])
         m:SetPoint('TOPLEFT', 6, -26)
         m:SetPoint('BOTTOMRIGHT', -6, 6)
-        c.modelo = m
         Cargar(m, forma, criatura)
     end
     local pasado = 0
@@ -94,8 +110,56 @@ function Prueba.Abrir(criatura)
     end)
 end
 
+-- El borde marca justo dónde acaba el modelo
+local function Borde(c, m)
+    if not c.borde then
+        c.borde = CreateFrame('Frame', nil, c)
+        c.borde:SetBackdrop({ edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border', edgeSize = 12,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    end
+    c.borde:ClearAllPoints()
+    c.borde:SetPoint('TOPLEFT', m, 'TOPLEFT', -3, 3)
+    c.borde:SetPoint('BOTTOMRIGHT', m, 'BOTTOMRIGHT', 3, -3)
+    c.borde:Show()
+end
+
+function Prueba.Camara()
+    Crear()
+    f.titulo:SetText('Prueba de cámara (acercar / alto)')
+    f:Show()
+    local espera = {}
+    for i, caso in ipairs(CAMARA) do
+        local c = f.cajas[i]
+        c.rotulo:SetText(string.format('%d %s: %d / %d', caso[1], caso[2], caso[3], caso[4]))
+        local m = Nuevo(c, 'DressUpModel')
+        m:SetPoint('TOP', 0, -28)
+        m:SetWidth(LADO); m:SetHeight(LADO)
+        Borde(c, m)
+        m:SetPosition(0, 0, 0)
+        m:SetCreature(caso[1])
+        espera[i] = { m = m, caso = caso }
+    end
+    -- La posición, un fotograma después de que cada uno tenga su archivo
+    f:SetScript('OnUpdate', function(self)
+        for i, e in pairs(espera) do
+            if e.cargado then
+                e.m:SetPosition(e.caso[3], 0, e.caso[4])
+                e.m:SetFacing(0)
+                espera[i] = nil
+            else
+                local ruta = e.m:GetModel()
+                e.cargado = ruta and ruta ~= ''
+            end
+        end
+        if not next(espera) then self:SetScript('OnUpdate', nil) end
+    end)
+end
+
 SLASH_DFPRUEBAMASCOTA1 = '/pruebamascota'
-SlashCmdList['DFPRUEBAMASCOTA'] = function(texto) Prueba.Abrir(texto) end
+SlashCmdList['DFPRUEBAMASCOTA'] = function(texto)
+    texto = (texto or ''):lower()
+    if texto:find('^%s*c[aá]') then Prueba.Camara() else Prueba.Abrir(texto) end
+end
 
 -----------------------------------
 -- /encuadre
