@@ -326,7 +326,7 @@ local function Crear()
 
     local f = CreateFrame('Frame', nil, c)
     f:SetWidth(48); f:SetHeight(45)
-    f:SetPoint('BOTTOMLEFT', 16, 64) -- abajo a la izquierda, sobre la barra de experiencia
+    f:SetPoint('BOTTOMRIGHT', -16, 64) -- abajo a la derecha, sobre la barra de experiencia
     f:SetFrameLevel(c:GetFrameLevel() + 6)
     f:EnableMouse(true)
     f.cara = f:CreateTexture(nil, 'ARTWORK')
