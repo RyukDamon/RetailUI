@@ -3,6 +3,7 @@
 -- la barra «Principal > mazmorra». Se engancha a Guia.lua con Guia.RegistrarPaginas.
 -- Se puede quitar este archivo: la guía se queda en la cuadrícula.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
+local H = DF.Herramientas
 local Guia = DF.Guia
 if not Guia then return end
 
@@ -134,14 +135,12 @@ end
 local function MenuHermanas()
     local _, tipo, exp = Guia.DondeEsta(v.libro.mapa)
     local e = exp and DF.DatosGuia[exp]
-    for _, d in ipairs(e and e[tipo] or {}) do
-        local info = UIDropDownMenu_CreateInfo()
+    local l = {}
+    for i, d in ipairs(e and e[tipo] or {}) do
         local mapa = d[1]
-        info.text = d[2]
-        info.checked = (mapa == v.libro.mapa)
-        info.func = function() Guia.Abrir(mapa) end
-        UIDropDownMenu_AddButton(info)
+        l[i] = { texto = d[2], opcion = true, marcado = mapa == v.libro.mapa, alClic = function() Guia.Abrir(mapa) end }
     end
+    return l
 end
 
 local function CrearBarra()
@@ -155,11 +154,9 @@ local function CrearBarra()
     v.principal:SetScript('OnClick', function() Sonido(); Guia.Inicio() end)
     v.miga = BotonBarra(v.barra, 'DFGuiaMiga', 220)
     v.miga:SetPoint('LEFT', v.principal, 'RIGHT', 4, 0)
-    v.miga.menu = CreateFrame('Frame', 'DFGuiaHermanas', v.miga, 'UIDropDownMenuTemplate')
     v.miga:SetScript('OnClick', function(self)
         Sonido()
-        UIDropDownMenu_Initialize(self.menu, MenuHermanas, 'MENU')
-        ToggleDropDownMenu(1, nil, self.menu, self, 0, 0)
+        H.AbrirMenu(self, MenuHermanas())
     end)
     v.miga:Hide()
 end
@@ -306,7 +303,7 @@ function Pagina.Cerrar()
     if not v then return end
     v.libro:Hide()
     v.miga:Hide()
-    if CloseDropDownMenus then CloseDropDownMenus() end
+    H.CerrarMenu()
 end
 
 Guia.RegistrarPaginas(Pagina)

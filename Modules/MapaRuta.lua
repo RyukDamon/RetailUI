@@ -137,96 +137,15 @@ end
 -----------------------------------
 -- Menú desplegable
 
-local menu = CreateFrame('Frame', 'RetailUIMapaRutaMenu', UIParent, 'UIDropDownMenuTemplate')
-local opcionesMenu
-local anclaAbierta -- dónde se abrió el menú (pulsar otra vez ahí lo cierra)
-local vistaActiva, elegido -- menú con vista previa abierto, y si se eligió algo
-local function IniciarMenu()
-    for _, o in ipairs(opcionesMenu or {}) do
-        local info = UIDropDownMenu_CreateInfo()
-        info.text = o.texto
-        info.checked = o.marcado
-        info.isNotRadio = o.casilla
-        info.keepShownOnClick = o.casilla
-        info.notCheckable = o.marcado == nil and not o.casilla
-        info.isTitle = o.titulo
-        info.func = function()
-            if not o.casilla then
-                elegido = true
-                CloseDropDownMenus(); anclaAbierta = nil
-            end
-            if o.ir then o.ir() end
-        end
-        UIDropDownMenu_AddButton(info)
-    end
-end
-
--- Vista previa: una opción puede traer «vista» (se llama al pasar el ratón por
--- ella) y la lista «alSalir» (se llama si el menú se cierra sin elegir nada)
-local conVista
-local function ActivarVista()
-    if conVista ~= nil then return end
-    conVista = true
-    for i = 1, UIDROPDOWNMENU_MAXBUTTONS or 32 do
-        local b = _G['DropDownList1Button' .. i]
-        if b then
-            b:HookScript('OnEnter', function(self)
-                if not vistaActiva then return end
-                if self.retailVista then self.retailVista()
-                elseif vistaActiva.alSalir then vistaActiva.alSalir() end
-            end)
-        end
-    end
-    DropDownList1:HookScript('OnHide', function()
-        local v = vistaActiva
-        vistaActiva = nil
-        for i = 1, UIDROPDOWNMENU_MAXBUTTONS or 32 do
-            local b = _G['DropDownList1Button' .. i]
-            if b then b.retailVista = nil end
-        end
-        if v and not elegido and v.alSalir then v.alSalir() end
-    end)
-end
-
--- El fondo del menú del juego deja ver lo de detrás (las filas del panel se leían a través)
-local opaco
-local function FondoOpaco()
-    local marco = DropDownList1MenuBackdrop
-    if not marco then return end
-    if not opaco then
-        opaco = marco:CreateTexture(nil, 'BACKGROUND')
-        opaco:SetPoint('TOPLEFT', 4, -4)
-        opaco:SetPoint('BOTTOMRIGHT', -4, 4)
-        opaco:SetTexture(0.04, 0.04, 0.05, 1)
-        DropDownList1:HookScript('OnHide', function() opaco:Hide() end)
-    end
-    opaco:Show()
-end
-
+-- La lista común del addon (Menus.lua). Cada opción: texto, ir() al elegirla, marcado, casilla o
+-- titulo; y «vista», que se llama al pasar el ratón por ella. La lista puede traer «alSalir»,
+-- para deshacer la vista previa si se cierra sin elegir nada
 function Mapa.AbrirMenu(ancla, opciones)
-    -- Pulsar otra vez donde se abrió lo cierra
-    if DropDownList1 and DropDownList1:IsShown() and anclaAbierta == ancla then
-        CloseDropDownMenus()
-        anclaAbierta = nil
-        return
+    for _, o in ipairs(opciones) do
+        o.alClic = o.ir
+        o.opcion = o.marcado ~= nil and not o.casilla
     end
-    anclaAbierta = ancla
-    opcionesMenu = opciones
-    UIDropDownMenu_Initialize(menu, IniciarMenu, 'MENU')
-    ToggleDropDownMenu(1, nil, menu, ancla, 0, 0)
-    FondoOpaco()
-    -- Cada botón del menú sabe su vista previa (el botón i es la opción i)
-    elegido = false
-    local hayVista = opciones.alSalir ~= nil
-    for _, o in ipairs(opciones) do hayVista = hayVista or o.vista ~= nil end
-    if hayVista and DropDownList1 then
-        ActivarVista()
-        for i = 1, UIDROPDOWNMENU_MAXBUTTONS or 32 do
-            local b = _G['DropDownList1Button' .. i]
-            if b then b.retailVista = opciones[i] and opciones[i].vista or nil end
-        end
-        vistaActiva = opciones
-    end
+    DF.Herramientas.AbrirMenu(ancla, opciones, { alSalir = opciones.alSalir, filas = 24 })
 end
 
 -----------------------------------
@@ -279,14 +198,14 @@ local function NuevaParte(barra)
     t:SetWidth(12); t:SetHeight(12)
     t:SetPoint('CENTER', 0, -2)
     b.flecha:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight', 'ADD')
-    b.flecha:SetScript('OnClick', function(self) Mapa.AbrirMenu(self, b.opciones) end)
+    b.flecha:SetScript('OnClick', function(self) Mapa.AbrirMenu(b, b.opciones) end)
     b:RegisterForClicks('LeftButtonUp')
     b:SetScript('OnClick', function(self)
         if self.ir then
-            CloseDropDownMenus()
+            DF.Herramientas.CerrarMenu()
             self.ir()
         elseif self.opciones then
-            Mapa.AbrirMenu(self.flecha, self.opciones)
+            Mapa.AbrirMenu(self, self.opciones)
         end
     end)
     return b
@@ -316,7 +235,7 @@ function Mapa.CrearRuta(ventana)
     subir:SetDisabledTexture('Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Disabled')
     subir:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight', 'ADD')
     subir:SetScript('OnClick', function()
-        CloseDropDownMenus()
+        DF.Herramientas.CerrarMenu()
         if WorldMapZoomOutButton_OnClick then WorldMapZoomOutButton_OnClick() end
     end)
     subir:SetScript('OnEnter', function(self)

@@ -337,14 +337,12 @@ local function CrearBoton()
     boton:SetScript('OnClick', function(self, b)
         -- Clic izquierdo: menú rápido; clic derecho: la ventana de bandas y accesos
         if b == 'LeftButton' then
-            local opciones = { { text = 'Retail UI', isTitle = true, notCheckable = true } }
-            opciones[#opciones + 1] = { text = 'Bandas guardadas', notCheckable = true, func = Centro.Alternar }
+            local opciones = { { texto = 'Retail UI', titulo = true } }
+            opciones[#opciones + 1] = { texto = 'Bandas guardadas', alClic = Centro.Alternar }
             for _, a in ipairs(ACCESOS) do
-                opciones[#opciones + 1] = { text = a[1], notCheckable = true, func = a[3] }
+                opciones[#opciones + 1] = { texto = a[1], alClic = a[3] }
             end
-            opciones[#opciones + 1] = { text = 'Cerrar', notCheckable = true, func = function() end }
-            Centro.menu = Centro.menu or CreateFrame('Frame', 'DFCentroMenu', UIParent, 'UIDropDownMenuTemplate')
-            EasyMenu(opciones, Centro.menu, self, 0, 0, 'MENU')
+            DF.Herramientas.AbrirMenu(self, opciones)
         else
             Centro.Alternar()
         end

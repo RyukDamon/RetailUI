@@ -117,7 +117,7 @@ function Vista.VerMapa()
     if Guia.Acomodar then Guia.Acomodar() end
     tapa:Hide()
     Costado()
-    if CloseDropDownMenus then CloseDropDownMenus() end
+    DF.Herramientas.CerrarMenu()
     if Mapa.ventana and Mapa.ventana:IsShown() then
         Mapa.ventana.titulo:SetText(Mapa.panel and Mapa.panel:IsShown() and 'Mapa y registro de misiones' or 'Mapa del mundo')
     end

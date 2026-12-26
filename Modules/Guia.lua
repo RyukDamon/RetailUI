@@ -201,13 +201,11 @@ end
 -- La ventana
 
 local function MenuExpansiones()
+    local l = {}
     for i, e in ipairs(Expansiones()) do
-        local info = UIDropDownMenu_CreateInfo()
-        info.text = e.nombre
-        info.checked = (i == elegida)
-        info.func = function() Guia.Elegir(nil, i) end
-        UIDropDownMenu_AddButton(info)
+        l[i] = { texto = e.nombre, opcion = true, marcado = i == elegida, alClic = function() Guia.Elegir(nil, i) end }
     end
+    return l
 end
 
 local function Crear()
@@ -241,7 +239,7 @@ local function Crear()
     f.desplegable = CreateFrame('Frame', 'DFGuiaExpansion', f.pagina, 'UIDropDownMenuTemplate')
     f.desplegable:SetPoint('TOPRIGHT', -8, -8)
     UIDropDownMenu_SetWidth(f.desplegable, 160)
-    UIDropDownMenu_Initialize(f.desplegable, MenuExpansiones)
+    H.MenuCasilla(f.desplegable, MenuExpansiones)
     if DF.Buscador and DF.Buscador.VestirDesplegable then DF.Buscador.VestirDesplegable(f.desplegable) end
 
     f.desplazar = CreateFrame('ScrollFrame', 'DFGuiaDesplazar', f.pagina, 'UIPanelScrollFrameTemplate')
