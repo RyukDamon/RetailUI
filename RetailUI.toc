@@ -184,6 +184,9 @@ Modules\MapaGuia.lua
 
 # Ventana de monturas y mascotas de compañía (/monturas, /mascotas); se puede quitar
 Modules\Colecciones.lua
+# Vista previa con Ctrl+clic en el objeto de una montura o mascota; se puede quitar
+Datos\ColeccionesObjetos.lua
+Modules\ColeccionesPrevia.lua
 
 # Ventana social (tecla O): amigos, quién, hermandad, banda y canales. Social.lua es la ventana (sin ella no
 # funciona ninguna); cada una de las demás es una pestaña o una parte y se puede quitar

@@ -36,6 +36,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Mapas de mazmorras y bandas** con los jefes numerados y sus retratos de la Guía de aventura (incluidas las 50 de Clásico y BC con sus pisos). Cada jefe tiene su página con **botín** por dificultad (con marca BiS para tu clase y rol), **habilidades** por rol e **imagen** del jefe.
 - **Monturas y mascotas**: ventana aparte del personaje, como la de Retail, con la lista y su buscador, el modelo 3D y el botón para montar o invocar; los iconos se arrastran a la barra. Se abre con su botón del micromenú, con Mayús+P (también el cazador y el brujo: su mascota de combate está en Personaje y en el botón de esta ventana) o con `/monturas` y `/mascotas`.
 - **Ventana social** (tecla **O**) como la de Retail: amigos e ignorados, quién, hermandad (chat, lista con ficha de cada miembro, información y registro), banda (grupos que se cambian arrastrando, comprobar listos y bandas guardadas) y canales de chat. Se apaga en `/df`.
+- **Vista previa de monturas y mascotas**: Ctrl+clic en su objeto abre una ventana con el modelo, como en Retail. Solo se ven en 3D las criaturas que tu cliente ya conoce; del resto sale el icono.
 - **Guía de aventuras** (en construcción): ventana con las mazmorras y bandas de Clásico, BC y Rasganorte en tarjetas, como la de Retail; cada una tiene su página con los jefes, la ilustración, la descripción y «Mostrar mapa». Va en la misma ventana que el mapa: se abre con Mayús+J o con el botón del libro, al costado.
 - **Vendedor** con el aspecto de Retail: la rueda del ratón pasa de página y un botón vende la chatarra (los objetos grises y los que marques arrastrándolos al botón) y dice cuánto ganaste.
 - **Instructor** (profesiones, clase, montar y armas) con el aspecto de Retail: cada fila con su icono, lo que pide (en rojo lo que falta) y su coste, el siguiente rango de la profesión arriba, la barra de habilidad y los filtros. Se apaga en `/df`.
@@ -71,6 +72,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 | `/hechizos` | Libro de hechizos (también con la tecla **P**) |
 | `/monturas` · `/mascotas` | Ventana de monturas y mascotas de compañía |
 | `/social` | Ventana social (también con la tecla **O**) |
+| **Ctrl+clic** en una montura o mascota | Vista previa de su modelo (bolsas, chat, vendedor, subastas, botín) |
 | `/guia` | Guía de aventuras (también con **Mayús+J**; se cambia en **Esc → Teclas → Retail UI**) |
 | `/bandas` o `/rui` | Bandas guardadas de todos tus personajes y accesos |
 | `/mochila` | Activa o desactiva la mochila unificada |
@@ -105,6 +107,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **LibHealComm-4.0, LibResComm-1.0, LibGroupTalents-1.0, LibTalentQuery-1.0, AbsorbsMonitor-1.0, LibCUFAuras-1.0, LibBetterBlizzOptions-1.0**: librerías incluidas por CompactRaidFrame, de sus respectivos autores.
 - **Recount** v4.0.1 (Cryect, Elsia y colaboradores): va integrado en la carpeta `Recount` con sus librerías (LibGraph-2.0, LibBossIDs-1.0, LibSharedMedia-3.0). Retail UI solo le cambia el aspecto (`Modules\RecountPiel.lua`) y le agrega el botón del historial de batallas. Si tienes el Recount suelto instalado, Retail UI lo desactiva para que no choquen.
 - **AtlasLoot Enhanced** y **Deadly Boss Mods (DBM)**: de sus datos se generó la base de jefes y objetos del historial de botín (`Modules\BaseBotin.lua`). El botín de cada jefe por dificultad (`Datos\BotinJefes.lua`) también sale de AtlasLoot (GPL v2).
+- Qué criatura enseña cada objeto de montura o mascota (`Datos\ColeccionesObjetos.lua`) sale del `Spell.dbc` del cliente y de los objetos de [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk) (GPL v2); las listas de [AtlasLoot](https://www.curseforge.com/wow/addons/atlasloot-enhanced) sirvieron para comprobar que no falte ninguno.
 - **Blizzard Entertainment**: los retratos de los jefes del mapa (`Textures\Mapa\Jefes`) son los de la Guía de aventura de World of Warcraft (Retail), recortados en redondo con aro dorado; los bustos grandes de la pestaña Imagen (`Textures\Mapa\JefesGrandes`) son los mismos, sin recortar.
 - **Quartz** (Nymbia y Nevcairiel): la idea de las barras de daños en el tiempo junto a la barra de lanzamiento (`Modules\Combate.lua`, con código propio).
 - **LibInternalCooldowns-1.0** (incluida en SexyCooldown): los datos de qué efecto dispara cada abalorio y encantamiento y su reutilización interna (`Datos\Abalorios.lua`).
