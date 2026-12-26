@@ -11,7 +11,6 @@ local Previa = {}
 DF.ColeccionesPrevia = Previa
 
 local ANCHO, ALTO = 320, 400
-local ESPERA = 1       -- segundos que se espera a que cargue el modelo antes de decir que no está
 
 local f
 
@@ -33,48 +32,18 @@ local function LaTienes(tipo, criatura)
     end
 end
 
--- El cliente solo dibuja criaturas que ya conoce (no las pide al servidor): se sabe que cargó
--- cuando el modelo tiene archivo
-local function Cargado()
-    local ruta = f.modelo.GetModel and f.modelo:GetModel()
-    return ruta ~= nil and ruta ~= ''
-end
-
-local function Revisar(self, pasado)
-    if Cargado() then
-        f.sinModelo:Hide()
-        self:SetScript('OnUpdate', nil)
-        return
-    end
-    self.espera = self.espera + (pasado or 0)
-    if self.espera >= ESPERA then
-        f.aviso:Show()
-        self:SetScript('OnUpdate', nil)
-    end
-end
-
--- El icono grande detrás del modelo (para que nunca quede vacía) y el modelo, en «caja»
+-- El modelo en «caja», con la misma pieza que la ventana de monturas (Colecciones.lua), que trae el
+-- icono grande y el aviso para cuando no hay modelo
 local function Contenido(caja)
-    f.sinModelo = CreateFrame('Frame', nil, caja)
-    f.sinModelo:SetAllPoints()
-    f.icono = f.sinModelo:CreateTexture(nil, 'ARTWORK')
-    f.icono:SetWidth(96); f.icono:SetHeight(96)
-    f.icono:SetPoint('CENTER', 0, 20)
-    f.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    f.aviso = f.sinModelo:CreateFontString(nil, 'OVERLAY', 'GameFontDisable')
-    f.aviso:SetPoint('TOP', f.icono, 'BOTTOM', 0, -14)
-    f.aviso:SetWidth(ANCHO - 60)
-    f.aviso:SetText('Tu cliente aún no conoce este modelo.')
-
-    -- El modelo, con la misma pieza que la ventana de monturas (Colecciones.lua)
     f.visor = DF.Colecciones.Visor(caja, function(m)
         m:SetPoint('TOPLEFT', 6, -6)
         m:SetPoint('BOTTOMRIGHT', -6, 6)
-        m:SetFrameLevel(f.sinModelo:GetFrameLevel() + 2)
     end)
+    f.sinModelo = f.visor.sinModelo
+    f.icono, f.aviso = f.sinModelo.icono, f.sinModelo.aviso
     f.Centrar = function()
         f.visor:Olvidar()
-        f.modelo = f.visor:Mostrar(f.criatura, f.tipo)
+        f.modelo = f.visor:Mostrar(f.criatura, f.tipo, f.icono_)
     end
 end
 
@@ -155,7 +124,7 @@ function Previa.Abrir(enlace)
     Crear()
     local icono = GetItemIcon(id) or 'Interface\\Icons\\INV_Misc_QuestionMark'
     local nombre = GetItemInfo(id) or tostring(enlace):match('%[(.-)%]') or ''
-    f.icono:SetTexture(icono)
+    f.icono_ = icono
     f.nombre:SetText(nombre)
     if LaTienes(tipo, criatura) then f.tienes:Show() else f.tienes:Hide() end
     if EnProbador() then
@@ -166,12 +135,7 @@ function Previa.Abrir(enlace)
     end
 
     f.criatura, f.tipo = criatura, tipo
-    f.sinModelo:Show()
-    f.aviso:Hide()
-    f.modelo = f.visor:Mostrar(criatura, tipo)
-    f.espera = 0
-    f:SetScript('OnUpdate', Revisar)
-    Revisar(f, 0)
+    f.modelo = f.visor:Mostrar(criatura, tipo, icono)
     return true
 end
 

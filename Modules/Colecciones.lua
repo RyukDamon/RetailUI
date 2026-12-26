@@ -155,7 +155,7 @@ end
 -- El modelo, para la ventana y la vista previa. Un marco por criatura, que se reutiliza, y siempre el
 -- mismo camino: posición a cero, cargar y, ya cargado, el encuadre. El juego encuadra al cargar contando
 -- la posición que tenga el marco: con un solo marco, cada mascota heredaba la de la anterior
-local PACIENCIA = 2 -- sin archivo pasado este tiempo, se enseña lo que haya (y se sigue esperando)
+local PACIENCIA = 2 -- sin archivo pasado este tiempo, se encuadra igual
 
 local function ACero(m)
     local P = DF.PersonajeModelo
@@ -184,9 +184,44 @@ local function Encuadrar(m, criatura, t)
     m:SetFacing(giro)
 end
 
+-- ¿Conoce el cliente la criatura? Con SetCreature solo dibuja las que tiene en su caché, y GetModel no
+-- sirve para saberlo. Un tooltip oculto de la unidad sí: si queda visible, la conoce (idea de _NPCScan).
+-- Al preguntar por una que no conoce puede que la pida al servidor: solo para la que se abre
+local sonda
+function Col.Conoce(criatura)
+    if not sonda then
+        sonda = CreateFrame('GameTooltip', 'DFColeccionesSonda')
+        sonda:AddFontStrings(sonda:CreateFontString(), sonda:CreateFontString())
+    end
+    sonda:SetOwner(WorldFrame, 'ANCHOR_NONE')
+    sonda:SetHyperlink(string.format('unit:0xF5300%05X000000', criatura))
+    local si = sonda:IsShown() and true or false
+    sonda:Hide()
+    return si
+end
+
+local CADA, LIMITE = 0.5, 5 -- cada cuánto se vuelve a preguntar y hasta cuándo
+
+-- El icono grande y el aviso, mientras no hay modelo
+local function SinModelo(padre)
+    local s = CreateFrame('Frame', nil, padre)
+    s:SetAllPoints()
+    s:SetFrameLevel(padre:GetFrameLevel() + 3) -- por encima de los fondos
+    s.icono = s:CreateTexture(nil, 'ARTWORK')
+    s.icono:SetWidth(96); s.icono:SetHeight(96)
+    s.icono:SetPoint('CENTER', 0, 20)
+    s.icono:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    s.aviso = s:CreateFontString(nil, 'OVERLAY', 'GameFontDisable')
+    s.aviso:SetPoint('TOP', s.icono, 'BOTTOM', 0, -14)
+    s.aviso:SetWidth(240)
+    s:Hide()
+    return s
+end
+
 -- «padre» es el recuadro y «preparar» coloca en él cada marco nuevo
 function Col.Visor(padre, preparar)
-    local v = { marcos = {} }
+    local v = { marcos = {}, sinModelo = SinModelo(padre) }
+    local sin = v.sinModelo
     local conductor = CreateFrame('Frame', nil, padre) -- el que espera a que cargue
     v.conductor = conductor
 
@@ -197,17 +232,19 @@ function Col.Visor(padre, preparar)
     end
     function v:Ocultar()
         self:Olvidar()
+        sin:Hide()
         if self.modelo then self.modelo:Hide() end
     end
     conductor:SetScript('OnHide', function() v:Olvidar() end)
 
-    function v:Mostrar(criatura, t)
+    function v:Mostrar(criatura, t, icono)
         self:Olvidar()
         local m = self.marcos[criatura]
         if not m then
             -- DressUpModel, el mismo tipo que usa el juego para las monturas y mascotas
             m = CreateFrame('DressUpModel', nil, padre)
             preparar(m)
+            m:SetFrameLevel(sin:GetFrameLevel() + 2)
             Col.Limites(m)
             if DF.PersonajeModelo then DF.PersonajeModelo.Enganchar(m) end
             self.marcos[criatura] = m
@@ -217,20 +254,43 @@ function Col.Visor(padre, preparar)
         m:SetAlpha(0) -- para que no se vea el salto
         m:Show()
         ACero(m)
-        m:SetCreature(criatura) -- como la ventana del juego, sin ClearModel antes
-        local cargado, pasado = false, 0
-        conductor:SetScript('OnUpdate', function(_, tiempo)
-            if cargado then -- un fotograma después de tener archivo
-                Encuadrar(m, criatura, t)
-                m:SetAlpha(1)
-                conductor:SetScript('OnUpdate', nil)
-                return
-            end
-            local ruta = m.GetModel and m:GetModel()
-            if ruta and ruta ~= '' then cargado = true return end
-            pasado = pasado + (tiempo or 0)
-            if pasado >= PACIENCIA then m:SetAlpha(1) end
-        end)
+        sin.icono:SetTexture(icono or 'Interface\\Icons\\INV_Misc_QuestionMark')
+        local cargado, pasado, turno = false, 0, 0
+        local function Cargar()
+            sin:Hide()
+            ACero(m)
+            m:SetCreature(criatura) -- como la ventana del juego, sin ClearModel antes
+            pasado = 0
+            conductor:SetScript('OnUpdate', function(_, tiempo)
+                if cargado then -- un fotograma después de tener archivo
+                    Encuadrar(m, criatura, t)
+                    m:SetAlpha(1)
+                    conductor:SetScript('OnUpdate', nil)
+                    return
+                end
+                pasado = pasado + (tiempo or 0)
+                local ruta = m.GetModel and m:GetModel()
+                -- GetModel no siempre lo dice: pasado un tiempo se encuadra igual
+                cargado = (ruta and ruta ~= '') or pasado >= PACIENCIA
+            end)
+        end
+        if Col.Conoce(criatura) then
+            Cargar()
+        else
+            sin.aviso:SetText('Buscando el modelo...')
+            sin:Show()
+            conductor:SetScript('OnUpdate', function(_, tiempo)
+                pasado, turno = pasado + (tiempo or 0), turno + (tiempo or 0)
+                if turno < CADA then return end
+                turno = 0
+                if Col.Conoce(criatura) then
+                    Cargar()
+                elseif pasado >= LIMITE then
+                    sin.aviso:SetText('Tu cliente aún no conoce este modelo.')
+                    conductor:SetScript('OnUpdate', nil)
+                end
+            end)
+        end
         return m
     end
     return v
@@ -241,7 +301,7 @@ local function PintarModelo(c)
     if not c then
         f.visor:Ocultar()
     elseif f.visor.criatura ~= c.criatura then
-        f.modelo = f.visor:Mostrar(c.criatura, tipo)
+        f.modelo = f.visor:Mostrar(c.criatura, tipo, c.icono)
     end
 end
 

@@ -140,7 +140,9 @@ function Prueba.Camara()
         espera[i] = { m = m, caso = caso }
     end
     -- La posición, un fotograma después de que cada uno tenga su archivo
-    f:SetScript('OnUpdate', function(self)
+    local pasado = 0
+    f:SetScript('OnUpdate', function(self, t)
+        pasado = pasado + (t or 0)
         for i, e in pairs(espera) do
             if e.cargado then
                 e.m:SetPosition(e.caso[3], 0, e.caso[4])
@@ -148,7 +150,7 @@ function Prueba.Camara()
                 espera[i] = nil
             else
                 local ruta = e.m:GetModel()
-                e.cargado = ruta and ruta ~= ''
+                e.cargado = (ruta and ruta ~= '') or pasado >= 2
             end
         end
         if not next(espera) then self:SetScript('OnUpdate', nil) end
