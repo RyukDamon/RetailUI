@@ -19,10 +19,23 @@ local GIRO = 0.4                       -- el modelo, un poco de lado
 -- El juego encuadra las mascotas como a un personaje y salen diminutas: se acercan de entrada
 -- (la rueda del ratón las acerca o aleja desde ahí)
 local ACERCAR_MASCOTA = 2
+-- Las que son como personas (modelo de personaje o de su tamaño) se encuadran solas: acercadas
+-- salían cortadas. Por número de criatura
+local SIN_ACERCAR = {
+    [15698] = true, [15705] = true,                  -- ayudantes del Padre Invierno (gnomos)
+    [14305] = true, [14444] = true, [22817] = true, [22818] = true, -- huérfanos
+    [33532] = true, [33533] = true,                  -- huérfanos de Rasganorte
+    [33238] = true, [33239] = true,                  -- escudero y gruñido Argenta
+    [25761] = true,                                  -- desertor de la Alianza
+    [36911] = true,                                  -- monje pandaren
+    [28120] = true, [28121] = true, [28122] = true,  -- Lafoo, Jaloot y Moodle
+    [28214] = true, [28215] = true, [28216] = true,  -- cazadores Frenética
+    [33529] = true, [33530] = true,                  -- cachorro wolvar y cría oráculo
+}
 local TIPOS = {
     { 'MOUNT', 'Monturas', ver = 'Montar', quitar = 'Desmontar', icono = 'Interface\\Icons\\Ability_Mount_RidingHorse',
         vacio = 'Aún no tienes monturas.' },
-    { 'CRITTER', 'Mascotas', acercar = ACERCAR_MASCOTA, ver = 'Invocar', quitar = 'Despedir', icono = 'Interface\\Icons\\INV_Box_PetCarrier_01',
+    { 'CRITTER', 'Mascotas', ver = 'Invocar', quitar = 'Despedir', icono = 'Interface\\Icons\\INV_Box_PetCarrier_01',
         vacio = 'Aún no tienes mascotas de compañía.' },
 }
 
@@ -141,6 +154,12 @@ local function PintarFilas()
     end
 end
 
+-- Cuánto se acerca de entrada el modelo (también lo usa ColeccionesPrevia.lua)
+function Col.Encuadre(criatura, t)
+    if t == 'CRITTER' and not SIN_ACERCAR[criatura] then return ACERCAR_MASCOTA end
+    return 0
+end
+
 -- El modelo solo se vuelve a cargar si cambia (así no se reinicia su animación a cada aviso)
 local function PintarModelo(c)
     local m = f.modelo
@@ -154,7 +173,7 @@ local function PintarModelo(c)
     m.criatura = c.criatura
     if m.ClearModel then m:ClearModel() end
     m:SetCreature(c.criatura)
-    if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(m, Datos().acercar) end
+    if DF.PersonajeModelo then DF.PersonajeModelo.Reiniciar(m, Col.Encuadre(c.criatura, tipo)) end
     m.rotation = GIRO
     m:SetFacing(GIRO)
 end
