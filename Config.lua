@@ -1221,6 +1221,28 @@ options.args.correo = {
 }
 
 -----------------------------------
+-- Banco de hermandad (Modules\BancoHermandad.lua)
+options.args.bancoHermandad = {
+    type = 'group', inline = true, name = 'Banco de hermandad', order = 2.78,
+    args = {
+        activado = {
+            type = 'toggle', width = 'full', order = 1, name = 'Usar el banco de hermandad de Retail UI',
+            desc = 'Con las casillas y el buscador de la mochila, por pestaña o todas juntas. Desactívalo para volver a la ventana original del juego.',
+            disabled = function() return not DF.BancoHermandad end,
+            get = function() return DF.BancoHermandad and DF.BancoHermandad.Activo() or false end,
+            set = function(_, v) DF.BancoHermandad.Cambiar('activado', v and true or false) end,
+        },
+        columnasTodas = {
+            type = 'range', order = 2, name = 'Columnas con todas las pestañas', min = 14, max = 28, step = 1,
+            desc = 'Cuántas columnas usar al juntar todas las pestañas. Si no caben junto a la mochila, se ponen menos.',
+            disabled = function() return not (DF.BancoHermandad and DF.BancoHermandad.Activo()) end,
+            get = function() local a = DF.BancoHermandad and DF.BancoHermandad.Ajustes(); return a and a.columnasTodas or 28 end,
+            set = function(_, v) DF.BancoHermandad.Cambiar('columnasTodas', v) end,
+        },
+    },
+}
+
+-----------------------------------
 -- Pestañas desplegables: cada sección va en su propia página del menú (bajo
 -- "Retail UI by Ryuk"), con su Activado arriba y su propio Restablecer.
 
@@ -1237,6 +1259,7 @@ local SECCIONES = {
     { clave = 'subastas', espacios = { 'Subastas' }, activar = 'activado' },
     { clave = 'vendedor', espacios = { 'Vendedor' }, activar = 'activado' },
     { clave = 'correo', espacios = { 'Correo' }, activar = 'activado' },
+    { clave = 'bancoHermandad', espacios = { 'BancoHermandad' }, activar = 'activado' },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
     { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
 }

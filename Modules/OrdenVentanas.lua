@@ -21,7 +21,7 @@ local RUTA = 'Interface\\AddOns\\RetailUI\\Textures\\Candado\\LockButton-'
 
 -- Nuestras ventanas: grupo (comparten candado y sitio) y lugar en el orden
 local NUESTRAS = {
-    DFBanco = { 'banco', 0 },
+    DFBanco = { 'banco', 0 }, DFBancoHermandad = { 'bancoHermandad', 0 },
     DFPersonaje = { 'propias', 1 }, DFLibro = { 'propias', 1 }, DFTalentos = { 'propias', 1 },
     DFInspeccion = { 'inspeccion', 2 }, DFTalentosInsp = { 'inspeccion', 2 },
     DFProfesiones = { 'profesion', 3 },

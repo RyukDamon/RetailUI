@@ -210,6 +210,12 @@ Modules\Vendedor.lua
 # Botón para vender la chatarra (necesita Vendedor.lua); se puede quitar
 Modules\VendedorChatarra.lua
 
+# Banco de hermandad con las casillas de la mochila (necesita Bolsas.lua): por pestaña o todas juntas; se puede quitar
+Modules\BancoHermandad.lua
+# Sus registros y la información de la pestaña, y cambiarle el nombre y el icono; se pueden quitar
+Modules\BancoHermandadRegistro.lua
+Modules\BancoHermandadPestana.lua
+
 # Marcos de banda estilo Retail (créditos en README.md)
 Bandas\embeds.xml
 Bandas\locales.xml

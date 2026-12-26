@@ -420,8 +420,10 @@ local function Ligadura(bolsa, ranura, enlace)
     escaner:ClearLines()
     if bolsa == BANCO_GENERAL then
         escaner:SetInventoryItem('player', BankButtonIDToInvSlotID(ranura))
-    else
+    elseif bolsa then
         escaner:SetBagItem(bolsa, ranura)
+    else
+        escaner:SetHyperlink(enlace:match('item:[%-%d:]+')) -- sin ranura: el objeto en general
     end
     local tipo
     for i = 2, math.min(6, escaner:NumLines() or 0) do
@@ -528,51 +530,25 @@ end
 -- Ranuras de equipo en las que el nivel no dice nada
 local SIN_NIVEL = { INVTYPE_BAG = true, INVTYPE_AMMO = true, INVTYPE_BODY = true, INVTYPE_TABARD = true }
 
-local function ActualizarBoton(v, b)
-    local bolsa, ranura = b.bolsa, b:GetID()
-    local textura, cantidad, bloqueado = GetContainerItemInfo(bolsa, ranura)
-    local enlace = GetContainerItemLink(bolsa, ranura)
+-- Pinta en la casilla el objeto, su calidad, nivel, BOE y chatarra. La usan la mochila, el
+-- banco y el banco de hermandad. ct: color de la ranura vacía de las bolsas especiales
+local function Pintar(b, textura, cantidad, bloqueado, enlace, ligadura, mision, ct)
     b.enlace = enlace
     b.hasItem = textura and 1 or nil
     SetItemButtonTexture(b, textura)
     SetItemButtonCount(b, cantidad)
     SetItemButtonDesaturated(b, bloqueado, 0.5, 0.5, 0.5)
     AplicarTexto(b)
+    AplicarAspecto(b)
 
     local calidad = enlace and select(3, GetItemInfo(enlace))
-    local esMision, idMision, activa
-    if GetContainerItemQuestInfo then esMision, idMision, activa = GetContainerItemQuestInfo(bolsa, ranura) end
-    if b.mision then
-        if idMision and not activa then
-            b.mision:SetTexture(TEXTURE_ITEM_QUEST_BANG)
-            b.mision:Show()
-        elseif idMision or esMision then
-            b.mision:SetTexture(TEXTURE_ITEM_QUEST_BORDER)
-            b.mision:Show()
-        else
-            b.mision:Hide()
-        end
-    end
-    AplicarAspecto(b)
-    -- Cómo se liga (se lee una vez por objeto y ranura): BOE o ligado a la cuenta
-    local ligadura
-    if enlace and calidad then
-        if b.ligEnlace == enlace and b.ligRanura == bolsa .. ':' .. ranura then
-            ligadura = b.ligTipo
-        else
-            ligadura = Ligadura(bolsa, ranura, enlace)
-            b.ligEnlace, b.ligRanura, b.ligTipo = enlace, bolsa .. ':' .. ranura, ligadura
-        end
-    end
     local r, g, a, resaltar
     local cc = DF.Herramientas.ColorCalidad(calidad, ligadura == 'cuenta')
-    if esMision or idMision then
+    if mision then
         r, g, a, resaltar = 1, 0.82, 0, true
     elseif cc and (calidad > 1 or ligadura == 'cuenta') then
         r, g, a, resaltar = cc.r, cc.g, cc.b, true
     end
-    local tipo = v.tipos and v.tipos[bolsa]
-    local ct = tipo and COLOR_TIPO[tipo]
     if db.aspecto == 'blizzard' then
         if resaltar and (db.brillo or 60) > 0 then
             b.brillo:SetVertexColor(r, g, a)
@@ -613,6 +589,38 @@ local function ActualizarBoton(v, b)
     local chatarra = calidad == 0
     if enlace and DF.Chatarra then chatarra = DF.Chatarra.Es(tonumber(enlace:match('item:(%d+)')), calidad) end
     if chatarra then b.chatarra:Show() else b.chatarra:Hide() end
+end
+
+local function ActualizarBoton(v, b)
+    local bolsa, ranura = b.bolsa, b:GetID()
+    local textura, cantidad, bloqueado = GetContainerItemInfo(bolsa, ranura)
+    local enlace = GetContainerItemLink(bolsa, ranura)
+    local calidad = enlace and select(3, GetItemInfo(enlace))
+    local esMision, idMision, activa
+    if GetContainerItemQuestInfo then esMision, idMision, activa = GetContainerItemQuestInfo(bolsa, ranura) end
+    if b.mision then
+        if idMision and not activa then
+            b.mision:SetTexture(TEXTURE_ITEM_QUEST_BANG)
+            b.mision:Show()
+        elseif idMision or esMision then
+            b.mision:SetTexture(TEXTURE_ITEM_QUEST_BORDER)
+            b.mision:Show()
+        else
+            b.mision:Hide()
+        end
+    end
+    -- Cómo se liga (se lee una vez por objeto y ranura): BOE o ligado a la cuenta
+    local ligadura
+    if enlace and calidad then
+        if b.ligEnlace == enlace and b.ligRanura == bolsa .. ':' .. ranura then
+            ligadura = b.ligTipo
+        else
+            ligadura = Ligadura(bolsa, ranura, enlace)
+            b.ligEnlace, b.ligRanura, b.ligTipo = enlace, bolsa .. ':' .. ranura, ligadura
+        end
+    end
+    local tipo = v.tipos and v.tipos[bolsa]
+    Pintar(b, textura, cantidad, bloqueado, enlace, ligadura, esMision or idMision, tipo and COLOR_TIPO[tipo])
 
     local enfriamiento = _G[b:GetName() .. 'Cooldown']
     if textura then
@@ -1108,48 +1116,17 @@ local function ActualizarBloqueo(v, bolsa, ranura)
     end
 end
 
-local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, campoPosicion)
-    local v = CreateFrame('Frame', nombre, UIParent)
-    v:Hide()
-    v.lista = lista
-    v.esBanco = esBanco
-    v.contenedores = {}
-    v.posicionInicial = posicionInicial
-    v.campoPosicion = campoPosicion
-    v:SetFrameStrata('HIGH')
-    v:SetToplevel(true)
-    v:SetClampedToScreen(true)
-    v:EnableMouse(true)
-    v:SetMovable(true)
-    v:RegisterForDrag('LeftButton')
-    v:SetBackdrop(FONDO_VENTANA)
-    v:SetBackdropColor(0.05, 0.05, 0.07, 0.94)
-    v:SetBackdropBorderColor(0.55, 0.45, 0.3, 1)
-    v:SetScript('OnDragStart', function(self)
-        local fija = self.esBanco and db.fijarBanco or (not self.esBanco and db.fijar)
-        -- El banco va en el orden de ventanas: con su candado abierto se arrastra
-        if self.esBanco and DF.Orden and DF.Orden.Activo() and DF.Orden.Libre('banco') then fija = false end
-        if not fija then self:StartMoving() end
-    end)
-    v:SetScript('OnDragStop', function(self)
-        self:StopMovingOrSizing()
-        GuardarPosicion(self)
-    end)
-    tinsert(UISpecialFrames, nombre)
+-- Las ventanas con buscador: mochila, banco y banco de hermandad
+local conBuscador = {}
 
-    v.titulo = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-    v.titulo:SetPoint('TOP', 0, -9)
-    v.titulo:SetText(titulo)
-
-    v.cerrar = CreateFrame('Button', nil, v, 'UIPanelCloseButton')
-    v.cerrar:SetPoint('TOPRIGHT', 2, 2)
-
-    -- Buscador
+-- Buscador de una ventana. derecha: sitio que deja libre al final para otros botones.
+-- La ventana trae AplicarFiltro(texto en minúsculas), que atenúa lo que no coincide
+local function CrearBuscador(v, nombre, derecha)
     local buscar = CreateFrame('EditBox', nombre .. 'Buscar', v, 'InputBoxTemplate')
     buscar:SetAutoFocus(false)
     buscar:SetHeight(18)
     buscar:SetPoint('TOPLEFT', MARGEN + 6, -28)
-    buscar:SetPoint('RIGHT', v, 'RIGHT', -64, 0)
+    buscar:SetPoint('RIGHT', v, 'RIGHT', -derecha, 0)
     buscar.ayuda = buscar:CreateFontString(nil, 'ARTWORK', 'GameFontDisableSmall')
     buscar.ayuda:SetPoint('LEFT', 2, 0)
     buscar.ayuda:SetText('Buscar: nombre, profesión, casilla...')
@@ -1181,26 +1158,21 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
     buscar:SetScript('OnEditFocusLost', function(self)
         if self:GetText() == '' then self.ayuda:Show() end
     end)
-    -- Lo escrito vale para la mochila y el banco a la vez
+    -- Lo escrito vale para todas las ventanas con buscador a la vez
     buscar:SetScript('OnTextChanged', function(self)
         local t = self:GetText()
         if t ~= '' then self.ayuda:Hide() end
         local function Aplicar(w)
-            filtro[w] = t:lower()
             if t == '' then w.buscar.borrar:Hide() else w.buscar.borrar:Show() end
-            for _, c in pairs(w.contenedores) do
-                for ranura, b in pairs(c) do
-                    if type(ranura) == 'number' and b:IsShown() then Filtrar(b, filtro[w]) end
-                end
-            end
+            w:AplicarFiltro(t:lower())
         end
         Aplicar(v)
-        local otra
-        if v == ventana then otra = banco else otra = ventana end
-        if otra and otra.buscar:GetText() ~= t then
-            otra.buscar:SetText(t)
-            if t == '' then otra.buscar.ayuda:Show() else otra.buscar.ayuda:Hide() end
-            Aplicar(otra)
+        for _, otra in ipairs(conBuscador) do
+            if otra ~= v and otra.buscar:GetText() ~= t then
+                otra.buscar:SetText(t)
+                if t == '' then otra.buscar.ayuda:Show() else otra.buscar.ayuda:Hide() end
+                Aplicar(otra)
+            end
         end
     end)
     v.buscar = buscar
@@ -1221,6 +1193,58 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
     borrar:Hide()
     buscar.borrar = borrar
     buscar:SetTextInsets(0, 18, 0, 0)
+    conBuscador[#conBuscador + 1] = v
+    return buscar
+end
+
+-- Filtro de la mochila y del banco: sus casillas van por bolsa y ranura
+local function FiltrarBolsas(v, texto)
+    filtro[v] = texto
+    for _, c in pairs(v.contenedores) do
+        for ranura, b in pairs(c) do
+            if type(ranura) == 'number' and b:IsShown() then Filtrar(b, texto) end
+        end
+    end
+end
+
+local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, campoPosicion)
+    local v = CreateFrame('Frame', nombre, UIParent)
+    v:Hide()
+    v.lista = lista
+    v.esBanco = esBanco
+    v.contenedores = {}
+    v.AplicarFiltro = FiltrarBolsas
+    v.posicionInicial = posicionInicial
+    v.campoPosicion = campoPosicion
+    v:SetFrameStrata('HIGH')
+    v:SetToplevel(true)
+    v:SetClampedToScreen(true)
+    v:EnableMouse(true)
+    v:SetMovable(true)
+    v:RegisterForDrag('LeftButton')
+    v:SetBackdrop(FONDO_VENTANA)
+    v:SetBackdropColor(0.05, 0.05, 0.07, 0.94)
+    v:SetBackdropBorderColor(0.55, 0.45, 0.3, 1)
+    v:SetScript('OnDragStart', function(self)
+        local fija = self.esBanco and db.fijarBanco or (not self.esBanco and db.fijar)
+        -- El banco va en el orden de ventanas: con su candado abierto se arrastra
+        if self.esBanco and DF.Orden and DF.Orden.Activo() and DF.Orden.Libre('banco') then fija = false end
+        if not fija then self:StartMoving() end
+    end)
+    v:SetScript('OnDragStop', function(self)
+        self:StopMovingOrSizing()
+        GuardarPosicion(self)
+    end)
+    tinsert(UISpecialFrames, nombre)
+
+    v.titulo = v:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+    v.titulo:SetPoint('TOP', 0, -9)
+    v.titulo:SetText(titulo)
+
+    v.cerrar = CreateFrame('Button', nil, v, 'UIPanelCloseButton')
+    v.cerrar:SetPoint('TOPRIGHT', 2, 2)
+
+    local buscar = CrearBuscador(v, nombre, 64)
 
     -- La escobita de Retail: en la textura, a la izquierda normal y a la derecha pulsada
     v.ordenar = BotonIcono(v, 'Interface\\AddOns\\RetailUI\\Textures\\Bolsas\\Ordenar', 'Ordenar', function()
@@ -1249,6 +1273,12 @@ local function CrearVentana(nombre, titulo, lista, esBanco, posicionInicial, cam
     end)
     return v
 end
+
+-- Lo que comparte con el banco de hermandad (BancoHermandad.lua)
+Mochila.Piezas = {
+    Estilizar = Estilizar, Pintar = Pintar, Filtrar = Filtrar, CrearBuscador = CrearBuscador,
+    BotonIcono = BotonIcono, AspectoVentana = AspectoVentana, Dinero = Dinero,
+}
 
 -- Panel de ajustes de la mochila
 local function Deslizador(nombre, padre, texto, minimo, maximo, campo)
@@ -1689,6 +1719,7 @@ local function Reemplazar(activar)
 end
 
 function Mochila.ActualizarTodo()
+    if DF.BancoHermandad then DF.BancoHermandad.Actualizar() end
     if ventana and ventana:IsShown() then ventana:Actualizar() end
     if banco and banco:IsShown() then banco:Actualizar() end
 end

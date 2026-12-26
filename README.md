@@ -31,6 +31,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Barras de acción, minimapa, marcos de unidad, barra de lanzamiento, micromenú y bolsas** al estilo Retail.
 - **Marcos de grupo y banda** al estilo Retail, cada uno con su lugar, tamaño de ventana, tamaño de cuadros y opciones propias desde el modo edición.
 - **Mochila unificada** con buscador (profesiones, casillas del personaje, conjuntos y `,` `&` `!`), monedas, llavero, brillo por calidad y nivel de objeto.
+- **Banco de hermandad** con las casillas y el buscador de la mochila, por pestaña o con todas las que puedes ver juntas, y sus permisos, registros, información y dinero. Se apaga en `/df`.
 - **Mapa en ventana** como en Retail: lista de misiones integrada, buscador, filtros, zoom con la rueda, puntos de mazmorras, transportes, servicios y NPC de las capitales.
 - **Mapas de mazmorras y bandas** con los jefes numerados y sus retratos de la Guía de aventura (incluidas las 50 de Clásico y BC con sus pisos). Cada jefe tiene su página con **botín** por dificultad (con marca BiS para tu clase y rol), **habilidades** por rol e **imagen** del jefe.
 - **Monturas y mascotas**: ventana aparte del personaje, como la de Retail, con la lista y su buscador, el modelo 3D y el botón para montar o invocar; los iconos se arrastran a la barra. Se abre con su botón del micromenú, con Mayús+P (con mascota de combate fuera, Mayús+P abre su pestaña de Personaje) o con `/monturas` y `/mascotas`.
@@ -134,6 +135,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **Scrap**, de Jaliborc (João Cardoso): la idea del botón que vende la chatarra y de marcar objetos arrastrándolos a él (`Modules\VendedorChatarra.lua`, con código propio).
 - **Blizzard Entertainment**: el arte de la ventana del vendedor (`Textures\Vendedor`: casillas, placas, flechas, franja e iconos de reparar y vender) es el de Retail, sacado de New Era UI, igual que las medidas.
 - **Blizzard Entertainment**: el arte de la ventana social (`Textures\Social`: placa y estandarte de la hermandad, icono del chat, franja de sección y botón de invitar) es el de Retail, sacado de New Era UI, igual que las medidas.
+- **Baganator**, de plusmouse: la idea de juntar todas las pestañas del banco de hermandad y la disposición de su ventana (`Modules\BancoHermandad*.lua`, con código propio).
 - **ElvUI**: la idea de recuperar los mensajes enviados con las flechas sin pulsar Alt (`Modules\ChatCorto.lua`, con código propio).
 - **Blizzard Entertainment**: texturas e iconos del juego.
 
