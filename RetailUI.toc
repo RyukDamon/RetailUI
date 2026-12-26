@@ -177,6 +177,9 @@ Modules\GuiaMazmorra.lua
 Modules\GuiaPortada.lua
 Modules\MapaGuia.lua
 
+# Ventana de monturas y mascotas de compañía (/monturas, /mascotas); se puede quitar
+Modules\Colecciones.lua
+
 # Marcos de banda estilo Retail (créditos en README.md)
 Bandas\embeds.xml
 Bandas\locales.xml

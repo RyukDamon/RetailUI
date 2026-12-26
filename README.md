@@ -33,6 +33,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Mochila unificada** con buscador (profesiones, casillas del personaje, conjuntos y `,` `&` `!`), monedas, llavero, brillo por calidad y nivel de objeto.
 - **Mapa en ventana** como en Retail: lista de misiones integrada, buscador, filtros, zoom con la rueda, puntos de mazmorras, transportes, servicios y NPC de las capitales.
 - **Mapas de mazmorras y bandas** con los jefes numerados y sus retratos de la Guía de aventura (incluidas las 50 de Clásico y BC con sus pisos). Cada jefe tiene su página con **botín** por dificultad (con marca BiS para tu clase y rol), **habilidades** por rol e **imagen** del jefe.
+- **Monturas y mascotas**: ventana aparte del personaje, como la de Retail, con la lista y su buscador, el modelo 3D y el botón para montar o invocar; los iconos se arrastran a la barra. Se abre con su botón del micromenú, con Mayús+P (sin mascota de combate fuera) o con `/monturas` y `/mascotas`.
 - **Guía de aventuras** (en construcción): ventana con las mazmorras y bandas de Clásico, BC y Rasganorte en tarjetas, como la de Retail; cada una tiene su página con los jefes, la ilustración, la descripción y «Mostrar mapa». Va en la misma ventana que el mapa: se abre con Mayús+J o con el botón del libro, al costado.
 - **Seguimiento de misiones** al estilo Retail.
 - **Ventana de botín** moderna, **barras de tirada** y **historial de botín** por jefe (con base de datos de jefes y objetos).
@@ -60,6 +61,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 | `/personaje` | Ventana de personaje (también con la tecla **C**) |
 | `/talentos` | Ventana de talentos (también con la tecla **N**) |
 | `/hechizos` | Libro de hechizos (también con la tecla **P**) |
+| `/monturas` · `/mascotas` | Ventana de monturas y mascotas de compañía |
 | `/guia` | Guía de aventuras (también con **Mayús+J**; se cambia en **Esc → Teclas → Retail UI**) |
 | `/bandas` o `/rui` | Bandas guardadas de todos tus personajes y accesos |
 | `/mochila` | Activa o desactiva la mochila unificada |

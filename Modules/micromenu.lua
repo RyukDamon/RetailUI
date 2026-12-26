@@ -289,7 +289,8 @@ local function setupMicroButtons(xOffset)
 	menu:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMRIGHT', xOffset, config.micromenu.y_position)
 	for _,button in pairs(MICRO_BUTTONS) do
 		local buttonName = button:GetName():gsub('MicroButton', '')
-		local name = strlower(buttonName);
+		-- El botón propio (Colecciones.lua) dice qué iconos usa
+		local name = button.atlasMicro or strlower(buttonName);
 
 		button:texture_strip()
 
@@ -298,6 +299,7 @@ local function setupMicroButtons(xOffset)
 		PVPMicroButton:GetDisabledTexture():set_atlas('ui-hud-micromenu-pvp-disabled-2x')
 
 		button:SetParent(pUiMicroMenu)
+		if button.atlasMicro then button:Show() end
 		-- button:SetScale(1.4)
 		button:SetSize(14, 19)
 		button:SetClearPoint('BOTTOMLEFT', pUiMicroMenu, 'BOTTOMRIGHT', buttonxOffset, 55)
@@ -321,6 +323,11 @@ addon.package:RegisterEvents(function()
 		_G.CollectionsMicroButton:UnregisterEvent('UPDATE_BINDINGS')
 	else
 		xOffset = -166
+		-- Sin ezCollections, el sitio de colecciones es para el de monturas y mascotas, si está
+		if _G.RetailUIColeccionesMicroButton then
+			MICRO_BUTTONS[8] = _G.RetailUIColeccionesMicroButton
+			xOffset = -180
+		end
 	end
 	setupMicroButtons(xOffset + config.micromenu.x_position);
 	if config.micromenu.hide_on_vehicle then

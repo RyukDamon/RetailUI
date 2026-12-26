@@ -29,7 +29,8 @@ local function Visible(nombre)
 end
 
 local MICRO = { 'CharacterMicroButton', 'SpellbookMicroButton', 'TalentMicroButton', 'AchievementMicroButton',
-    'QuestLogMicroButton', 'SocialsMicroButton', 'LFDMicroButton', 'CollectionsMicroButton', 'PVPMicroButton',
+    'QuestLogMicroButton', 'SocialsMicroButton', 'LFDMicroButton', 'CollectionsMicroButton',
+    'RetailUIColeccionesMicroButton', 'PVPMicroButton',
     'MainMenuMicroButton', 'HelpMicroButton' }
 local BOLSAS = { 'MainMenuBarBackpackButton', 'CharacterBag0Slot', 'CharacterBag1Slot', 'CharacterBag2Slot', 'CharacterBag3Slot' }
 
