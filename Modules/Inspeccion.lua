@@ -141,6 +141,10 @@ local function Leer()
         if enlace then
             local misma = Pieza(enlace) == Pieza(p.enlace)
             if p.enlace and not misma then memo.cambio = true end
+            if not misma then p.aspecto = nil end
+            -- Transfigurado: el número de la apariencia no es el del enlace
+            local numero = GetInventoryItemID and GetInventoryItemID(unidad, id)
+            if numero and numero > 0 then p.aspecto = numero ~= tonumber(Pieza(enlace)) and numero or nil end
             -- A veces el juego contesta la pieza pelada: no pisa lo que ya se sabía de ella
             if not (misma and Fichas.ConMejoras(p.enlace) and not Fichas.ConMejoras(enlace)) then p.enlace = enlace end
         end
@@ -262,7 +266,9 @@ end
 local function Suyas()
     local t = {}
     for hueco, p in pairs(memo and memo.piezas or {}) do
-        if p.enlace and (hueco ~= 'Ranged' or memo.archivo == 'HUNTER') then t[hueco] = p.enlace end
+        if p.enlace and (hueco ~= 'Ranged' or memo.archivo == 'HUNTER') then
+            t[hueco] = p.aspecto and ('item:' .. p.aspecto) or p.enlace -- lo que se le ve
+        end
     end
     return t
 end

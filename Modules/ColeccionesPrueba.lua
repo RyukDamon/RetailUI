@@ -3,6 +3,8 @@
 -- seis recuadros cargados de formas distintas, para ver en el juego cuál la dibuja bien.
 -- /pruebamascota camara: el sapo y el muñeco de nieve con distintas posiciones, puestas ya cargados y
 -- sin girar, para medir la cámara que usa el juego con los modelos que no traen una.
+-- /pruebaaspecto: del jugador inspeccionado, el número de cada pieza según el enlace y según
+-- GetInventoryItemID, y sus iconos, para saber si se puede ver la apariencia.
 -- /encuadre: escribe en el chat la criatura de la ventana abierta y cómo está encuadrada, para
 -- afinar Datos\ColeccionesEncuadre.lua con la rueda y el botón derecho.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
@@ -162,6 +164,42 @@ SlashCmdList['DFPRUEBAMASCOTA'] = function(texto)
     texto = (texto or ''):lower()
     if texto:find('^%s*c[aá]') then Prueba.Camara() else Prueba.Abrir(texto) end
 end
+
+-----------------------------------
+-- /pruebaaspecto
+
+local RANURAS = { { 'Head', 'Cabeza' }, { 'Shoulder', 'Hombros' }, { 'Back', 'Espalda' }, { 'Chest', 'Pecho' },
+    { 'Shirt', 'Camisa' }, { 'Tabard', 'Tabardo' }, { 'Wrist', 'Muñecas' }, { 'Hands', 'Manos' },
+    { 'Waist', 'Cintura' }, { 'Legs', 'Piernas' }, { 'Feet', 'Pies' }, { 'MainHand', 'Mano derecha' },
+    { 'SecondaryHand', 'Mano izquierda' }, { 'Ranged', 'A distancia' } }
+
+local function Icono(ruta) return ruta and (tostring(ruta):match('([^\\]+)$') or ruta) or '-' end
+
+function Prueba.Aspecto()
+    local I = DF.Inspeccion
+    local v = I and I.Ventana()
+    local unidad = v and v:IsShown() and I.Unidad() or 'target'
+    if not UnitExists(unidad) then
+        H.Aviso('Inspecciona a alguien y vuelve a escribir /pruebaaspecto.')
+        return
+    end
+    for _, r in ipairs(RANURAS) do
+        local i = GetInventorySlotInfo(r[1] .. 'Slot')
+        local enlace = GetInventoryItemLink(unidad, i)
+        if enlace then
+            local delEnlace = tonumber(enlace:match('item:(%d+)'))
+            local numero = GetInventoryItemID and GetInventoryItemID(unidad, i)
+            local visto = Icono(GetInventoryItemTexture(unidad, i))
+            local real = Icono(select(10, GetItemInfo(enlace)))
+            local difiere = (numero and numero ~= delEnlace) or (real ~= '-' and visto:lower() ~= real:lower())
+            H.Aviso(string.format('%s: enlace %s, número %s, icono %s, real %s%s', r[2], tostring(delEnlace),
+                tostring(numero), visto, real, difiere and ' |cffff8000<< DIFIERE|r' or ''))
+        end
+    end
+end
+
+SLASH_DFPRUEBAASPECTO1 = '/pruebaaspecto'
+SlashCmdList['DFPRUEBAASPECTO'] = function() Prueba.Aspecto() end
 
 -----------------------------------
 -- /encuadre

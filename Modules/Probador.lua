@@ -62,33 +62,78 @@ local function HuecoDe(enlace)
     return lugar and DONDE[lugar], lugar
 end
 
+-- Lo que se ve de lo que llevas: si el hueco está transfigurado, el juego da el número de la
+-- apariencia, distinto del que va en el enlace
+local function Llevado(hueco)
+    local i = GetInventorySlotInfo(hueco .. 'Slot')
+    local enlace = GetInventoryItemLink('player', i)
+    local numero = enlace and GetInventoryItemID and GetInventoryItemID('player', i)
+    if numero and numero > 0 and numero ~= tonumber(enlace:match('item:(%d+)')) then return 'item:' .. numero end
+    return enlace
+end
+
 -- El enlace que corresponde a un hueco: lo probado o, si no se desnudó, lo que llevas
 local function Pieza(hueco)
     if puestos[hueco] then return puestos[hueco] end
     if desnudo then return nil end
-    return GetInventoryItemLink('player', (GetInventorySlotInfo(hueco .. 'Slot')))
+    return Llevado(hueco)
 end
 Probador.Pieza = Pieza
 function Probador.Quitada(hueco) return quitados[hueco] and true or false end
 
 local function Cazador() return select(2, UnitClass('player')) == 'HUNTER' end
 
+local REINTENTO, PACIENCIA = 0.5, 6
+local escaner
+
+-- ¿Falta alguna pieza por llegar al cliente? Se le pide al servidor
+local function Faltan(piezas)
+    local falta = false
+    for _, enlace in pairs(piezas) do
+        if not GetItemInfo(enlace) then
+            falta = true
+            escaner = escaner or CreateFrame('GameTooltip', 'DFProbadorEscaner', nil, 'GameTooltipTemplate')
+            escaner:SetOwner(WorldFrame, 'ANCHOR_NONE')
+            escaner:SetHyperlink(enlace:match('item:[%-?%d:]+') or enlace)
+        end
+    end
+    return falta
+end
+
+local Repetir, PintarLista -- más abajo
+
+-- Una apariencia o una pieza ajena pueden no estar aún en el cliente: se vuelve a intentar
+local function Reintentar(piezas)
+    if not Faltan(piezas) then return end
+    local pasado, total = 0, 0
+    f.pendiente:SetScript('OnUpdate', function(self, t)
+        pasado, total = pasado + (t or 0), total + (t or 0)
+        if pasado < REINTENTO then return end
+        pasado = 0
+        if not Faltan(piezas) or total >= PACIENCIA then self:SetScript('OnUpdate', nil) end
+        Repetir(true)
+        PintarLista()
+    end)
+end
+
 -- Desnuda el modelo y vuelve a probarle todo menos lo quitado. Las armas, derecha y luego izquierda;
 -- la de distancia, si se probó o si eres cazador y no probaste otra arma
-local function Repetir()
-    local m = DressUpModel
+function Repetir(reintento)
+    local m, probadas = DressUpModel, {}
     propio = true
     m:Undress()
     for _, h in ipairs(HUECOS) do
         local enlace = Pieza(h)
         local vale = h ~= 'Ranged' or puestos.Ranged
             or (Cazador() and not (puestos.MainHand or puestos.SecondaryHand))
-        if enlace and vale and not quitados[h] then m:TryOn(enlace) end
+        if enlace and vale and not quitados[h] then
+            m:TryOn(enlace)
+            probadas[#probadas + 1] = enlace
+        end
     end
     propio = false
+    if not reintento then Reintentar(probadas) end
 end
-
-local PintarLista -- más abajo
 
 local function Olvidar(sinNada)
     puestos, quitados, desnudo = {}, {}, sinNada and true or false
@@ -304,23 +349,6 @@ end
 -----------------------------------
 -- Ponerle un equipo entero (el de la inspección)
 
-local REINTENTO, PACIENCIA = 0.5, 6
-local escaner
-
--- ¿Falta alguna pieza por llegar al cliente? Se le pide al servidor
-local function Faltan(piezas)
-    local falta = false
-    for _, enlace in pairs(piezas) do
-        if not GetItemInfo(enlace) then
-            falta = true
-            escaner = escaner or CreateFrame('GameTooltip', 'DFProbadorEscaner', nil, 'GameTooltipTemplate')
-            escaner:SetOwner(WorldFrame, 'ANCHOR_NONE')
-            escaner:SetHyperlink(enlace:match('item:[%-?%d:]+') or enlace)
-        end
-    end
-    return falta
-end
-
 -- «piezas»: { hueco = enlace }. El personaje queda solo con ellas; los huecos sin modelo no cuentan
 function Probador.Poner(piezas)
     if not listo then return end
@@ -332,16 +360,6 @@ function Probador.Poner(piezas)
     for h, enlace in pairs(suyas) do puestos[h] = enlace end
     Repetir()
     PintarLista()
-    if not Faltan(suyas) then return end
-    local pasado, total = 0, 0
-    f.pendiente:SetScript('OnUpdate', function(self, t)
-        pasado, total = pasado + (t or 0), total + (t or 0)
-        if pasado < REINTENTO then return end
-        pasado = 0
-        if not Faltan(suyas) or total >= PACIENCIA then self:SetScript('OnUpdate', nil) end
-        Repetir()
-        PintarLista()
-    end)
 end
 
 -----------------------------------
