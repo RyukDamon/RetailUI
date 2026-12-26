@@ -184,6 +184,11 @@ Modules\MapaGuia.lua
 # Ventana de monturas y mascotas de compañía (/monturas, /mascotas); se puede quitar
 Modules\Colecciones.lua
 
+# Correo como en Retail: bandeja, enviar y la carta abierta; se puede quitar
+Modules\Correo.lua
+# Botón de abrir todas las cartas (necesita Correo.lua); se puede quitar
+Modules\CorreoAbrir.lua
+
 # Ventana del vendedor como en Retail, con la rueda para pasar de página; se puede quitar
 Modules\Vendedor.lua
 # Botón para vender la chatarra (necesita Vendedor.lua); se puede quitar

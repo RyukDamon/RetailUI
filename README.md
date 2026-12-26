@@ -45,6 +45,7 @@ Si tenías una versión anterior en una carpeta llamada `DragonflightUI`, bórra
 - **Inspección** en su propia ventana, al lado de la tuya: equipo en fichas, modelo, hermandad, GearScore y sus talentos (con su código para copiarlos).
 - **Libro de hechizos** con el arte y el tamaño de Retail.
 - **Diálogo y misiones de los NPC** en una ventana de piedra oscura: la charla, la lista de misiones, el detalle, lo que piden y la recompensa. Se apaga en `/df` y vuelven las ventanas del juego.
+- **Correo** con el aspecto de Retail, y un botón que abre todas las cartas y recoge el dinero y los objetos. Las cartas contra reembolso no las toca, y se detiene si se llenan las bolsas. Se apaga en `/df`.
 - **Buscador de grupo** como en Retail: mazmorras y JcJ en una sola ventana, con el reloj de la espera y del desertor.
 - **Talentos** con los fondos de cada especialización, los tres árboles juntos, glifos (un glifo usado desde las bolsas abre esa página), doble especialización y **códigos para importar/exportar** (formato de la calculadora de Wowhead).
 - **Profesiones** con lista de recetas, búsqueda, filtros y materiales.
@@ -124,6 +125,7 @@ Retail UI by Ryuk parte del trabajo de otras personas. Todo el mérito de esas p
 - **Blizzard Entertainment**: el arte de la Guía de aventuras (`Textures\Guia`: tarjetas, ilustraciones, fondos, el libro y la hoja del diario) es el de Retail, sacado de New Era UI y de los archivos del juego (**wago.tools**), igual que los nombres y descripciones de las mazmorras (`Datos\Guia.lua`).
 - **Twemoji** ([jdecked/twemoji](https://github.com/jdecked/twemoji), licencia CC-BY 4.0): los emojis del chat (`Textures\Chat\Emoji`), tomados ya convertidos de New Era UI, de Ashgaroth, del que sale también la idea.
 - **Blizzard Entertainment**: los logos de la Horda y la Alianza del chat (`Textures\Chat`) son los de la ventana de JcJ de Retail, sacados de New Era UI.
+- **Blizzard Entertainment**: el pergamino de la bandeja de entrada (`Textures\Correo`) es el de Retail, sacado de los archivos del juego (**wago.tools**); las medidas de la ventana y la forma de abrir todas las cartas siguen a las de su interfaz.
 - **Scrap**, de Jaliborc (João Cardoso): la idea del botón que vende la chatarra y de marcar objetos arrastrándolos a él (`Modules\VendedorChatarra.lua`, con código propio).
 - **Blizzard Entertainment**: el arte de la ventana del vendedor (`Textures\Vendedor`: casillas, placas, flechas, franja e iconos de reparar y vender) es el de Retail, sacado de New Era UI, igual que las medidas.
 - **ElvUI**: la idea de recuperar los mensajes enviados con las flechas sin pulsar Alt (`Modules\ChatCorto.lua`, con código propio).

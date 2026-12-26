@@ -1164,6 +1164,26 @@ local function Limpiar(t)
 end
 
 -----------------------------------
+-- Correo (Modules\Correo.lua y CorreoAbrir.lua)
+local function OpcionCorreo(campo, orden, nombre, desc)
+    return {
+        type = 'toggle', width = 'full', order = orden, name = nombre, desc = desc,
+        disabled = function() return not DF.Correo or (campo ~= 'activado' and not DF.Correo.Activo()) end,
+        get = function() local a = DF.Correo and DF.Correo.Ajustes(); return a and a[campo] or false end,
+        set = function(_, v) DF.Correo.Cambiar(campo, v) end,
+    }
+end
+options.args.correo = {
+    type = 'group', inline = true, name = 'Correo', order = 2.77,
+    args = {
+        activado = OpcionCorreo('activado', 1, 'Usar el correo de Retail UI (necesita /reload)',
+            'La bandeja de entrada, enviar y la carta abierta con el aspecto de Retail. Desactívalo para volver a la ventana original del juego.'),
+        abrirTodo = OpcionCorreo('abrirTodo', 2, 'Botón para abrir todas las cartas',
+            'Recoge el dinero y los objetos de una en una. Nunca toca las cartas contra reembolso, y se detiene si se llenan las bolsas.'),
+    },
+}
+
+-----------------------------------
 -- Pestañas desplegables: cada sección va en su propia página del menú (bajo
 -- "Retail UI by Ryuk"), con su Activado arriba y su propio Restablecer.
 
@@ -1177,6 +1197,7 @@ local SECCIONES = {
     { clave = 'chat', espacios = { 'ChatCorto', 'Chat' }, activar = 'corto' },
     { clave = 'ventanas', espacios = { 'Personaje', 'Talentos', 'Hechizos', 'Contraida', 'Profesiones', 'Dialogo', 'OrdenVentanas' } },
     { clave = 'vendedor', espacios = { 'Vendedor' }, activar = 'activado' },
+    { clave = 'correo', espacios = { 'Correo' }, activar = 'activado' },
     { clave = 'medidor', espacios = { 'Medidor' }, activar = 'medidor' },
     { clave = 'botin', espacios = { 'Botin', 'Despojo' }, activar = 'activado' },
 }
