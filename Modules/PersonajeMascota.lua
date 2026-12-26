@@ -379,7 +379,7 @@ function Mascota.Abrir()
     Crear():Show()
 end
 
--- Mayús+P y compañía: sin mascota de combate, la ventana del juego (Colecciones.lua lo cambia por la suya)
+-- Mayús+P y compañía. Solo sin Colecciones.lua: si está, se queda con la tecla y abre las monturas
 function Mascota.Alternar()
     if not Personaje.Activo() then return end
     if ventana and ventana:IsShown() then ventana:Hide()

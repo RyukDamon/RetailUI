@@ -1,7 +1,7 @@
 -- Ventana de monturas y mascotas de compañía, como el diario de Retail: lista con buscador a la
 -- izquierda, el modelo a la derecha y abajo el botón para invocar o despedir. Se abre con su botón
--- del micromenú, con /monturas y /mascotas o con Mayús+P (si no tienes mascota de combate fuera:
--- con ella, Mayús+P abre su pestaña de Personaje, PersonajeMascota.lua).
+-- del micromenú, con /monturas y /mascotas o con Mayús+P (también con mascota de combate fuera: a
+-- ella se llega con el botón de abajo, su pestaña de Personaje o el menú de su retrato).
 -- Se puede quitar este archivo: las monturas vuelven a la ventana clásica del juego.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local H = DF.Herramientas
@@ -453,16 +453,23 @@ SLASH_DFMASCOTAS1 = '/mascotas'
 SlashCmdList['DFMASCOTAS'] = function() Col.Alternar('CRITTER') end
 
 -----------------------------------
--- Mayús+P del juego (la pestaña de mascota): sin mascota de combate fuera, abre esta ventana
+-- Mayús+P del juego (la pestaña de mascota) abre siempre esta ventana, con o sin mascota de combate
 if DF.Personaje and DF.Personaje.Teclas then
+    local porTecla
     DF.Personaje.Teclas.PetPaperDollFrame = function()
-        if DF.PersonajeMascota and DF.PersonajeMascota.Ventana() and DF.PersonajeMascota.Ventana():IsShown() then
-            DF.PersonajeMascota.Ventana():Hide()
-        elseif HasPetUI and HasPetUI() then
-            MascotaCombate()
-        else
+        porTecla = GetTime()
+        Col.Alternar()
+    end
+    -- «Mascota» en el menú del retrato pasa por el mismo camino que la tecla: se deshace lo que
+    -- acaba de abrir o cerrar, y queda solo la mascota de combate
+    if hooksecurefunc and UnitPopup_OnClick then
+        hooksecurefunc('UnitPopup_OnClick', function(self)
+            if not (self and self.value == 'PET_PAPERDOLL' and porTecla == GetTime()) then return end
+            porTecla = nil
             Col.Alternar()
-        end
+            -- Con PersonajeMascota.lua, su enganche ya abrió la pestaña
+            if not DF.PersonajeMascota then DF.Personaje.Clasica('PetPaperDollFrame') end
+        end)
     end
 end
 
