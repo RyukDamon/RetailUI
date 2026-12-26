@@ -41,7 +41,8 @@ end
 --       Crear = function() return marco o nada end,       -- nada: el módulo está apagado
 --       Puede = function() return true o false, 'aviso' end, -- opcional: si se puede abrir
 --       ConPestanas = function() end,  -- opcional: se pusieron las pestañas (esconder las propias)
---       AlVolver = function() end }    -- opcional: se abre viniendo de otra ventana del grupo
+--       AlVolver = function() end,     -- opcional: se abre viniendo de otra ventana del grupo
+--       Visible = function() end }     -- opcional: si su pestaña se ve ahora (mascota)
 function Poderes.Registrar(m)
     for _, otro in ipairs(miembros) do
         if otro.clave == m.clave then return end
@@ -208,6 +209,7 @@ local function NuevaPestana(m, objetivo, indice)
     b.texto:SetText(objetivo.texto)
     b:SetWidth(math.max(90, math.ceil(b.texto:GetStringWidth() or 60) + 40))
     b.objetivo = objetivo.clave
+    b.visible = objetivo.Visible
     Pintar(b, objetivo == m)
     b:RegisterForClicks('LeftButtonUp')
     if m.seguro then
@@ -250,18 +252,51 @@ function Poderes.AjustarPestanas(marco, ancho)
     for _, m in ipairs(miembros) do
         if m.marco == marco and m.pestanas and not (m.seguro and Combate()) then
             local normal, total, textos = {}, 14, 0
+            local n = 0
             for i, b in ipairs(m.pestanas) do
                 local w = math.ceil(tonumber((b.texto:GetStringWidth())) or 60)
                 normal[i] = { math.max(90, w + 40), w }
-                total = total + normal[i][1] - 14
-                textos = textos + w
+                if not b.oculta then
+                    total = total + normal[i][1] - 14
+                    textos = textos + w
+                    n = n + 1
+                end
             end
             -- Lo que queda después de los textos se reparte por igual (20 como mínimo)
-            local n = #m.pestanas
             local aire = total > ancho and math.max(20, math.floor((ancho - 28 - textos) / n) + 14)
             for i, b in ipairs(m.pestanas) do b:SetWidth(aire and normal[i][2] + aire or normal[i][1]) end
             return
         end
+    end
+end
+
+-- Las pestañas con Visible() se ven o no, y las demás se corren para no dejar hueco. En una ventana
+-- protegida no se puede en combate: queda para la salida
+local function Acomodar(m)
+    if m.seguro and Combate() then pendiente = true return end
+    local anterior
+    for _, b in ipairs(m.pestanas) do
+        -- La de la propia ventana se queda: es la que está marcada
+        b.oculta = b.visible and b.objetivo ~= m.clave and not b.visible() or nil
+        if b.oculta then
+            b:Hide()
+        else
+            b:ClearAllPoints()
+            if anterior then
+                b:SetPoint('LEFT', anterior, 'RIGHT', -14, 0)
+            else
+                b:SetPoint('TOPLEFT', m.marco, 'BOTTOMLEFT', 14, 4)
+            end
+            b:Show()
+            anterior = b
+        end
+    end
+    Poderes.AjustarPestanas(m.marco, tonumber((m.marco:GetWidth())) or 1152)
+end
+
+function Poderes.RefrescarPestanas()
+    for _, m in ipairs(miembros) do
+        if m.marco and m.pestanas then Acomodar(m) end
     end
 end
 
@@ -291,6 +326,7 @@ local function Armar()
             anterior = b
         end
         Poderes.AjustarPestanas(m.marco, tonumber((m.marco:GetWidth())) or 1152)
+        Acomodar(m)
         if m.ConPestanas then pcall(m.ConPestanas) end
         m.marco:HookScript('OnShow', function() AlMostrar(m) end)
         m.marco:HookScript('OnDragStop', function(self)
@@ -316,6 +352,11 @@ eventos:SetScript('OnEvent', function(self, evento)
         end)
     elseif evento == 'PLAYER_REGEN_ENABLED' and pendiente then
         pendiente = nil
-        if armado then PonerTodas() else Armar() end
+        if armado then
+            PonerTodas()
+            Poderes.RefrescarPestanas()
+        else
+            Armar()
+        end
     end
 end)

@@ -1,7 +1,7 @@
 -- Ventana de monturas y mascotas de compañía, como el diario de Retail: lista con buscador a la
 -- izquierda, el modelo a la derecha y abajo el botón para invocar o despedir. Se abre con su botón
 -- del micromenú, con /monturas y /mascotas o con Mayús+P (si no tienes mascota de combate fuera:
--- con ella, Mayús+P sigue abriendo su pestaña del juego).
+-- con ella, Mayús+P abre su pestaña de Personaje, PersonajeMascota.lua).
 -- Se puede quitar este archivo: las monturas vuelven a la ventana clásica del juego.
 local DF = LibStub('AceAddon-3.0'):GetAddon('RetailUI')
 local H = DF.Herramientas
@@ -89,6 +89,17 @@ function Col.Usar(c)
         H.Aviso('No puedes montar en combate.')
     else
         CallCompanion(tipo, c.indice)
+    end
+end
+
+-- La mascota de combate: su pestaña de Personaje; sin ese archivo, la ventana del juego
+local function MascotaCombate()
+    if DF.PersonajeMascota and DF.Personaje.Activo() then
+        DF.PersonajeMascota.Abrir()
+    elseif DF.Personaje and DF.Personaje.Activo() then
+        DF.Personaje.Clasica('PetPaperDollFrame')
+    else
+        ToggleCharacter('PetPaperDollFrame')
     end
 end
 
@@ -376,14 +387,10 @@ local function Crear()
         Col.Usar(Elegido())
     end)
     f.usar:SetPoint('BOTTOM', f.derecha, 'BOTTOM', 0, -28)
-    -- La pestaña de la mascota de combate (cazador, brujo...) sigue siendo la del juego
+    -- La mascota de combate (cazador, brujo...) está en Personaje
     f.combate = BotonAccion('Mascota de combate', 160, function()
         f:Hide()
-        if DF.Personaje and DF.Personaje.Activo() then
-            DF.Personaje.Clasica('PetPaperDollFrame')
-        else
-            ToggleCharacter('PetPaperDollFrame')
-        end
+        MascotaCombate()
     end)
     f.combate:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', -8, 6)
 
@@ -448,8 +455,10 @@ SlashCmdList['DFMASCOTAS'] = function() Col.Alternar('CRITTER') end
 -- Mayús+P del juego (la pestaña de mascota): sin mascota de combate fuera, abre esta ventana
 if DF.Personaje and DF.Personaje.Teclas then
     DF.Personaje.Teclas.PetPaperDollFrame = function()
-        if HasPetUI and HasPetUI() then
-            DF.Personaje.Clasica('PetPaperDollFrame')
+        if DF.PersonajeMascota and DF.PersonajeMascota.Ventana() and DF.PersonajeMascota.Ventana():IsShown() then
+            DF.PersonajeMascota.Ventana():Hide()
+        elseif HasPetUI and HasPetUI() then
+            MascotaCombate()
         else
             Col.Alternar()
         end

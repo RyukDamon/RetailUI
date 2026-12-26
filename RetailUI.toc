@@ -139,6 +139,8 @@ Modules\PersonajeContraida.lua
 Modules\PersonajeConjuntos.lua
 Modules\PersonajeDetalles.lua
 Modules\PersonajeListas.lua
+# La mascota de combate como pestaña de Personaje; se puede quitar
+Modules\PersonajeMascota.lua
 # Profesiones como en Retail, y armas, armaduras e idiomas aparte; se puede quitar
 Modules\Habilidades.lua
 # Monedas y reputación como en Retail, con lo de todos tus personajes (los datos y las pestañas); se pueden quitar
